@@ -1,15 +1,33 @@
 import {
   PDFDict,
   PDFDocument,
+  PDFHexString,
   PDFName,
   PDFRef,
   PDFStream,
+  PDFString,
   StandardFonts,
   defaultTextFieldAppearanceProvider,
 } from "pdf-lib";
 import { inspectTemplatePdf } from "@/lib/templates/pdf-inspection";
 import { type PdfValidation } from "@/lib/templates/pdf-contract";
 import { invoiceFields, type InvoiceInputs } from "./invoice-contracts";
+
+function inheritedDefaultAppearance(field: PDFDict, form: PDFDict) {
+  const visited = new Set<PDFDict>();
+  let current: PDFDict | undefined = field;
+  while (current && !visited.has(current)) {
+    visited.add(current);
+    const appearance = current.lookup(PDFName.of("DA"));
+    if (appearance instanceof PDFString || appearance instanceof PDFHexString)
+      return appearance.decodeText();
+    current = current.lookupMaybe(PDFName.of("Parent"), PDFDict);
+  }
+  const appearance = form.lookup(PDFName.of("DA"));
+  return appearance instanceof PDFString || appearance instanceof PDFHexString
+    ? appearance.decodeText()
+    : "";
+}
 
 export type InvoicePdfResult =
   | { ok: true; bytes: Uint8Array; fontSubstitutions: string[] }
@@ -50,6 +68,15 @@ export async function fillInvoicePdf(
     for (const [name, value] of Object.entries(values)) {
       const field = form.getTextField(name);
       const fieldWidgets = field.acroField.getWidgets();
+      // pdf-lib's getters/provider only read local /DA entries. Materialize the
+      // inherited value per widget before resolving fonts or generating styles.
+      const inherited = inheritedDefaultAppearance(
+        field.acroField.dict,
+        form.acroForm.dict,
+      );
+      for (const widget of fieldWidgets)
+        if (widget.getDefaultAppearance() === undefined)
+          widget.setDefaultAppearance(inherited);
       const fonts = fieldWidgets.map((widget) => {
         const appearance = pdf.context.lookup(widget.getNormalAppearance());
         const resources =

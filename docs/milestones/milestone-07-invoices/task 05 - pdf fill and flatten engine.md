@@ -102,7 +102,7 @@ reconstructed. No additional upload, font asset or storage feature is introduced
   Caller owns snapshot freshness. No additional persistence/versioning subsystem.
 - Open product questions: none. Rendering tool availability must be checked during
   execution; unavailable required verification is a blocker, not an inferred pass.
-- Correction rounds: 0 of 2. Native implementer/reviewer roles are available in
+- Correction rounds: 1 of 2 started. Native implementer/reviewer roles are available in
   the active session tool schema; sequential implementation and review required.
 
 ### Initial implementation
@@ -116,3 +116,14 @@ widgets or AcroForm. Two inline contact sheets were retrieved and verified again
 local captures. Rendered GitHub page inspection was unavailable because no CUA
 browser was available. Detailed evidence is retained in the PR. Independent review
 is pending; task remains `in_progress`, with 0 correction rounds used.
+
+### Initial independent review and correction round 1
+
+Review of `c9115a92b601f4b600d6d9d4803abd631fe7e922` independently passed all
+required checks, 436 tests, fresh representative PDF rendering and structural
+flattening checks. Blocking R1 remains open: effective default appearance inherited
+from AcroForm is ignored, so a reusable Times-Italic font and red styling become
+black Helvetica. The reviewer reproduced this with actual PDF bytes and rendered
+both pages. No optional findings were reported. Correction round 1 of 2 starts;
+preserve effective inherited font, color and size, add regression coverage and
+independently recheck all affected output. Detailed evidence remains in PR #75.

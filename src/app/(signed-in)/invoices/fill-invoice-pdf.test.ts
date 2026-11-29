@@ -8,6 +8,7 @@ import {
   PDFDocument,
   PDFName,
   PDFRawStream,
+  PDFString,
   StandardFonts,
   TextAlignment,
   decodePDFRawStream,
@@ -220,6 +221,71 @@ describe("actual invoice PDF generation", () => {
       }),
     ).toEqual({ ok: false, error: { reason: "generation-failed" } });
   });
+
+  it.each(["form", "field", "widget"] as const)(
+    "preserves effective %s default font, color and size on both flattened pages",
+    async (level) => {
+      const pdf = await PDFDocument.load(await multipageTemplate());
+      const form = pdf.getForm();
+      const font = pdf.embedStandardFont(StandardFonts.TimesRomanItalic);
+      const da = "/Inherited 18 Tf 0.6 0.1 0.2 rg";
+      form.acroForm.dict.set(
+        PDFName.of("DR"),
+        pdf.context.obj({ Font: { Inherited: font.ref } }),
+      );
+      form.acroForm.dict.set(
+        PDFName.of("DA"),
+        PDFString.of(level === "form" ? da : "/Helvetica 10 Tf 0 g"),
+      );
+      for (const field of form.getFields()) {
+        if (field.getName() === "static_billing") continue;
+        const text = form.getTextField(field.getName());
+        text.acroField.setDefaultAppearance(da);
+        for (const widget of text.acroField.getWidgets())
+          widget.setDefaultAppearance(da);
+        text.updateAppearances(font);
+        text.acroField.dict.delete(PDFName.of("DA"));
+        for (const widget of text.acroField.getWidgets()) {
+          widget.dict.delete(PDFName.of("DA"));
+          if (level === "widget") widget.setDefaultAppearance(da);
+        }
+        if (level === "field") text.acroField.setDefaultAppearance(da);
+      }
+      const template = await pdf.save({ updateFieldAppearances: false });
+      expect(await inspectTemplatePdf(template)).toEqual({ valid: true });
+      const result = await fillInvoicePdf(template, {
+        number: "0016",
+        date: "29/11/2026",
+        gross: "1234,56",
+      });
+      if (!result.ok) throw Error("Inherited appearance generation failed");
+      expect(result.fontSubstitutions).toEqual([]);
+      const output = await PDFDocument.load(result.bytes);
+      expect(output.catalog.has(PDFName.of("AcroForm"))).toBe(false);
+      for (let page = 0; page < 2; page++) {
+        expect(output.getPage(page).node.Annots()?.size() ?? 0).toBe(0);
+        const appearances = appearanceText(output, page);
+        expect(appearances).toContain("/Times-Italic 18 Tf");
+        expect(appearances).toContain("0.6 0.1 0.2 rg");
+        expect(appearances).toContain(winAnsiHex("0016"));
+        expect(appearances).toContain(winAnsiHex("1.049,38 €"));
+      }
+      if (process.env.INVOICE_PDF_ARTIFACT_DIR) {
+        await mkdir(process.env.INVOICE_PDF_ARTIFACT_DIR, { recursive: true });
+        await writeFile(
+          join(
+            process.env.INVOICE_PDF_ARTIFACT_DIR,
+            `${level}-da-template.pdf`,
+          ),
+          template,
+        );
+        await writeFile(
+          join(process.env.INVOICE_PDF_ARTIFACT_DIR, `${level}-da-filled.pdf`),
+          result.bytes,
+        );
+      }
+    },
+  );
 
   it("uses Helvetica for non-reusable field fonts, reports substitutions and retains static appearances", async () => {
     const pdf = await PDFDocument.load(await multipageTemplate());
