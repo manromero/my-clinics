@@ -29,15 +29,15 @@ settings changes, and public deployment. Export extras do not extend scope.
 
 ## Task index and direct dependencies
 
-| Task                                                                                                | Status        | Direct dependencies                                                                |
-| --------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------- |
-| [00 — FileInput and catalogue](<task 00 - file input and catalogue.md>)                             | `done`        | Existing controls; independent                                                     |
-| [01 — Invoice route and form contracts](<task 01 - invoice route and form contracts.md>)            | `done`        | Existing controls/authenticated shell; independent of 00                           |
-| [02 — Private template analysis and infrastructure](<task 02 - private template infrastructure.md>) | `done`        | Existing clinics/authentication; independent of 01                                 |
-| [03 — Clinic template field and validation](<task 03 - clinic template field and validation.md>)    | `done`        | 00 and independently reviewed 02 analysis/design contract, not hosted availability |
-| [04 — Clinic template persistence](<task 04 - clinic template persistence.md>)                      | `done`        | 02 and 03                                                                          |
-| [05 — PDF fill and flatten engine](<task 05 - pdf fill and flatten engine.md>)                      | `in_progress` | 01 validation contracts; 03 library/validator/fixtures                             |
-| [06 — Live preview and download integration](<task 06 - live preview and download integration.md>)  | `pending`     | 01, 04 and 05                                                                      |
+| Task                                                                                                | Status    | Direct dependencies                                                                |
+| --------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------- |
+| [00 — FileInput and catalogue](<task 00 - file input and catalogue.md>)                             | `done`    | Existing controls; independent                                                     |
+| [01 — Invoice route and form contracts](<task 01 - invoice route and form contracts.md>)            | `done`    | Existing controls/authenticated shell; independent of 00                           |
+| [02 — Private template analysis and infrastructure](<task 02 - private template infrastructure.md>) | `done`    | Existing clinics/authentication; independent of 01                                 |
+| [03 — Clinic template field and validation](<task 03 - clinic template field and validation.md>)    | `done`    | 00 and independently reviewed 02 analysis/design contract, not hosted availability |
+| [04 — Clinic template persistence](<task 04 - clinic template persistence.md>)                      | `done`    | 02 and 03                                                                          |
+| [05 — PDF fill and flatten engine](<task 05 - pdf fill and flatten engine.md>)                      | `done`    | 01 validation contracts; 03 library/validator/fixtures                             |
+| [06 — Live preview and download integration](<task 06 - live preview and download integration.md>)  | `pending` | 01, 04 and 05                                                                      |
 
 Recommended order is numeric, 00 through 06. The table gives direct prerequisites,
 not blanket dependencies on every earlier task. Task 02 records the final storage
@@ -180,3 +180,13 @@ explicit later saves, uncertain creation, privacy, desktop/mobile and scoped
 cleanup checks. Two automatic rounds plus one user-authorized additional round
 were used. Final tracking receives documentation review. Human approval/manual
 merge remain pending; tasks 05–06 remain pending.
+
+2026-11-29: Task 05 is `done` in [PR #75](https://github.com/manromero/my-clinics/pull/75)
+after clean independent re-review of `e68e15f35e9af2e0517abf71acdfc5bd80356d53`.
+The actual-PDF fill/flatten engine passes required checks and all 439 tests;
+independent review inspected all 26 pages of representative/regression PDFs and
+verified noneditable output. R1 inherited styling was fixed and verified in one
+correction round; no blockers or optional findings remain. Single-PDF input and
+Helvetica fallback for non-reusable field fonts were explicitly approved by the
+user. Final tracking receives documentation review; human approval/manual merge
+remain pending. Preview/download integration remains task 06.

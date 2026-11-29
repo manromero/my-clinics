@@ -1,6 +1,6 @@
 # Task 05 — PDF fill and flatten engine
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -102,7 +102,7 @@ reconstructed. No additional upload, font asset or storage feature is introduced
   Caller owns snapshot freshness. No additional persistence/versioning subsystem.
 - Open product questions: none. Rendering tool availability must be checked during
   execution; unavailable required verification is a blocker, not an inferred pass.
-- Correction rounds: 1 of 2 started. Native implementer/reviewer roles are available in
+- Correction rounds: 1 of 2 used. Native implementer/reviewer roles are available in
   the active session tool schema; sequential implementation and review required.
 
 ### Initial implementation
@@ -127,3 +127,22 @@ black Helvetica. The reviewer reproduced this with actual PDF bytes and rendered
 both pages. No optional findings were reported. Correction round 1 of 2 starts;
 preserve effective inherited font, color and size, add regression coverage and
 independently recheck all affected output. Detailed evidence remains in PR #75.
+
+### Clean re-review and delivery
+
+2026-11-29: Independent re-review of
+`e68e15f35e9af2e0517abf71acdfc5bd80356d53` verified R1 fixed using the reviewer's
+original reproduction. All required checks passed independently, including all
+439 tests across 54 files and 12 focused engine tests. The reviewer regenerated
+and visually inspected all 26 pages from 13 source/output PDFs using Poppler
+26.11.0 and verified no AcroForm or widget annotations remain in representative
+outputs. No blockers, optional findings or required unperformed checks remain.
+One automatic correction round was used. The coordinator verified the saved PR's
+target, history and inline evidence, and inspected retrieved images.
+
+Task and indexes are `done` for agent delivery in
+[PR #75](https://github.com/manromero/my-clinics/pull/75). This final tracking update
+receives separate documentation review. Human approval and manual merge remain
+pending. PDF-only font fallback follows the user-approved decision above; browser
+rendering of the GitHub PR was unavailable, while attachment retrieval and image
+verification passed. UI preview/download integration remains task 06.
