@@ -58,6 +58,7 @@ beforeEach(() => {
   vi.mocked(finishClinicSave).mockResolvedValue({
     status: "saved",
     cleanupPending: false,
+    target: { id: "101", revision: "3", templateId: null },
   });
   vi.mocked(cancelClinicSave).mockResolvedValue({
     status: "cancelled",
@@ -74,7 +75,7 @@ it("uploads only on Save, sends identity but no File to the action and commits o
       undefined,
       state,
     ),
-  ).toEqual({ status: "saved", cleanupPending: false });
+  ).toMatchObject({ status: "saved", cleanupPending: false });
   expect(beginClinicSave).toHaveBeenCalledWith(
     expect.objectContaining({
       bytes: file.size,
@@ -112,6 +113,7 @@ it("checks an uncertain earlier result before applying edited retry values", asy
   vi.mocked(cancelClinicSave).mockResolvedValueOnce({
     status: "saved",
     cleanupPending: false,
+    target: { id: "101", revision: "3", templateId: null },
   });
   expect(
     await saveClinicTemplate(
@@ -121,8 +123,12 @@ it("checks an uncertain earlier result before applying edited retry values", asy
       state,
     ),
   ).toMatchObject({
-    status: "failed",
-    message: expect.stringContaining("El intento anterior ya se guardó"),
+    status: "recovered",
+    clinic: expect.objectContaining({
+      id: "101",
+      revision: "3",
+      name: "Synthetic clinic",
+    }),
   });
   expect(state.current).not.toBeNull();
   expect(beginClinicSave).toHaveBeenCalledTimes(1);
@@ -150,10 +156,11 @@ it("keeps a successful operation retryable when only cleanup failed", async () =
   vi.mocked(finishClinicSave).mockResolvedValueOnce({
     status: "saved",
     cleanupPending: true,
+    target: { id: "101", revision: "3", templateId: null },
   });
   expect(
     await saveClinicTemplate(data(), { kind: "keep" }, undefined, state),
-  ).toEqual({ status: "saved", cleanupPending: true });
+  ).toMatchObject({ status: "saved", cleanupPending: true });
   const id = state.current!.id;
   await saveClinicTemplate(data(), { kind: "keep" }, undefined, state);
   expect(finishClinicSave).toHaveBeenNthCalledWith(2, id);

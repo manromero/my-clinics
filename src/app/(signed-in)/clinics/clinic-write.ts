@@ -3,6 +3,14 @@ import {
   countClinicNameCharacters,
   parseClinicPercentage,
 } from "@/lib/clinics/clinic";
+import type { Clinic } from "@/lib/clinics/clinic";
+import type { TemplateIntent } from "./clinic-template-field";
+
+export type ClinicSavedTarget = {
+  id: string;
+  revision: string;
+  templateId: string | null;
+};
 
 type InvalidClinicFields = {
   status: "invalid";
@@ -15,6 +23,14 @@ export type ClinicSaveResult =
       status: "saved" | "failed" | "missing";
       message?: string;
       cleanupPending?: boolean;
+      target?: ClinicSavedTarget;
+    }
+  | {
+      status: "recovered";
+      clinic: Clinic;
+      cleanupPending: boolean;
+      intent?: TemplateIntent;
+      templateError?: string;
     }
   | InvalidClinicFields;
 

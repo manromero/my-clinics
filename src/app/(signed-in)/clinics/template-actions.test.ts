@@ -30,7 +30,12 @@ beforeEach(() => {
   } as never);
   vi.mocked(createTemplateServer).mockReturnValue(server as never);
   server.outcome.mockResolvedValue(null);
-  server.commit.mockResolvedValue({ clinicId: "1", cleanupPending: false });
+  server.commit.mockResolvedValue({
+    clinicId: "1",
+    revision: "3",
+    templateId: null,
+    cleanupPending: false,
+  });
 });
 it("verifies every action session and preserves session redirects", async () => {
   vi.mocked(requireSupabaseActionSession).mockRejectedValue(
@@ -64,10 +69,16 @@ it("retires a failed validation lease while preserving retry values", async () =
   expect(server.commit).not.toHaveBeenCalled();
 });
 it("resolves a lost commit reply from its recorded outcome and invalidates every consumer", async () => {
-  server.outcome.mockResolvedValue({ clinicId: "1", cleanupPending: true });
+  server.outcome.mockResolvedValue({
+    clinicId: "1",
+    revision: "3",
+    templateId: null,
+    cleanupPending: true,
+  });
   expect(await finishClinicSave("id")).toEqual({
     status: "saved",
     cleanupPending: true,
+    target: { id: "1", revision: "3", templateId: null },
   });
   expect(server.validate).not.toHaveBeenCalled();
   expect(server.commit).not.toHaveBeenCalled();
@@ -84,12 +95,18 @@ it("returns revision conflicts with explicit recovery guidance", async () => {
 });
 it("Cancel after an uncertain successful Save reports saved rather than undoing it", async () => {
   server.cancel.mockResolvedValue({
-    outcome: { cleanupPending: false },
+    outcome: {
+      clinicId: "1",
+      revision: "3",
+      templateId: null,
+      cleanupPending: false,
+    },
     cleanupPending: false,
   });
   expect(await cancelClinicSave("id")).toEqual({
     status: "saved",
     cleanupPending: false,
+    target: { id: "1", revision: "3", templateId: null },
   });
 });
 it("treats cancellation of a never-created reservation as an owner-scoped no-op", async () => {

@@ -12,46 +12,167 @@ import {
 export type ClinicSaveAttempt = {
   id: string;
   signature: string;
-  phase: "begin" | "finish" | "saved";
+  phase: "begin" | "finish" | "saved" | "draft";
+  submitted?: {
+    name: string;
+    percentage: number;
+    active: boolean;
+    mode: TemplateIntent["kind"];
+    template?: Clinic["template"];
+  };
+  submittedFile?: File;
+  base?: Clinic;
+  committed?: Clinic;
+  newerDraft?: boolean;
 };
 
 async function retrySavedCleanup(
   attempts: Attempts,
-): Promise<{ status: "saved"; cleanupPending: boolean }> {
+): Promise<ClinicSaveResult> {
   const attempt = attempts.current!;
   try {
     const result = await finishClinicSave(attempt.id);
-    if (result.status === "saved" && !result.cleanupPending) {
-      attempts.set(null);
-      return result;
+    if (result.status === "saved") {
+      const saved = rememberSaved(attempts, result);
+      if (!result.cleanupPending && saved.status === "saved")
+        attempts.set(null);
+      return saved;
     }
   } catch {
     // A recorded successful Save stays successful even if its cleanup retry
     // loses a response. Keep the UUID and committed controls locked for retry.
   }
-  return { status: "saved", cleanupPending: true };
+  return pendingResult(attempts);
 }
 type Attempts = {
   current: ClinicSaveAttempt | null;
   set: (value: ClinicSaveAttempt | null) => void;
 };
 
-function rememberSavedPending(
-  attempts: Attempts,
-  result: { status: string; cleanupPending?: boolean },
-) {
-  if (result.status === "saved" && result.cleanupPending && attempts.current)
-    attempts.set({ ...attempts.current, phase: "saved" });
+function pendingResult(attempts: Attempts): ClinicSaveResult {
+  const attempt = attempts.current!;
+  return attempt.newerDraft && attempt.committed
+    ? {
+        status: "recovered",
+        clinic: attempt.committed,
+        cleanupPending: attempt.phase === "saved",
+      }
+    : { status: "saved", cleanupPending: true };
 }
 
-export async function cancelTemplateAttempt(attempts: Attempts) {
+function rememberSaved(
+  attempts: Attempts,
+  result: Extract<
+    Awaited<ReturnType<typeof finishClinicSave>>,
+    { status: "saved" }
+  >,
+): ClinicSaveResult {
+  const attempt = attempts.current!;
+  const snapshot = attempt.submitted;
+  const target = result.target;
+  const committed =
+    target && snapshot
+      ? {
+          id: target.id,
+          revision: target.revision,
+          name: snapshot.name,
+          percentage: snapshot.percentage,
+          active: snapshot.active,
+          template:
+            target.templateId && snapshot.template
+              ? { ...snapshot.template, id: target.templateId }
+              : undefined,
+        }
+      : attempt.committed;
+  if (attempt.newerDraft) {
+    attempts.set({
+      ...attempt,
+      committed,
+      phase: result.cleanupPending ? "saved" : "draft",
+    });
+    if (!committed)
+      return {
+        status: "failed",
+        message:
+          "El intento anterior ya se guardó. Conserva tus cambios: no se pudo recuperar su versión para guardarlos.",
+      };
+    return pendingResult(attempts);
+  }
+  if (result.cleanupPending)
+    attempts.set({ ...attempt, committed, phase: "saved" });
+  // Cancel can discover a cleaned outcome while a caller is comparing drafts.
+  // Keep that identity until the form decides whether to close or retain edits.
+  return result;
+}
+
+type CurrentDraft = { data: FormData; intent: TemplateIntent; clinic?: Clinic };
+function changedSinceSubmission(
+  attempt: ClinicSaveAttempt,
+  draft: CurrentDraft,
+) {
+  if (!attempt.submitted) return false;
+  const fields = validateClinicFields(draft.data),
+    previous = attempt.submitted;
+  return (
+    fields.status !== "valid" ||
+    fields.name !== previous.name ||
+    fields.percentage !== previous.percentage ||
+    (draft.clinic ? draft.data.get("active") === "active" : true) !==
+      previous.active ||
+    draft.intent.kind !== previous.mode ||
+    (draft.intent.kind === "replace" &&
+      draft.intent.file !== attempt.submittedFile)
+  );
+}
+function rebaseDraft(
+  result: ClinicSaveResult,
+  previous: ClinicSaveAttempt,
+  draft?: CurrentDraft,
+): ClinicSaveResult {
+  if (result.status !== "recovered" || !draft) return result;
+  let intent = draft.intent;
+  if (intent.kind === "replace" && intent.file === previous.submittedFile)
+    intent = { kind: "keep" };
+  else if (intent.kind === "remove")
+    intent = result.clinic.template ? { kind: "remove" } : { kind: "keep" };
+  else if (
+    intent.kind === "keep" &&
+    !previous.base?.template &&
+    result.clinic.template
+  )
+    intent = { kind: "remove" };
+  else if (
+    intent.kind === "keep" &&
+    previous.base?.template?.id !== result.clinic.template?.id
+  )
+    return {
+      ...result,
+      intent,
+      templateError:
+        "Para volver a usar la plantilla anterior, selecciona de nuevo su PDF.",
+    };
+  return { ...result, intent };
+}
+
+export async function cancelTemplateAttempt(
+  attempts: Attempts,
+  draft?: CurrentDraft,
+): Promise<
+  ClinicSaveResult | { status: "cancelled"; cleanupPending: boolean }
+> {
   if (!attempts.current)
     return { status: "cancelled" as const, cleanupPending: false };
+  if (attempts.current.phase === "draft")
+    return { status: "cancelled", cleanupPending: false };
   if (attempts.current.phase === "saved") return retrySavedCleanup(attempts);
-  const result = await cancelClinicSave(attempts.current.id);
+  const previous = attempts.current;
+  if (draft && changedSinceSubmission(previous, draft))
+    attempts.set({ ...previous, newerDraft: true });
+  const result = await cancelClinicSave(previous.id);
   // Cancel can discover a committed Save whose response was lost. That outcome
   // has the same retained state as a successful response received by Guardar.
-  rememberSavedPending(attempts, result);
+  if (result.status === "saved")
+    return rebaseDraft(rememberSaved(attempts, result), previous, draft);
   if (result.status === "cancelled" && !result.cleanupPending)
     attempts.set(null);
   return result;
@@ -66,6 +187,10 @@ export async function saveClinicTemplate(
   // Disabled committed controls are intentionally absent from FormData. Cleanup
   // retries use only the recorded successful operation, never form fields/files.
   if (attempts.current?.phase === "saved") return retrySavedCleanup(attempts);
+  const base =
+    attempts.current?.phase === "draft"
+      ? (attempts.current.committed ?? clinic)
+      : clinic;
   const checked = validateClinicFields(data);
   if (checked.status === "invalid") return checked;
   const file = intent.kind === "replace" ? intent.file : undefined;
@@ -78,29 +203,33 @@ export async function saveClinicTemplate(
       ).join("")
     : undefined;
   const input = {
-    clinicId: clinic?.id ?? null,
-    revision: clinic?.revision ?? null,
+    clinicId: base?.id ?? null,
+    revision: base?.revision ?? null,
     name: checked.name,
     percentage: checked.percentage,
-    active: clinic ? data.get("active") === "active" : true,
+    active: base ? data.get("active") === "active" : true,
     mode: intent.kind,
     filename: file?.name,
     bytes: file?.size,
     sha256,
   };
   const signature = JSON.stringify(input);
-  let attempt = attempts.current;
+  let attempt = attempts.current?.phase === "draft" ? null : attempts.current;
   if (
     attempt &&
     (attempt.signature !== signature || attempt.phase === "begin")
   ) {
-    const cancelled = await cancelTemplateAttempt(attempts);
-    if (cancelled.status === "saved")
-      return {
-        status: "failed",
-        message:
-          "El intento anterior ya se guardó. Estos cambios nuevos siguen sin guardar. Conserva los datos que necesites y cierra el formulario para revisar la clínica guardada antes de editarla.",
-      };
+    if (attempt.signature !== signature)
+      attempts.set({ ...attempt, newerDraft: true });
+    const cancelled = await cancelTemplateAttempt(attempts, {
+      data,
+      intent,
+      clinic: base,
+    });
+    if (cancelled.status === "saved" || cancelled.status === "recovered")
+      return cancelled;
+    if (cancelled.status === "invalid" || cancelled.status === "missing")
+      return cancelled;
     if (cancelled.status === "failed" || cancelled.cleanupPending)
       return {
         status: "failed",
@@ -110,7 +239,26 @@ export async function saveClinicTemplate(
     attempt = null;
   }
   if (!attempt) {
-    attempt = { id: crypto.randomUUID(), signature, phase: "begin" };
+    const id = crypto.randomUUID();
+    attempt = {
+      id,
+      signature,
+      phase: "begin",
+      base,
+      submitted: {
+        name: input.name,
+        percentage: input.percentage,
+        active: input.active,
+        mode: input.mode,
+        template:
+          intent.kind === "replace"
+            ? { id, name: intent.file.name }
+            : intent.kind === "remove"
+              ? undefined
+              : base?.template,
+      },
+      submittedFile: file,
+    };
     attempts.set(attempt);
     const begun = await beginClinicSave({ ...input, requestId: attempt.id });
     if (begun.status !== "ready") return begun;
@@ -145,14 +293,22 @@ export async function saveClinicTemplate(
     attempts.set(attempt);
   }
   const result = await finishClinicSave(attempt.id);
-  rememberSavedPending(attempts, result);
-  if (result.status === "saved" && !result.cleanupPending) attempts.set(null);
+  if (result.status === "saved") {
+    const saved = rememberSaved(attempts, result);
+    if (!result.cleanupPending && saved.status === "saved") attempts.set(null);
+    return saved;
+  }
   if (
     (result.status === "failed" || result.status === "invalid") &&
     result.reset
   ) {
-    const cancelled = await cancelTemplateAttempt(attempts);
-    if (cancelled.status === "saved") return cancelled;
+    const cancelled = await cancelTemplateAttempt(attempts, {
+      data,
+      intent,
+      clinic: base,
+    });
+    if (cancelled.status === "saved" || cancelled.status === "recovered")
+      return cancelled;
   }
   return result;
 }

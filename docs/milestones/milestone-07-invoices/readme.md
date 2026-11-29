@@ -167,3 +167,7 @@ presented as saved and discarded during cleanup recovery. Required checks pass;
 [PR #74](https://github.com/manromero/my-clinics/pull/74) remains blocked and task 04
 `in_progress`. Both automatic correction rounds are used; user direction is
 required before further correction. Tasks 05–06 remain pending.
+
+2026-11-29: User authorized one additional correction/re-review round for task 04
+B3 after the two automatic rounds. Execution resumes on PR #74 with the existing
+agents; status remains `in_progress`, and the PR remains draft pending review.

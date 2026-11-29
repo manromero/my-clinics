@@ -53,6 +53,7 @@ it.each(["success", "failure", "lost-response"])(
     vi.mocked(finishClinicSave).mockResolvedValueOnce({
       status: "saved",
       cleanupPending: true,
+      target: { id: "101", revision: "3", templateId: null },
     });
     if (mode === "failure")
       vi.mocked(finishClinicSave).mockResolvedValueOnce({
@@ -67,6 +68,7 @@ it.each(["success", "failure", "lost-response"])(
     vi.mocked(finishClinicSave).mockResolvedValue({
       status: "saved",
       cleanupPending: false,
+      target: { id: "101", revision: "3", templateId: null },
     });
     render(
       <ClinicForm
@@ -154,6 +156,7 @@ it.each(["cancel", "reset-recovery"])(
     vi.mocked(cancelClinicSave).mockResolvedValue({
       status: "saved",
       cleanupPending: true,
+      target: { id: "101", revision: "3", templateId: null },
     });
     const view = render(retainedForm(new Map(), onSaved));
     await user.click(screen.getByRole("button", { name: "Guardar" }));
@@ -188,6 +191,7 @@ it.each(["cancel", "reset-recovery"])(
     vi.mocked(finishClinicSave).mockResolvedValueOnce({
       status: "saved",
       cleanupPending: false,
+      target: { id: "101", revision: "3", templateId: null },
     });
     await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
@@ -210,6 +214,7 @@ it.each(["save", "cancel-discovery"])(
       vi.mocked(finishClinicSave).mockResolvedValueOnce({
         status: "saved",
         cleanupPending: true,
+        target: { id: "101", revision: "3", templateId: null },
       });
     else {
       vi.mocked(finishClinicSave).mockRejectedValueOnce(
@@ -218,6 +223,7 @@ it.each(["save", "cancel-discovery"])(
       vi.mocked(cancelClinicSave).mockResolvedValueOnce({
         status: "saved",
         cleanupPending: true,
+        target: { id: "101", revision: "3", templateId: null },
       });
     }
     const view = render(retainedForm(store, onSaved));
@@ -248,6 +254,7 @@ it.each(["save", "cancel-discovery"])(
     vi.mocked(finishClinicSave).mockResolvedValueOnce({
       status: "saved",
       cleanupPending: false,
+      target: { id: "101", revision: "3", templateId: null },
     });
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());

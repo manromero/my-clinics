@@ -46,7 +46,7 @@ const stateOptions = [
 ];
 
 export function ClinicForm({
-  clinic,
+  clinic: initialClinic,
   save,
   deletion,
   onCancel,
@@ -69,7 +69,11 @@ export function ClinicForm({
   templatePersistence?: boolean;
 }) {
   const conceal = useContext(ConcealSignedInContent);
-  const draftKey = `clinic-form:${clinic?.id ?? "new"}`;
+  const draftKey = `clinic-form:${initialClinic?.id ?? "new"}`;
+  const [clinic, setClinic] = useDraftState<Clinic | undefined>(
+    `${draftKey}:base`,
+    initialClinic,
+  );
   const [templateDraft, setTemplateDraft] = useDraftState<TemplateDraft>(
     `${draftKey}:template`,
     initialTemplateDraft,
@@ -102,6 +106,7 @@ export function ClinicForm({
   const savedCleanupPending =
     attempt?.phase === "saved" ||
     (result?.status === "saved" && !!result.cleanupPending);
+  const newerDraft = !!attempt?.newerDraft && !!attempt.committed;
   const [pending, setPending] = useState(false);
   const [deleteStage, setDeleteStage] = useState<"edit" | "confirm" | "return">(
     "edit",
@@ -153,6 +158,22 @@ export function ClinicForm({
     }
   }
 
+  function retainRecoveredDraft(
+    response: Extract<ClinicSaveResult, { status: "recovered" }>,
+  ) {
+    setClinic(response.clinic);
+    if (!initialClinic)
+      setActive(response.clinic.active ? "active" : "inactive");
+    if (response.intent)
+      setTemplateDraft({
+        intent: response.intent,
+        pending: false,
+        error: response.templateError,
+      });
+    setResult(null);
+    notifyDataChanged();
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     if (saving.current || deleteStage === "confirm") return;
     if (
@@ -171,7 +192,9 @@ export function ClinicForm({
         : templateDemo
           ? templateDemo.save(formData, templateDraft.intent)
           : save(formData));
-      if (response.status === "saved") {
+      if (response.status === "recovered") {
+        retainRecoveredDraft(response);
+      } else if (response.status === "saved") {
         if (response.cleanupPending) {
           notifyDataChanged();
           setResult(response);
@@ -200,7 +223,24 @@ export function ClinicForm({
     setPending(true);
     try {
       if (templatePersistence) {
-        const cancelled = await cancelTemplateAttempt(attempts);
+        const cancelled = await cancelTemplateAttempt(
+          attempts,
+          nameInput.current?.form
+            ? {
+                data: new FormData(nameInput.current.form),
+                intent: templateDraft.intent,
+                clinic,
+              }
+            : undefined,
+        );
+        if (cancelled.status === "recovered") {
+          retainRecoveredDraft(cancelled);
+          return;
+        }
+        if (cancelled.status === "invalid" || cancelled.status === "missing") {
+          setResult(cancelled);
+          return;
+        }
         if (cancelled.status === "saved" && cancelled.cleanupPending) {
           notifyDataChanged();
           setResult(cancelled);
@@ -285,6 +325,14 @@ export function ClinicForm({
         onSubmit={handleSubmit}
         onCancel={handleCancel}
         pending={pending}
+        saveLabel={
+          newerDraft && !savedCleanupPending
+            ? "Guardar cambios pendientes"
+            : "Guardar"
+        }
+        cancelLabel={
+          newerDraft && !savedCleanupPending ? "Descartar cambios" : "Cancelar"
+        }
         error={
           savedCleanupPending
             ? undefined
@@ -296,21 +344,25 @@ export function ClinicForm({
                 : undefined
         }
       >
-        {savedCleanupPending && (
+        {(savedCleanupPending || newerDraft) && (
           <p
             role="status"
             className="rounded-lg bg-surface-container-low p-3 text-sm"
           >
-            La clínica y su plantilla están guardadas. Queda pendiente borrar el
-            archivo anterior. Pulsa Guardar para reintentar la limpieza.
+            {newerDraft
+              ? savedCleanupPending
+                ? "El intento anterior ya está guardado. Los cambios actuales y cualquier PDF nuevo siguen sin guardar. Pulsa Guardar para reintentar la limpieza; después podrás guardar estos cambios."
+                : "El intento anterior ya está guardado. Los cambios actuales y cualquier PDF nuevo siguen sin guardar. Pulsa Guardar cambios pendientes para guardarlos."
+              : "La clínica y su plantilla están guardadas. Queda pendiente borrar el archivo anterior. Pulsa Guardar para reintentar la limpieza."}
             <Button
               variant="tertiary"
               onClick={() => {
                 clearDraft(draftKey);
-                onSaved();
+                if (newerDraft) onCancel(null);
+                else onSaved();
               }}
             >
-              Cerrar
+              {newerDraft ? "Descartar cambios y cerrar" : "Cerrar"}
             </Button>
           </p>
         )}

@@ -9,6 +9,32 @@ import {
 } from "@/lib/templates/infrastructure";
 import { validateClinicFields } from "./clinic-write";
 import { templateRejection } from "@/lib/templates/rejection";
+import { isClinicId } from "@/lib/clinics/clinic";
+
+function savedResult(outcome: unknown) {
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    !("clinicId" in outcome) ||
+    !("revision" in outcome) ||
+    !("templateId" in outcome) ||
+    !("cleanupPending" in outcome) ||
+    !isClinicId(outcome.clinicId) ||
+    !isClinicId(outcome.revision) ||
+    (outcome.templateId !== null && typeof outcome.templateId !== "string") ||
+    typeof outcome.cleanupPending !== "boolean"
+  )
+    throw new TemplateError("invalid-response");
+  return {
+    status: "saved" as const,
+    cleanupPending: outcome.cleanupPending,
+    target: {
+      id: outcome.clinicId,
+      revision: outcome.revision,
+      templateId: outcome.templateId,
+    },
+  };
+}
 
 function invalidate() {
   for (const path of ["/clinics", "/activity", "/summary", "/invoices"])
@@ -71,7 +97,7 @@ export async function finishClinicSave(requestId: string) {
     }
     if (!outcome) return failure(null);
     invalidate();
-    return { status: "saved" as const, cleanupPending: outcome.cleanupPending };
+    return savedResult(outcome);
   } catch (error) {
     if (error instanceof TemplateError && error.code === "23505")
       return {
@@ -91,10 +117,7 @@ export async function cancelClinicSave(requestId: string) {
     const result = await server.cancel(requestId);
     if (result.outcome) {
       invalidate();
-      return {
-        status: "saved" as const,
-        cleanupPending: result.outcome.cleanupPending,
-      };
+      return savedResult(result.outcome);
     }
     return {
       status: "cancelled" as const,

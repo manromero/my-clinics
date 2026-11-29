@@ -143,8 +143,8 @@ it does not reopen the storage decision or promise general orphan collection.
   or migration. Verify integration against the existing policy and disclose limits.
 - Open product questions: none. Rewritten definitions accepted; execution resumes
   on the existing assignment branch with the same implementer/reviewer.
-- Automatic correction rounds used: 2 of 2; B3 remains open. Further correction
-  requires explicit user direction.
+- Automatic correction rounds used: 2 of 2. User explicitly authorized one
+  additional correction/re-review round for B3; this does not reset the counter.
 
 2026-11-27: Intake passed and task/index moved to `in_progress`. Implementation,
 required checks and independent review remain pending.
@@ -229,3 +229,16 @@ changes were made. Deployment/physical mobile behavior remain unverified. The
 PR is blocked; status stays `in_progress`. Both automatic correction rounds are
 used. No further correction is dispatched without user authorization. Human
 acceptance and manual merge are pending; this is not a ready delivery.
+
+## User-authorized additional correction
+
+2026-11-29: User explicitly authorized an additional correction and independent
+review for B3. Resume on the same branch/PR with the same implementer/reviewer.
+Preserve the committed snapshot separately from newer unsaved edits; retain those
+edits with truthful feedback throughout discovery, cleanup, cancellation and
+navigation. Verify real form/helper and production lost-successful-response →
+edit → discovery → failed/lost cleanup → recovery, including Back/Forward and
+mobile. Existing B1/B2 behavior must remain correct. No new infrastructure or
+product scope. Task stays `in_progress`; the PR stays draft until checks and
+independent review pass. This is one explicitly authorized extra round after the
+two automatic rounds, not a fresh automatic correction budget.
