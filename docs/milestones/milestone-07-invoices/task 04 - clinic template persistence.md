@@ -143,7 +143,35 @@ it does not reopen the storage decision or promise general orphan collection.
   or migration. Verify integration against the existing policy and disclose limits.
 - Open product questions: none. Rewritten definitions accepted; execution resumes
   on the existing assignment branch with the same implementer/reviewer.
-- Automatic correction rounds used: 0 of 2.
+- Automatic correction rounds started: 1 of 2; B1 correction/re-review pending.
 
 2026-11-27: Intake passed and task/index moved to `in_progress`. Implementation,
 required checks and independent review remain pending.
+
+## Implementation and initial independent review
+
+[PR #74](https://github.com/manromero/my-clinics/pull/74), base
+`d474ae697ecfeea2fc887e70943e05cc823849f6`, implementation/review head
+`9c05e4c147d3c5fe26bc4dbc8f8d5f85ee3a80c9`.
+
+Both roles passed lint, typecheck, formatting, 416 tests and production build.
+The installed Next.js security advisory remains a separate follow-up; an unchanged
+retry passed. Independent hosted and production desktop/mobile checks covered
+Save/Cancel, assign/replace/remove, owner isolation, boundary validation, failures,
+uncertain replies, conflict safety, reload/two sessions, drafts/session changes,
+cross-tab freshness and deletion constraints. Targeted synthetic cleanup passed.
+No schema, migration or hosted configuration changes were made. Detailed results,
+source/viewport metadata, verified screenshots and limitations are in the PR.
+
+Initial product review: **B1 open**. A saved result with `cleanupPending: true`
+disables the form controls; pressing Guardar again creates empty FormData and
+returns required-field errors rather than retrying the recorded cleanup. The
+reviewer reproduced this in production UI with a changed successful-response flag
+and separately verified actual hosted cleanup outage/recovery. Correction round 1
+must retry the original operation/snapshot, preserve saved state and avoid another
+upload, write or revision, with real form/helper coverage and live verification.
+There are no other initial product blockers or scope changes. Previous definition
+review findings are resolved and do not consume product correction rounds.
+
+Status remains `in_progress` pending correction and independent re-review. Human
+acceptance and manual merge remain pending; agents never merge.

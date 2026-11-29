@@ -148,3 +148,9 @@ or hosted configuration has been applied as part of this reconciliation.
 
 2026-11-27: User accepted the reconciled definitions of tasks 04–06. Task 04
 implementation resumes on the existing branch; tasks 05–06 remain pending.
+
+2026-11-27: Task 04 implementation is in [PR #74](https://github.com/manromero/my-clinics/pull/74).
+Initial independent review passed required checks, 416 tests and hosted/desktop/mobile
+coverage, but found B1: saved-with-cleanup-pending retry receives empty form fields.
+Task remains `in_progress`; correction round 1 of 2 has started. No other product
+blockers or new infrastructure requirements were found.

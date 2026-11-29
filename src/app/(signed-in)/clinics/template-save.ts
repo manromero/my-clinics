@@ -12,8 +12,25 @@ import {
 export type ClinicSaveAttempt = {
   id: string;
   signature: string;
-  phase: "begin" | "finish";
+  phase: "begin" | "finish" | "saved";
 };
+
+async function retrySavedCleanup(
+  attempts: Attempts,
+): Promise<{ status: "saved"; cleanupPending: boolean }> {
+  const attempt = attempts.current!;
+  try {
+    const result = await finishClinicSave(attempt.id);
+    if (result.status === "saved" && !result.cleanupPending) {
+      attempts.set(null);
+      return result;
+    }
+  } catch {
+    // A recorded successful Save stays successful even if its cleanup retry
+    // loses a response. Keep the UUID and committed controls locked for retry.
+  }
+  return { status: "saved", cleanupPending: true };
+}
 type Attempts = {
   current: ClinicSaveAttempt | null;
   set: (value: ClinicSaveAttempt | null) => void;
@@ -22,6 +39,7 @@ type Attempts = {
 export async function cancelTemplateAttempt(attempts: Attempts) {
   if (!attempts.current)
     return { status: "cancelled" as const, cleanupPending: false };
+  if (attempts.current.phase === "saved") return retrySavedCleanup(attempts);
   const result = await cancelClinicSave(attempts.current.id);
   if (result.status === "cancelled" && !result.cleanupPending)
     attempts.set(null);
@@ -34,6 +52,9 @@ export async function saveClinicTemplate(
   clinic: Clinic | undefined,
   attempts: Attempts,
 ): Promise<ClinicSaveResult> {
+  // Disabled committed controls are intentionally absent from FormData. Cleanup
+  // retries use only the recorded successful operation, never form fields/files.
+  if (attempts.current?.phase === "saved") return retrySavedCleanup(attempts);
   const checked = validateClinicFields(data);
   if (checked.status === "invalid") return checked;
   const file = intent.kind === "replace" ? intent.file : undefined;
@@ -113,6 +134,8 @@ export async function saveClinicTemplate(
     attempts.set(attempt);
   }
   const result = await finishClinicSave(attempt.id);
+  if (result.status === "saved" && result.cleanupPending)
+    attempts.set({ ...attempt, phase: "saved" });
   if (result.status === "saved" && !result.cleanupPending) attempts.set(null);
   if (
     (result.status === "failed" || result.status === "invalid") &&
