@@ -159,3 +159,11 @@ blockers or new infrastructure requirements were found.
 independent re-review found B1 still open through Cancel recovery and B2 in
 Back/Forward saved-state restoration. Final automatic correction round 2 of 2
 has started; task remains `in_progress` in PR #74.
+
+2026-11-29: Final task 04 review at `22559bb81e0c42bd0d259f0236b9f86ff0fdfb7b`
+verified B1/B2 fixed but found B3: newer edits after an uncertain Save can be
+presented as saved and discarded during cleanup recovery. Required checks pass;
+423 full tests were run by the implementer and 25 affected tests independently.
+[PR #74](https://github.com/manromero/my-clinics/pull/74) remains blocked and task 04
+`in_progress`. Both automatic correction rounds are used; user direction is
+required before further correction. Tasks 05–06 remain pending.

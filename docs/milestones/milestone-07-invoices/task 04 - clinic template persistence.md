@@ -143,7 +143,8 @@ it does not reopen the storage decision or promise general orphan collection.
   or migration. Verify integration against the existing policy and disclose limits.
 - Open product questions: none. Rewritten definitions accepted; execution resumes
   on the existing assignment branch with the same implementer/reviewer.
-- Automatic correction rounds started: 2 of 2; final correction/re-review pending.
+- Automatic correction rounds used: 2 of 2; B3 remains open. Further correction
+  requires explicit user direction.
 
 2026-11-27: Intake passed and task/index moved to `in_progress`. Implementation,
 required checks and independent review remain pending.
@@ -199,3 +200,32 @@ Verify real form/helper lost-response → Cancel → retry/recovery and Back/For
 paths, including no silent discarded edits, duplicate upload/write or revision.
 Detailed independent evidence and unchanged-code coverage belong to the PR.
 Task remains `in_progress`; no scope expansion or new infrastructure is required.
+
+## Final blocked handoff
+
+2026-11-29: Final implementation and independent review head:
+`22559bb81e0c42bd0d259f0236b9f86ff0fdfb7b`, [PR #74](https://github.com/manromero/my-clinics/pull/74).
+
+B1 and B2 are fixed and independently verified. Cancel discovery and Back/Forward
+retain saved/pending notice and locks; repeated cleanup failures, lost cleanup
+replies and recovery preserve the current template/revision and avoid another
+upload/write. Both roles passed lint, typecheck, formatting and production build
+on the corrected source. Implementer passed all 423 tests; reviewer independently
+passed 25 affected tests. The known Next.js advisory remains separate follow-up.
+Ten published screenshots have verified inline PNG attachments; detailed source,
+viewport, results and retained review history are in the PR.
+
+**B3 open — misleading feedback and loss of newer retry edits.** After a committed
+Save response is lost, the user can edit values and retry. Discovery of the earlier
+saved/pending outcome locks the newer values and suppresses their unsaved warning.
+After cleanup succeeds, the form closes with success while those edits were never
+saved. The reviewer reproduced the complete production flow with a local-only
+Storage DELETE outage and verified unchanged stored values/revision/request IDs.
+A future authorized correction must distinguish newer unsaved edits from the
+committed snapshot throughout recovery and must not discard or label them saved.
+
+Synthetic fixture cleanup passed; no schema, migration or hosted configuration
+changes were made. Deployment/physical mobile behavior remain unverified. The
+PR is blocked; status stays `in_progress`. Both automatic correction rounds are
+used. No further correction is dispatched without user authorization. Human
+acceptance and manual merge are pending; this is not a ready delivery.
