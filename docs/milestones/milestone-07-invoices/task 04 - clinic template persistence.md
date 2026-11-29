@@ -1,6 +1,6 @@
 # Task 04 — Clinic template persistence
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -143,8 +143,9 @@ it does not reopen the storage decision or promise general orphan collection.
   or migration. Verify integration against the existing policy and disclose limits.
 - Open product questions: none. Rewritten definitions accepted; execution resumes
   on the existing assignment branch with the same implementer/reviewer.
-- Automatic correction rounds used: 2 of 2. User explicitly authorized one
-  additional correction/re-review round for B3; this does not reset the counter.
+- Automatic correction rounds used: 2 of 2, plus one explicitly user-authorized
+  additional correction/review. B1, B2 and B3 are fixed and independently verified.
+  No open product questions or blockers remain for agent delivery.
 
 2026-11-27: Intake passed and task/index moved to `in_progress`. Implementation,
 required checks and independent review remain pending.
@@ -242,3 +243,36 @@ mobile. Existing B1/B2 behavior must remain correct. No new infrastructure or
 product scope. Task stays `in_progress`; the PR stays draft until checks and
 independent review pass. This is one explicitly authorized extra round after the
 two automatic rounds, not a fresh automatic correction budget.
+
+## Ready for human acceptance
+
+2026-11-29: [PR #74](https://github.com/manromero/my-clinics/pull/74) passed clean
+independent implementation review at `86266d723a207cff014213dc00273d89e25b31b6`.
+B1, B2 and B3 are fixed and independently verified; no blocking findings remain.
+Previous blocked handoffs above are preserved history, superseded by this verdict.
+
+Recovery retains newer values and actual File bytes as an explicitly unsaved draft.
+Cleanup never labels that draft saved or silently closes it. A later explicit
+Guardar cambios pendientes uses the recovered clinic ID/revision, including after
+uncertain creation. Independent production checks verified failed/lost replies,
+Back/Forward, stored values, exact newer PDF bytes, request/upload counts, and no
+duplicate clinic. Cross-tab sign-out removes private drafts; desktop/mobile visual
+review found no blocker. Both review-created clinics and all five affected files
+were removed through targeted cleanup; idempotency outcomes remain by policy.
+
+Required lint, typecheck, formatting and production build passed on the reviewed
+source. The implementer passed all 427 tests; the reviewer independently passed
+29 affected tests across five files and 42 local documentation targets. Earlier
+unchanged broader hosted coverage remains applicable. Fourteen published inline
+captures have verified image content and source attribution. Detailed commands,
+findings, correction history, metadata and practical limits remain in the PR.
+
+Rounds used: two automatic rounds plus one explicitly authorized additional round;
+the automatic budget was not reset. Existing Next.js security advisory and the
+app-root/parser deployment assumption remain separate disclosed limitations.
+Deployed Vercel, physical mobile/network behavior and Google OAuth were not
+reverified. No schema, migration or hosted configuration changes were made.
+
+Task and milestone index are `done` for agent delivery. This final tracking-only
+change receives separate documentation review; application source is unchanged.
+Human approval and manual merge into develop remain pending. Agents do not merge.
