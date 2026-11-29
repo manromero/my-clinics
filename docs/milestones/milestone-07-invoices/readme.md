@@ -35,7 +35,7 @@ settings changes, and public deployment. Export extras do not extend scope.
 | [01 — Invoice route and form contracts](<task 01 - invoice route and form contracts.md>)            | `done`    | Existing controls/authenticated shell; independent of 00                           |
 | [02 — Private template analysis and infrastructure](<task 02 - private template infrastructure.md>) | `done`    | Existing clinics/authentication; independent of 01                                 |
 | [03 — Clinic template field and validation](<task 03 - clinic template field and validation.md>)    | `done`    | 00 and independently reviewed 02 analysis/design contract, not hosted availability |
-| [04 — Clinic template persistence](<task 04 - clinic template persistence.md>)                      | `pending` | 02 and 03                                                                          |
+| [04 — Clinic template persistence](<task 04 - clinic template persistence.md>)                      | `done`    | 02 and 03                                                                          |
 | [05 — PDF fill and flatten engine](<task 05 - pdf fill and flatten engine.md>)                      | `pending` | 01 validation contracts; 03 library/validator/fixtures                             |
 | [06 — Live preview and download integration](<task 06 - live preview and download integration.md>)  | `pending` | 01, 04 and 05                                                                      |
 
@@ -137,3 +137,46 @@ branch, PR or application validation is claimed.
 2026-11-27: Task 03 reopened for the user-requested removal of its development catalogue page from PR #73. Existing form, validator and tests remain in scope; correction count remains 1 of 2.
 
 2026-11-27: User-requested task 03 catalogue removal completed in PR #73 at `45dab5430978d5cddfbc4b01aa23e0f195f38739`. Both roles passed required checks, 17 affected tests and live route checks (removed page 404; common catalogue/FileInput 200). Independent review found no blockers; task 03 is `done` again. Historical harness captures are superseded. Correction count remains 1 of 2; human acceptance and manual merge remain pending.
+
+2026-11-27: At the user's request, tasks 04–06 were reconciled with final decisions
+and delivered code from 01–03. Remaining work is clinic-form persistence
+integration, a small fill/flatten engine, and real preview/download integration.
+The single-bucket architecture and affected-operation cleanup policy are settled;
+removed demonstration routes stay removed. Task 04 implementation is paused for
+acceptance of the rewritten definitions; 05–06 remain pending. No new migration
+or hosted configuration has been applied as part of this reconciliation.
+
+2026-11-27: User accepted the reconciled definitions of tasks 04–06. Task 04
+implementation resumes on the existing branch; tasks 05–06 remain pending.
+
+2026-11-27: Task 04 implementation is in [PR #74](https://github.com/manromero/my-clinics/pull/74).
+Initial independent review passed required checks, 416 tests and hosted/desktop/mobile
+coverage, but found B1: saved-with-cleanup-pending retry receives empty form fields.
+Task remains `in_progress`; correction round 1 of 2 has started. No other product
+blockers or new infrastructure requirements were found.
+
+2026-11-29: Task 04 correction round 1 passed direct cleanup retry checks, but
+independent re-review found B1 still open through Cancel recovery and B2 in
+Back/Forward saved-state restoration. Final automatic correction round 2 of 2
+has started; task remains `in_progress` in PR #74.
+
+2026-11-29: Final task 04 review at `22559bb81e0c42bd0d259f0236b9f86ff0fdfb7b`
+verified B1/B2 fixed but found B3: newer edits after an uncertain Save can be
+presented as saved and discarded during cleanup recovery. Required checks pass;
+423 full tests were run by the implementer and 25 affected tests independently.
+[PR #74](https://github.com/manromero/my-clinics/pull/74) remains blocked and task 04
+`in_progress`. Both automatic correction rounds are used; user direction is
+required before further correction. Tasks 05–06 remain pending.
+
+2026-11-29: User authorized one additional correction/re-review round for task 04
+B3 after the two automatic rounds. Execution resumes on PR #74 with the existing
+agents; status remains `in_progress`, and the PR remains draft pending review.
+
+2026-11-29: Task 04 is `done` in [PR #74](https://github.com/manromero/my-clinics/pull/74)
+after clean independent review of `86266d723a207cff014213dc00273d89e25b31b6`.
+B1/B2/B3 are fixed and independently verified. Required checks, 427 full tests
+(implementer) and 29 affected tests (reviewer) passed, as did production recovery,
+explicit later saves, uncertain creation, privacy, desktop/mobile and scoped
+cleanup checks. Two automatic rounds plus one user-authorized additional round
+were used. Final tracking receives documentation review. Human approval/manual
+merge remain pending; tasks 05–06 remain pending.
