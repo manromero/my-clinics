@@ -67,6 +67,18 @@ invoice or clinic-template demonstration pages removed in tasks 01 and 03.
 
 ## Execution context
 
+### Approved font decision
+
+2026-11-29: The user requires a single PDF upload without a separate font file.
+Preserve reusable original fonts; when the engine cannot reuse a target field's
+font, use Helvetica for that generated field. Static text, logos and other
+template content retain their original appearance. The user explicitly approved
+this fallback. The minimal engine reuses the supported standard PDF font families
+and reports substituted field names; arbitrary embedded/custom fonts are not
+reconstructed. No additional upload, font asset or storage feature is introduced.
+
+### Assignment and validation context
+
 - Readiness: ready on 2026-11-29; approved criteria and dependencies 01/03 are
   available. Task 04 is also merged, but hosted integration remains outside scope.
 - Branch: `feature/pdf-fill-flatten`; base `51761e38d6094ece4811c51a34127a8ade7506f1`
@@ -92,3 +104,15 @@ invoice or clinic-template demonstration pages removed in tasks 01 and 03.
   execution; unavailable required verification is a blocker, not an inferred pass.
 - Correction rounds: 0 of 2. Native implementer/reviewer roles are available in
   the active session tool schema; sequential implementation and review required.
+
+### Initial implementation
+
+Implementation is published in [PR #75](https://github.com/manromero/my-clinics/pull/75)
+at `c76c53e95f74c6c19b1af9e077677f5c2efc4e3c`. The implementer reports lint,
+typecheck, formatting, production build and all 436 tests passing, including nine
+engine tests. Standalone source/output PDFs and all 14 rendered pages were
+inspected with Poppler 26.11.0; structural checks verify no remaining editable
+widgets or AcroForm. Two inline contact sheets were retrieved and verified against
+local captures. Rendered GitHub page inspection was unavailable because no CUA
+browser was available. Detailed evidence is retained in the PR. Independent review
+is pending; task remains `in_progress`, with 0 correction rounds used.
