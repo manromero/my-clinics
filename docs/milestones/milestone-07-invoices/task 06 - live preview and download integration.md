@@ -1,6 +1,6 @@
 # Task 06 — Live preview and download integration
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
@@ -88,3 +88,39 @@ or generated-invoice storage is introduced.
 
 No integration, downloads or end-to-end checks are claimed. Status remains
 `pending`; the user accepted the rewritten definition on 2026-11-27.
+
+## Execution context
+
+2026-11-30: Assigned by the user under the project workflow. Readiness passed:
+approved scope and acceptance criteria remain unchanged; dependencies 01, 04
+and 05 are present in updated `develop`. Implementation and independent review
+use separate native role agents sequentially, with one writer at a time.
+
+- Branch: `feature/invoice-preview-download`.
+- Base: `7b27ace01a92010d56f4e30925ac976c8728dc68` (`origin/develop`).
+- Preserve the existing untracked `output/` directory; do not commit its contents.
+- Source references: requirements invoice/access/saving rules, screens S05/shared
+  interactions, Alexandria and S05 HTML/image, architecture, development workflow,
+  Supabase local signed-in validation procedure, and template storage decision.
+- Verified baseline: invoices page still supplies `unavailable`; route-local
+  InvoiceForm/contracts and fill-invoice-pdf engine exist. Reuse owner-scoped
+  `clinics/list-clinics.ts`, private template read route, existing data revision,
+  session fence/history guard and continuity drafts rather than parallel systems.
+- Synthetic target: `lvqbrjybwstvdhaxyxyn`. Both ordinary role fixtures signed in
+  successfully and read their active owned clinic; ignored credentials are loaded
+  directly from `.env.agent-validation` per `docs/supabase.md`. Chrome is available.
+  Node networking requires the system CA store in this environment; use
+  `--use-system-ca` or `NODE_USE_SYSTEM_CA=1`, never disable TLS validation.
+- Each role must run its own production browser session using
+  `scripts/agent-validation.mjs` and the local signed-in validation procedure.
+  Scope synthetic writes to role fixtures and unique temporary probes; preserve
+  existing clinics/templates and clean up only task-created artifacts.
+- Required checks: lint, typecheck, format:check, build, focused integration/race
+  tests and actual hosted/browser coverage specified above, desktop/mobile evidence,
+  downloaded PDF inspection and production renderer/assets verification.
+- Renderer choice is an implementation decision. Verify current capabilities
+  against relevant installed Next.js guides and primary library documentation.
+- No schema, migration, hosted configuration, public deployment or new storage
+  infrastructure is authorized by this task.
+- Open product questions: none. Hypotheses: none relied on for readiness.
+- Correction rounds used: 0 of 2. Human acceptance/manual merge remain pending.
