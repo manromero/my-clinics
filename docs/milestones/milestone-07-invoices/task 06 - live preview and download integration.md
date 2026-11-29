@@ -1,6 +1,6 @@
 # Task 06 — Live preview and download integration
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -146,3 +146,34 @@ Detailed commands, evidence and practical limits belong to the PR.
 
 Status remains `in_progress` pending independent review. Correction rounds used:
 0 of 2. No independent approval or human acceptance is claimed.
+
+## Ready for human acceptance
+
+2026-11-30: [PR #76](https://github.com/manromero/my-clinics/pull/76) passed independent
+review of `7e1eb16b1de63d239d1a3fb22215bbe3e7ecd917` against the recorded base.
+No blocking findings remain. Both roles passed lint, typecheck, format:check,
+451 tests across 54 files, production build and diff checks.
+
+The reviewer independently verified the real hosted upload/save/partial-preview/
+complete/download workflow, both download actions, flattened multipage output,
+leading zeros, accents/euros and rounding; inactive/missing-template states,
+immediate invalidation, failure/retry, cross-tab replace/remove, history/reload,
+account-switch isolation, sign-out worker cleanup, production assets, keyboard,
+and desktop/mobile visuals against S05/Alexandria. Automated race tests cover
+both late fetch/generation outcomes. Task-created synthetic clinics and templates
+were removed by both roles; existing role fixture data was preserved.
+
+Four inline PR images were retrieved as PNGs and matched the original captures;
+the coordinator inspected the retrieved desktop/mobile and both opened-PDF pages.
+The independent review, detailed evidence and practical limits are recorded in
+that PR. Narrow checks verify responsive CSS, not physical touch-device behavior.
+No public deployment, schema, migration or hosted configuration changes occurred.
+
+Optional follow-up: the installed Next.js upgrade-notice mechanism stopped one
+implementation build attempt; the same-command retry and independent build passed.
+No specific advisory or exploitability assessment was independently established.
+This remains separate follow-up scope, not a claim of dependency security.
+
+Correction rounds used: 0 of 2. Task and index are `done` for agent delivery;
+this final documentation-only tracking commit receives separate review. Human
+approval and manual merge into `develop` remain pending. Agents do not merge.
