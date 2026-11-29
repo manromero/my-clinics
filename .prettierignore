@@ -5,6 +5,7 @@ build/
 coverage/
 pnpm-lock.yaml
 next-env.d.ts
+public/pdfjs/
 *.tsbuildinfo
 supabase/.temp/
 supabase/.branches/

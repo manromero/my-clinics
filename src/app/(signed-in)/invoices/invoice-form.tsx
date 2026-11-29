@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/lib/components/button/button";
 import { TextInput } from "@/lib/components/text-input/text-input";
 import { DateInput } from "@/lib/components/date-input/date-input";
@@ -11,19 +11,29 @@ import { Select } from "@/lib/components/select/select";
 import { Surface } from "@/lib/components/surface/surface";
 import { LoadingState } from "@/lib/components/loading-state/loading-state";
 import { Alert } from "@/lib/components/alert/alert";
-import { invoiceFields, type InvoiceClinicState } from "./invoice-contracts";
+import {
+  invoiceFields,
+  invoiceFilename,
+  type InvoiceClinicState,
+} from "./invoice-contracts";
+import { useDraftState } from "../_components/continuity-drafts";
+import { dataRevisionKey } from "../_components/data-invalidation";
+import { useInvoicePdf } from "./use-invoice-pdf";
+import { InvoicePreview } from "./invoice-preview";
 
 export function InvoiceForm({
   today,
   state,
+  dataVersion = "initial",
 }: {
   today: string;
   state: InvoiceClinicState;
+  dataVersion?: string;
 }) {
-  const [number, setNumber] = useState("");
-  const [date, setDate] = useState(today);
-  const [gross, setGross] = useState("");
-  const [clinicId, setClinicId] = useState("");
+  const [number, setNumber] = useDraftState("invoice:number", "");
+  const [date, setDate] = useDraftState("invoice:date", today);
+  const [gross, setGross] = useDraftState("invoice:gross", "");
+  const [clinicId, setClinicId] = useDraftState("invoice:clinic", "");
   const [touched, setTouched] = useState({
     number: false,
     date: false,
@@ -33,6 +43,41 @@ export function InvoiceForm({
   const clinics = state.status === "ready" ? state.clinics : [];
   const clinic = clinics.find(({ id }) => id === clinicId);
   const fields = invoiceFields({ number, date, gross });
+  const pdf = useInvoicePdf(clinic, { number, date, gross }, dataVersion);
+  const canDownload = !!(
+    pdf.bytes &&
+    fields.invoice_number &&
+    fields.issue_date &&
+    fields.gross_amount
+  );
+  useEffect(() => {
+    const changed = (event: Event) => {
+      if (event instanceof StorageEvent && event.key !== dataRevisionKey)
+        return;
+      // Metadata refresh applies to separate sign-ins too, not only this session generation.
+      setClinicId("");
+      router.refresh();
+    };
+    window.addEventListener("storage", changed);
+    window.addEventListener(dataRevisionKey, changed);
+    return () => {
+      window.removeEventListener("storage", changed);
+      window.removeEventListener(dataRevisionKey, changed);
+    };
+  }, [router, setClinicId]);
+  function download() {
+    if (!canDownload || !pdf.bytes || !clinic) return;
+    const url = URL.createObjectURL(
+      new Blob([pdf.bytes.slice().buffer as ArrayBuffer], {
+        type: "application/pdf",
+      }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = invoiceFilename(number, clinic.name);
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <Surface as="section" aria-labelledby="invoice-form-title">
@@ -78,12 +123,6 @@ export function InvoiceForm({
             }))}
             onChange={(event) => setClinicId(event.currentTarget.value)}
           />
-          {state.status === "unavailable" && (
-            <p className="text-sm text-on-surface-variant">
-              La selección de clínicas y sus plantillas estará disponible
-              próximamente.
-            </p>
-          )}
           {state.status === "ready" && clinics.length === 0 && (
             <p className="text-on-surface-variant">
               Todavía no hay clínicas.{" "}
@@ -99,12 +138,11 @@ export function InvoiceForm({
                 `Plantilla: ${clinic.templateName}`
               ) : (
                 <>
-                  Esta clínica no tiene plantilla. La asignación de plantillas
-                  desde{" "}
+                  Esta clínica no tiene plantilla. Asigna una desde{" "}
                   <Link className="text-primary underline" href="/clinics">
                     Clínicas
                   </Link>{" "}
-                  estará disponible próximamente.
+                  para generar la factura.
                 </>
               )}
             </p>
@@ -183,7 +221,12 @@ export function InvoiceForm({
             El IRPF de facturas es siempre del 15%, independiente del ajuste de
             actividad.
           </p>
-          <Button disabled aria-describedby="invoice-unavailable">
+          <Button
+            type="button"
+            disabled={!canDownload}
+            onClick={download}
+            aria-describedby="invoice-status"
+          >
             Descargar factura PDF
           </Button>
         </form>
@@ -201,21 +244,53 @@ export function InvoiceForm({
           >
             Vista previa del PDF
           </h2>
-          <div className="flex min-h-64 flex-col justify-center gap-4 rounded-xl bg-surface-container p-6 sm:min-h-96 sm:p-10">
-            <p className="font-headline text-title">
-              Generación próximamente disponible
-            </p>
-            <p
-              id="invoice-unavailable"
-              className="leading-7 text-on-surface-variant"
-            >
-              Puedes preparar los datos y comprobar los importes. La asignación
-              de plantillas, la vista previa y la descarga de facturas PDF
-              todavía no están disponibles.
-            </p>
-            <p className="text-sm text-on-surface-variant">
-              No se ha generado ningún documento.
-            </p>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!canDownload}
+            onClick={download}
+            aria-describedby="invoice-status"
+          >
+            Descargar PDF
+          </Button>
+          <p
+            id="invoice-status"
+            role="status"
+            className="text-sm text-on-surface-variant"
+          >
+            {pdf.status === "pending"
+              ? "Actualizando factura… La descarga estará disponible cuando el PDF esté actualizado."
+              : pdf.status === "error"
+                ? "El PDF no está disponible. Reintenta; tus datos se conservan."
+                : pdf.status === "ready"
+                  ? canDownload
+                    ? "PDF actualizado y listo para descargar."
+                    : "Vista previa parcial. Completa los campos obligatorios para descargar."
+                  : "Selecciona una clínica con plantilla para ver el PDF. No se ha generado ningún documento."}
+          </p>
+          <div className="min-h-64 rounded-xl bg-surface-container p-3 sm:min-h-96 sm:p-6">
+            {pdf.status === "pending" && (
+              <LoadingState label="Preparando PDF…" />
+            )}
+            {pdf.status === "error" && (
+              <Alert
+                title="No se ha podido preparar o mostrar el PDF"
+                action={{ label: "Reintentar", onClick: pdf.retry }}
+              >
+                Comprueba la plantilla en{" "}
+                <Link className="text-primary underline" href="/clinics">
+                  Clínicas
+                </Link>{" "}
+                o vuelve a intentarlo.
+              </Alert>
+            )}
+            {pdf.bytes && (
+              <InvoicePreview
+                key={pdf.key}
+                bytes={pdf.bytes}
+                onError={pdf.renderError}
+              />
+            )}
           </div>
         </div>
       </Surface>
