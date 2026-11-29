@@ -143,7 +143,7 @@ it does not reopen the storage decision or promise general orphan collection.
   or migration. Verify integration against the existing policy and disclose limits.
 - Open product questions: none. Rewritten definitions accepted; execution resumes
   on the existing assignment branch with the same implementer/reviewer.
-- Automatic correction rounds started: 1 of 2; B1 correction/re-review pending.
+- Automatic correction rounds started: 2 of 2; final correction/re-review pending.
 
 2026-11-27: Intake passed and task/index moved to `in_progress`. Implementation,
 required checks and independent review remain pending.
@@ -175,3 +175,27 @@ review findings are resolved and do not consume product correction rounds.
 
 Status remains `in_progress` pending correction and independent re-review. Human
 acceptance and manual merge remain pending; agents never merge.
+
+## Correction round 1 and final correction assignment
+
+2026-11-29: Round 1 at `185dacff665f06ab2faab79d5d5c816f18a9bb24` fixes direct
+Guardar cleanup retries by retaining the saved attempt. Implementer passed all
+required checks, 419 tests and actual production deletion-outage/recovery checks;
+independent review passed required checks, 21 affected tests, build and scoped
+hosted/browser checks. Three refreshed screenshots are verified in the PR.
+
+Independent re-review remains blocked:
+
+- **B1 open:** Cancel after a lost successful Save can discover a saved/pending
+  outcome without changing the retained attempt phase. Guardar then validates
+  empty disabled-field FormData and falsely reports missing required values.
+- **B2 open:** Back/Forward retains the saved attempt but resets presentation
+  state. Controls become editable, and cleanup recovery can announce success
+  while silently discarding edits.
+
+Correction round 2 is the final automatic round. Normalize all discovered saved
+outcomes and preserve truthful saved/pending presentation across navigation.
+Verify real form/helper lost-response → Cancel → retry/recovery and Back/Forward
+paths, including no silent discarded edits, duplicate upload/write or revision.
+Detailed independent evidence and unchanged-code coverage belong to the PR.
+Task remains `in_progress`; no scope expansion or new infrastructure is required.

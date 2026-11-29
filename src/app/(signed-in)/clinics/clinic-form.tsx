@@ -96,6 +96,12 @@ export function ClinicForm({
     clinic ? clinic.percentage.toFixed(2).replace(".", ",") : "",
   );
   const [result, setResult] = useState<ClinicSaveResult | null>(null);
+  // The retained operation survives navigation; transient feedback does not.
+  // Every known committed/pending outcome must keep its notice and controls
+  // locked, including restored drafts and outcomes discovered through Cancel.
+  const savedCleanupPending =
+    attempt?.phase === "saved" ||
+    (result?.status === "saved" && !!result.cleanupPending);
   const [pending, setPending] = useState(false);
   const [deleteStage, setDeleteStage] = useState<"edit" | "confirm" | "return">(
     "edit",
@@ -109,7 +115,8 @@ export function ClinicForm({
   const percentageInput = useRef<HTMLInputElement>(null);
   const focusError = useRef<"name" | "percentage" | null>(null);
   useDraftFocus(nameInput, draftKey);
-  const fieldErrors = result?.status === "invalid" ? result : undefined;
+  const fieldErrors =
+    !savedCleanupPending && result?.status === "invalid" ? result : undefined;
 
   useEffect(() => {
     if (pending) return;
@@ -150,6 +157,7 @@ export function ClinicForm({
     if (saving.current || deleteStage === "confirm") return;
     if (
       (templateDemo || templatePersistence) &&
+      !savedCleanupPending &&
       (templateDraft.pending || templateDraft.error)
     )
       return;
@@ -278,15 +286,17 @@ export function ClinicForm({
         onCancel={handleCancel}
         pending={pending}
         error={
-          result?.status === "failed"
-            ? (result.message ??
-              "Vuelve a intentarlo. Los datos introducidos siguen en el formulario.")
-            : result?.status === "missing"
-              ? "Esta clínica ya no está disponible. Puedes copiar los datos introducidos antes de cerrar el formulario."
-              : undefined
+          savedCleanupPending
+            ? undefined
+            : result?.status === "failed"
+              ? (result.message ??
+                "Vuelve a intentarlo. Los datos introducidos siguen en el formulario.")
+              : result?.status === "missing"
+                ? "Esta clínica ya no está disponible. Puedes copiar los datos introducidos antes de cerrar el formulario."
+                : undefined
         }
       >
-        {result?.status === "saved" && result.cleanupPending && (
+        {savedCleanupPending && (
           <p
             role="status"
             className="rounded-lg bg-surface-container-low p-3 text-sm"
@@ -305,7 +315,7 @@ export function ClinicForm({
           </p>
         )}
         <fieldset
-          disabled={result?.status === "saved"}
+          disabled={savedCleanupPending}
           className="m-0 min-w-0 space-y-5 border-0 p-0"
         >
           <TextInput

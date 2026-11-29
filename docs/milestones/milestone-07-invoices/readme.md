@@ -154,3 +154,8 @@ Initial independent review passed required checks, 416 tests and hosted/desktop/
 coverage, but found B1: saved-with-cleanup-pending retry receives empty form fields.
 Task remains `in_progress`; correction round 1 of 2 has started. No other product
 blockers or new infrastructure requirements were found.
+
+2026-11-29: Task 04 correction round 1 passed direct cleanup retry checks, but
+independent re-review found B1 still open through Cancel recovery and B2 in
+Back/Forward saved-state restoration. Final automatic correction round 2 of 2
+has started; task remains `in_progress` in PR #74.

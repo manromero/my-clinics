@@ -36,11 +36,22 @@ type Attempts = {
   set: (value: ClinicSaveAttempt | null) => void;
 };
 
+function rememberSavedPending(
+  attempts: Attempts,
+  result: { status: string; cleanupPending?: boolean },
+) {
+  if (result.status === "saved" && result.cleanupPending && attempts.current)
+    attempts.set({ ...attempts.current, phase: "saved" });
+}
+
 export async function cancelTemplateAttempt(attempts: Attempts) {
   if (!attempts.current)
     return { status: "cancelled" as const, cleanupPending: false };
   if (attempts.current.phase === "saved") return retrySavedCleanup(attempts);
   const result = await cancelClinicSave(attempts.current.id);
+  // Cancel can discover a committed Save whose response was lost. That outcome
+  // has the same retained state as a successful response received by Guardar.
+  rememberSavedPending(attempts, result);
   if (result.status === "cancelled" && !result.cleanupPending)
     attempts.set(null);
   return result;
@@ -134,8 +145,7 @@ export async function saveClinicTemplate(
     attempts.set(attempt);
   }
   const result = await finishClinicSave(attempt.id);
-  if (result.status === "saved" && result.cleanupPending)
-    attempts.set({ ...attempt, phase: "saved" });
+  rememberSavedPending(attempts, result);
   if (result.status === "saved" && !result.cleanupPending) attempts.set(null);
   if (
     (result.status === "failed" || result.status === "invalid") &&
