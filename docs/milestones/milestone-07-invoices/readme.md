@@ -194,3 +194,8 @@ remain pending. Preview/download integration remains task 06.
 2026-11-30: Task 06 assigned under the project workflow and is `in_progress` on
 `feature/invoice-preview-download` from `7b27ace01a92010d56f4e30925ac976c8728dc68`.
 Both synthetic role fixtures passed access checks. Correction rounds used: 0 of 2.
+
+2026-11-30: Task 06 implementation is in [PR #76](https://github.com/manromero/my-clinics/pull/76)
+at `b3f48e2049c99013bcab0857896a817e17ef3137`. Implementer reports required checks,
+451 tests and hosted production/browser coverage passing; independent review
+is pending. Status remains `in_progress`, correction rounds 0 of 2.
