@@ -1,6 +1,6 @@
 # Task 05 — PDF fill and flatten engine
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
@@ -64,3 +64,31 @@ remains `pending`; the user accepted the rewritten definition on 2026-11-27.
 
 Use existing application routes for any later integration. Do not restore the
 invoice or clinic-template demonstration pages removed in tasks 01 and 03.
+
+## Execution context
+
+- Readiness: ready on 2026-11-29; approved criteria and dependencies 01/03 are
+  available. Task 04 is also merged, but hosted integration remains outside scope.
+- Branch: `feature/pdf-fill-flatten`; base `51761e38d6094ece4811c51a34127a8ade7506f1`
+  from freshly fetched `origin/develop`. Initial checkout was clean.
+- Reuse route-local `invoice-contracts.ts`, `src/lib/templates/pdf-contract.ts`,
+  `pdf-inspection.ts`, `pdf-validation.ts` and `pdf-fixtures.ts`. Keep the new engine
+  route-local unless actual shared usage requires extraction; shared library code
+  must not import route files.
+- Sources: requirements invoice rules and S05 output above, architecture and
+  installed Next.js project-structure guide. Official pdf-lib references:
+  [PDFForm](https://pdf-lib.js.org/docs/api/classes/pdfform) and
+  [PDFTextField](https://pdf-lib.js.org/docs/api/classes/pdftextfield).
+  Verify appearance and flatten behavior against pinned installed source as needed.
+- Validation: lint, typecheck, format check, build and meaningful engine tests;
+  standalone multipage artifacts with independent visual inspection of every page
+  and structural verification of noneditable output. Use PDF skill for rendering,
+  chrome-screenshots when Chrome supplies captures, github-pr for publication.
+  No signed-in session, hosted mutation, UI route or download integration required.
+- Constraints: only five invoice values are filled; preserve template content and
+  appearance, clear invalid inputs, and return failures without stale output.
+  Caller owns snapshot freshness. No additional persistence/versioning subsystem.
+- Open product questions: none. Rendering tool availability must be checked during
+  execution; unavailable required verification is a blocker, not an inferred pass.
+- Correction rounds: 0 of 2. Native implementer/reviewer roles are available in
+  the active session tool schema; sequential implementation and review required.
