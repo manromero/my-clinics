@@ -6,15 +6,20 @@ export type InvoiceClinic = {
   name: string;
   active: boolean;
   templateName: string | null;
+  templateId?: string;
+  revision?: string;
 };
 export type InvoiceClinicState =
-  | { status: "unavailable" }
   | { status: "loading" }
   | { status: "failure" }
   | { status: "ready"; clinics: InvoiceClinic[] };
 
 export function validInvoiceNumber(value: string) {
   return /^\d{1,4}$/.test(value) && /[1-9]/.test(value);
+}
+
+export function invoiceFilename(number: string, clinicName: string) {
+  return `${number.padStart(4, "0")} ${clinicName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/g, "_")}.pdf`;
 }
 
 export function validIssueDate(value: string) {

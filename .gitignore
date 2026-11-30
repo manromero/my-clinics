@@ -45,3 +45,6 @@ next-env.d.ts
 # local reference documents
 *.xlsx
 *.xls
+
+# Generated PDF.js production assets
+/public/pdfjs/
