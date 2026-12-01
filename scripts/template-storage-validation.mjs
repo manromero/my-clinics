@@ -259,7 +259,7 @@ export async function templateStorageTests({
         ...process.env,
         NEXT_PUBLIC_SUPABASE_URL: url,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishable,
-        SUPABASE_TEMPLATE_SECRET_KEY: secret,
+        SUPABASE_SECRET_API_KEY: secret,
       };
       delete env.SUPABASE_ACCESS_TOKEN;
       const build = () =>

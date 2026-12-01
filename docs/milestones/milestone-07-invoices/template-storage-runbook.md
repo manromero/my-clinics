@@ -45,7 +45,7 @@ node --conditions=react-server --use-system-ca --env-file=.env.database-validati
 node --conditions=react-server --use-system-ca --env-file=.env.database-validation scripts/template-storage-operator.mjs inspect $templateRef
 ```
 
-Supply `SUPABASE_TEMPLATE_SECRET_KEY` only in the server environment or ignored
+Supply `SUPABASE_SECRET_API_KEY` only in the server environment or ignored
 `.env.local`, never `NEXT_PUBLIC_*` or Next.js `env`. Verify the public URL/key and
 private key name the same project, then restart the approved server. Production
 `xihkrkgrhupiwcsfjctp` is outside this development procedure.
