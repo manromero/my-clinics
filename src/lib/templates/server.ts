@@ -7,7 +7,7 @@ import { templateInfrastructure } from "./infrastructure.ts";
 
 export function createTemplateServer(auth: SupabaseClient<Database>) {
   const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secret = process.env.SUPABASE_TEMPLATE_SECRET_KEY;
+  const secret = process.env.SUPABASE_SECRET_API_KEY;
   if (
     !projectUrl ||
     !secret ||
