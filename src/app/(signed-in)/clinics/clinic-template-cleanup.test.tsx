@@ -1,0 +1,266 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ClinicForm } from "./clinic-form";
+import {
+  beginClinicSave,
+  finishClinicSave,
+  cancelClinicSave,
+} from "./template-actions";
+import {
+  ContinuityDrafts,
+  type DraftStore,
+} from "../_components/continuity-drafts";
+
+// Keep the real form and save helper together. Mock only their server boundary.
+vi.mock("./template-actions", () => ({
+  beginClinicSave: vi.fn(),
+  finishClinicSave: vi.fn(),
+  cancelClinicSave: vi.fn(),
+}));
+beforeEach(() => {
+  vi.resetAllMocks();
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value() {
+      this.setAttribute("open", "");
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value() {
+      this.removeAttribute("open");
+    },
+  });
+  vi.mocked(beginClinicSave).mockImplementation(async (input) => ({
+    status: "ready",
+    reservation: {
+      requestId: input.requestId,
+      state: "ready",
+      outcome: null,
+      uploadPath: null,
+      uploadGrant: null,
+    },
+  }));
+});
+afterEach(() => cleanup());
+
+it.each(["success", "failure", "lost-response"])(
+  "retries recorded cleanup from disabled form controls: %s",
+  async (mode) => {
+    const user = userEvent.setup(),
+      onSaved = vi.fn();
+    vi.mocked(finishClinicSave).mockResolvedValueOnce({
+      status: "saved",
+      cleanupPending: true,
+      target: { id: "101", revision: "3", templateId: null },
+    });
+    if (mode === "failure")
+      vi.mocked(finishClinicSave).mockResolvedValueOnce({
+        status: "failed",
+        message: "cleanup unavailable",
+        reset: false,
+      });
+    else if (mode === "lost-response")
+      vi.mocked(finishClinicSave).mockRejectedValueOnce(
+        new Error("lost cleanup response"),
+      );
+    vi.mocked(finishClinicSave).mockResolvedValue({
+      status: "saved",
+      cleanupPending: false,
+      target: { id: "101", revision: "3", templateId: null },
+    });
+    render(
+      <ClinicForm
+        templatePersistence
+        clinic={{
+          id: "1",
+          name: "Saved clinic",
+          percentage: 25,
+          active: true,
+          revision: "2",
+          template: { id: "old-template", name: "saved.pdf" },
+        }}
+        save={vi.fn()}
+        onCancel={vi.fn()}
+        onSaved={onSaved}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(
+      await screen.findByText(/La clínica y su plantilla están guardadas/),
+    ).toBeVisible();
+    const name = screen.getByRole("textbox", { name: /Nombre de la clínica/ });
+    expect(name).toBeDisabled();
+    // This is the browser behavior that exposed B1: committed inputs are omitted.
+    expect(new FormData(name.closest("form")!).get("name")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    if (mode !== "success") {
+      await waitFor(() => expect(finishClinicSave).toHaveBeenCalledTimes(2));
+      expect(
+        await screen.findByText(/La clínica y su plantilla están guardadas/),
+      ).toBeVisible();
+      expect(name).toBeDisabled();
+      expect(screen.queryByText("No se pudo guardar")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Introduce el nombre de la clínica."),
+      ).not.toBeInTheDocument();
+      expect(onSaved).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+    }
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    expect(beginClinicSave).toHaveBeenCalledTimes(1);
+    const requestId = vi.mocked(beginClinicSave).mock.calls[0][0].requestId;
+    for (const [id] of vi.mocked(finishClinicSave).mock.calls)
+      expect(id).toBe(requestId);
+  },
+);
+
+function retainedForm(store: DraftStore, onSaved: () => void, visible = true) {
+  return (
+    <ContinuityDrafts.Provider value={{ store, scope: "clinic-test-session" }}>
+      {visible && (
+        <ClinicForm
+          templatePersistence
+          clinic={{
+            id: "1",
+            name: "Committed name",
+            percentage: 25,
+            active: true,
+            revision: "2",
+          }}
+          save={vi.fn()}
+          onCancel={vi.fn()}
+          onSaved={onSaved}
+        />
+      )}
+    </ContinuityDrafts.Provider>
+  );
+}
+
+it.each(["cancel", "reset-recovery"])(
+  "retains the saved outcome discovered through %s across failed retries and Cancel",
+  async (discovery) => {
+    const user = userEvent.setup(),
+      onSaved = vi.fn();
+    if (discovery === "cancel")
+      vi.mocked(finishClinicSave).mockRejectedValueOnce(
+        new Error("successful Save reply lost"),
+      );
+    else
+      vi.mocked(finishClinicSave).mockResolvedValueOnce({
+        status: "failed",
+        message: "uncertain",
+        reset: true,
+      });
+    vi.mocked(cancelClinicSave).mockResolvedValue({
+      status: "saved",
+      cleanupPending: true,
+      target: { id: "101", revision: "3", templateId: null },
+    });
+    const view = render(retainedForm(new Map(), onSaved));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    if (discovery === "cancel") {
+      expect(await screen.findByText("No se pudo guardar")).toBeVisible();
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    }
+    expect(
+      await screen.findByText(/La clínica y su plantilla están guardadas/),
+    ).toBeVisible();
+    const name = screen.getByRole("textbox", { name: /Nombre de la clínica/ });
+    expect(name).toBeDisabled();
+    vi.mocked(finishClinicSave).mockResolvedValueOnce({
+      status: "failed",
+      message: "outage",
+      reset: false,
+    });
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(finishClinicSave).toHaveBeenCalledTimes(2));
+    expect(
+      screen.getByText(/La clínica y su plantilla están guardadas/),
+    ).toBeVisible();
+    expect(name).toBeDisabled();
+    vi.mocked(finishClinicSave).mockRejectedValueOnce(
+      new Error("lost cleanup reply"),
+    );
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(finishClinicSave).toHaveBeenCalledTimes(3));
+    expect(name).toBeDisabled();
+    expect(screen.queryByText("No se pudo guardar")).not.toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+    vi.mocked(finishClinicSave).mockResolvedValueOnce({
+      status: "saved",
+      cleanupPending: false,
+      target: { id: "101", revision: "3", templateId: null },
+    });
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    const id = vi.mocked(beginClinicSave).mock.calls[0][0].requestId;
+    expect(beginClinicSave).toHaveBeenCalledTimes(1);
+    expect(cancelClinicSave).toHaveBeenCalledExactlyOnceWith(id);
+    for (const [requestId] of vi.mocked(finishClinicSave).mock.calls)
+      expect(requestId).toBe(id);
+    view.unmount();
+  },
+);
+
+it.each(["save", "cancel-discovery"])(
+  "restores the retained %s outcome after route unmount without allowing silently ignored edits",
+  async (entry) => {
+    const user = userEvent.setup(),
+      store: DraftStore = new Map(),
+      onSaved = vi.fn();
+    if (entry === "save")
+      vi.mocked(finishClinicSave).mockResolvedValueOnce({
+        status: "saved",
+        cleanupPending: true,
+        target: { id: "101", revision: "3", templateId: null },
+      });
+    else {
+      vi.mocked(finishClinicSave).mockRejectedValueOnce(
+        new Error("Save reply lost"),
+      );
+      vi.mocked(cancelClinicSave).mockResolvedValueOnce({
+        status: "saved",
+        cleanupPending: true,
+        target: { id: "101", revision: "3", templateId: null },
+      });
+    }
+    const view = render(retainedForm(store, onSaved));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    if (entry === "cancel-discovery") {
+      await screen.findByText("No se pudo guardar");
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    }
+    await screen.findByText(/La clínica y su plantilla están guardadas/);
+    view.rerender(retainedForm(store, onSaved, false));
+    view.rerender(retainedForm(store, onSaved));
+    expect(
+      screen.getByText(/La clínica y su plantilla están guardadas/),
+    ).toBeVisible();
+    const name = screen.getByRole("textbox", { name: /Nombre de la clínica/ });
+    expect(name).toBeDisabled();
+    await user.type(name, "discarded edit");
+    expect(name).toHaveValue("Committed name");
+    expect(new FormData(name.closest("form")!).get("name")).toBeNull();
+    vi.mocked(finishClinicSave).mockRejectedValueOnce(
+      new Error("restored retry lost"),
+    );
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(finishClinicSave).toHaveBeenCalledTimes(2));
+    expect(name).toBeDisabled();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.queryByText("No se pudo guardar")).not.toBeInTheDocument();
+    vi.mocked(finishClinicSave).mockResolvedValueOnce({
+      status: "saved",
+      cleanupPending: false,
+      target: { id: "101", revision: "3", templateId: null },
+    });
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    expect(beginClinicSave).toHaveBeenCalledTimes(1);
+    const id = vi.mocked(beginClinicSave).mock.calls[0][0].requestId;
+    for (const [requestId] of vi.mocked(finishClinicSave).mock.calls)
+      expect(requestId).toBe(id);
+  },
+);
