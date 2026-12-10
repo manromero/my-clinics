@@ -1,6 +1,6 @@
 # Task 03 — Align Activity and Summary measures
 
-Status: `done`
+Status: `in_progress`
 
 ## Objective
 
@@ -18,6 +18,10 @@ IRPF adjustment in Activity instead of repeating the applied rate in its list.
   `Ajuste IRPF (15%)` on desktop and mobile, including calculation details.
 - Normalize corresponding Summary breakdown labels. Preserve filters, stored
   rates, signed calculations, pagination, editing, and existing data.
+- Register the new shared `MonthlyTotalCards` in the development component
+  catalogue with its own specimen page. Demonstrate ordinary totals, negative
+  and inverse adjustments, and zero totals using synthetic in-memory examples.
+  Keep the index link and development-only access consistent with the catalogue.
 - No schema changes, settings changes, or unrelated redesign.
 
 ## Dependencies
@@ -34,6 +38,10 @@ IRPF adjustment in Activity instead of repeating the applied rate in its list.
 - Activity rows show their saved net minus gross monetary adjustment rather
   than an applied-rate percentage in both responsive presentations.
 - All five cards and the changed list are readable on desktop and mobile.
+- The catalogue links to a working `MonthlyTotalCards` page on development;
+  examples use the real shared component with unique heading IDs and remain
+  readable on desktop and mobile. The index and specimen return 404 in production.
+  Validate the demonstration live rather than adding catalogue unit tests.
 - Present desktop and mobile screenshots of both screens to the user before
   creating a PR or dispatching independent review.
 
@@ -64,8 +72,14 @@ synthetic hosted data and inspect all four screenshots with `chrome-screenshots`
 - Because the user explicitly chose direct work on `develop`, the delivery PR
   compares `develop` against `main`. This is a branch-workflow exception for the
   current assignment, not authorization to merge or perform a release.
-- Correction count: 0. Independent review passed with no blocking or optional
-  findings. Human acceptance and manual merge remain pending in PR #79.
+- Correction count: 0. Initial implementation and administrative review passed;
+  the user-requested catalogue addition requires implementation and re-review.
+- Continuation baseline: `ce6618e94fae8de1a52bc9e3750fa36871ad3d67`, clean
+  `develop` synchronized with the remote. PR #79 is open and ready for review;
+  preserve its existing state and review history when updating it.
+- Catalogue references: `src/app/components/page.tsx`, `catalogue.tsx`, and the
+  `surface` page/specimen. The route bypasses authentication only in development
+  and returns 404 before rendering in production through `src/proxy.ts`.
 
 ## Progress notes
 
@@ -99,5 +113,10 @@ populated with over 50 rows, and rendered GitHub attachments were not checked in
 an authenticated browser. Detailed checks, independent findings, capture metadata
 and limitations are retained in the PR.
 
-Agent work is complete and ready for human acceptance, subject to final review of
-this administrative task/index update. No merge, release or deployment occurred.
+The initial delivery and administrative update passed independent review at
+`ce6618e94fae8de1a52bc9e3750fa36871ad3d67`. No merge, release or deployment occurred.
+
+The user requested adding the new shared component to the development screens.
+Task and index are reopened for this focused addition to the existing PR. Keep
+previous findings and evidence; validate the catalogue live and re-review the new
+head before final delivery. No new correction round has been consumed.

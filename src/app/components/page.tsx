@@ -8,6 +8,12 @@ export const metadata: Metadata = {
 
 const pages = [
   {
+    href: "/components/monthly-total-cards",
+    title: "MonthlyTotalCards · Totales mensuales",
+    description:
+      "Cinco medidas compartidas, ajuste IRPF firmado y periodos sin actividad.",
+  },
+  {
     href: "/components/file-input",
     title: "FileInput · Archivos",
     description: "Selección nativa, arrastre, validación y archivos guardados.",
