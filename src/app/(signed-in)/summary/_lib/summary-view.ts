@@ -1,5 +1,4 @@
 import { isClinicId } from "@/lib/clinics/clinic";
-import { formatEuroCents, recordCount } from "@/lib/format/amounts";
 import {
   monthlyClinicOptions,
   resolveMonthlyScope,
@@ -100,26 +99,4 @@ export function buildSummaryView(
     throw new Error("Invalid saved summary count");
   }
   return { scope, clinicOptions, clinics, totals };
-}
-
-export function summaryMeasures(totals: SummaryTotals) {
-  const adjustments = totals.netCents - totals.grossCents;
-  return [
-    { label: "Importe total", amount: totals.priceCents },
-    { label: "Ganancia bruta", amount: totals.grossCents },
-    { label: "Ajuste IRPF", amount: adjustments },
-    { label: "Ganancia tras IRPF", amount: totals.netCents, highlighted: true },
-  ]
-    .map(({ label, amount, highlighted }) => ({
-      label,
-      value: formatEuroCents(`${amount}`),
-      negative: amount < BigInt(0),
-      highlighted: highlighted ?? false,
-    }))
-    .concat({
-      label: "Registros",
-      value: recordCount.format(totals.rowCount),
-      negative: false,
-      highlighted: false,
-    });
 }
