@@ -1,6 +1,6 @@
 # Task 03 — Align Activity and Summary measures
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -64,43 +64,40 @@ synthetic hosted data and inspect all four screenshots with `chrome-screenshots`
 - Because the user explicitly chose direct work on `develop`, the delivery PR
   compares `develop` against `main`. This is a branch-workflow exception for the
   current assignment, not authorization to merge or perform a release.
-- Correction count: 0. Implementation validated; independent review has not
-  started and awaits the user's screenshot approval.
+- Correction count: 0. Independent review passed with no blocking or optional
+  findings. Human acceptance and manual merge remain pending in PR #79.
 
 ## Progress notes
 
-Assignment and the branch exception were approved in chat. Required native
-implementer and reviewer roles are available in the active session.
+The user approved the assignment, direct-`develop` branch exception, and refreshed
+screenshots before publication and review. A pre-review refinement added `(15%)`
+to all adjustment titles, including desktop/mobile tables and calculation
+details. The saved net-minus-gross calculation and stored rates are unchanged.
 
-The implementer completed shared monthly measures and cards, the monetary
-Activity adjustment in desktop and mobile layouts, and matching Summary labels.
-`pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm build`, and all 451 tests
-passed. Initial type/format issues were corrected before final validation.
+[PR #79](https://github.com/manromero/my-clinics/pull/79) contains the implementation
+at `f0d8e31b11b70a15965eb0d10d6e99848257c153`, approved inline screenshots and detailed
+validation. All eight captured application files match that commit. The saved
+attachments were retrieved as PNGs with identical dimensions and hashes to the
+inspected local evidence.
 
-Signed-in production validation confirmed matching Activity and Summary totals
-for the same period and clinic scope, signed inverse adjustments, zero and empty
-periods, mobile filter application, context-preserving navigation, and reload.
-Four desktop/mobile screenshots were captured and inspected using
-`chrome-screenshots`; desktop CSS viewport was 1440 × 1000, mobile 390 × 844,
-both at DPR 1. Evidence is retained outside Git with capture metadata and source
-hashes for this uncommitted implementation. Five exact temporary synthetic
-fixtures were removed and their absence verified; task-owned browser/server
-processes were stopped.
+The separate native reviewer independently inspected code and the live signed-in
+production application at that head against base
+`f1a667ea853c71cbfe587d8e233827edc696fc5f`. Lint, typecheck, formatting, production
+build and the full suite of 455 tests passed. Documentation links resolve.
+Review concluded with no blocking or optional findings and no correction rounds.
 
-Work remains uncommitted on `develop`, with no implementation push, PR, or
-independent review. User screenshot approval is the next required step.
+Both roles verified matching five totals for the same period and clinic scope,
+signed inverse adjustments, zero/empty periods, mobile filtering and details,
+context-preserving navigation, and reload. The reviewer also checked edit/cancel.
+Each role independently captured and inspected desktop and mobile at measured
+1440 × 1000 and 390 × 844 CSS viewports, DPR 1. Temporary fixtures were removed,
+their absence verified, and task-owned browser/server processes stopped.
 
-The user subsequently requested `(15%)` in all adjustment titles, matching the
-headline cards. Apply `Ajuste IRPF (15%)` to Activity desktop/mobile labels and
-the Summary breakdown, then refresh affected evidence before requesting approval.
-This is a user-requested refinement before review; correction count remains 0.
+Evidence uses narrow CSS emulation without touch or mobile browser identity.
+Transient loading/outages were not forced, pagination was inspected rather than
+populated with over 50 rows, and rendered GitHub attachments were not checked in
+an authenticated browser. Detailed checks, independent findings, capture metadata
+and limitations are retained in the PR.
 
-Refinement completed and all four captures refreshed and inspected. Mobile
-Activity evidence now expands a percentage-mode row, showing the retained clinic
-percentage alongside `Ajuste IRPF (15%)`. Lint, typecheck, formatting, production
-build and nine affected tests passed. Signed, zero, empty and filtered checks and
-mobile navigation passed again. Temporary fixtures and task processes were
-cleaned. Screenshot approval remains pending; no PR or review has started.
-
-The user approved the refreshed screens with "Genial, adelante". Publication
-and initial independent review are now authorized. Correction count remains 0.
+Agent work is complete and ready for human acceptance, subject to final review of
+this administrative task/index update. No merge, release or deployment occurred.

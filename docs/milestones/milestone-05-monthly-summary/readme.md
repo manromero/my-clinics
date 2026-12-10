@@ -5,6 +5,10 @@ Tasks 00 and 01 were merged into `develop` in
 [PR #60](https://github.com/manromero/my-clinics/pull/60), respectively.
 Task 02 is delivered in [PR #61](https://github.com/manromero/my-clinics/pull/61)
 and awaits human approval and manual merge.
+Task 03 is ready for human acceptance in
+[PR #79](https://github.com/manromero/my-clinics/pull/79), with independent review
+complete and manual merge pending. Its approved branch exception is recorded in
+the task.
 
 ## Objective
 
@@ -43,12 +47,12 @@ same period and clinic filter.
 
 ## Delivery sequence
 
-| Task                                                                                             | Status        | Direct dependencies                                         |
-| ------------------------------------------------------------------------------------------------ | ------------- | ----------------------------------------------------------- |
-| [00 — Build the summary with fixtures](<task 00 - summary with fixtures.md>)                     | `done`        | [Milestone 04](../milestone-04-monthly-activity/readme.md)  |
-| [01 — Connect the summary to Supabase](<task 01 - connect the summary to supabase.md>)           | `done`        | 00 and the hosted Milestone 04 activity data and totals RPC |
-| [02 — Refine the clinic earnings breakdown](<task 02 - refine the clinic earnings breakdown.md>) | `done`        | 01                                                          |
-| [03 — Align Activity and Summary measures](<task 03 - align activity and summary measures.md>)   | `in_progress` | 01                                                          |
+| Task                                                                                             | Status | Direct dependencies                                         |
+| ------------------------------------------------------------------------------------------------ | ------ | ----------------------------------------------------------- |
+| [00 — Build the summary with fixtures](<task 00 - summary with fixtures.md>)                     | `done` | [Milestone 04](../milestone-04-monthly-activity/readme.md)  |
+| [01 — Connect the summary to Supabase](<task 01 - connect the summary to supabase.md>)           | `done` | 00 and the hosted Milestone 04 activity data and totals RPC |
+| [02 — Refine the clinic earnings breakdown](<task 02 - refine the clinic earnings breakdown.md>) | `done` | 01                                                          |
+| [03 — Align Activity and Summary measures](<task 03 - align activity and summary measures.md>)   | `done` | 01                                                          |
 
 Task 00 can be reviewed with clearly labeled synthetic figures on development.
 Task 01 replaces the temporary data source and enables the context-preserving
