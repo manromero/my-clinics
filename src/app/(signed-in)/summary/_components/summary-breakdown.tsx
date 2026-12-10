@@ -1,21 +1,22 @@
 import { ActionLink } from "@/lib/components/action-link/action-link";
 import { Badge } from "@/lib/components/badge/badge";
 import { monthlyScopeParams } from "@/lib/monthly-scope/monthly-scope";
-import { summaryMeasures, type SummaryViewData } from "../_lib/summary-view";
+import type { SummaryViewData } from "../_lib/summary-view";
+import { monthlyMeasures } from "@/lib/monthly-measures/monthly-measures";
 
 export function SummaryBreakdown({
   clinics,
   scope,
   totals,
 }: Pick<SummaryViewData, "clinics" | "scope" | "totals">) {
-  const totalMeasures = summaryMeasures(totals);
+  const totalMeasures = monthlyMeasures(totals);
   const entries = [
     ...clinics.map(({ clinic, totals }) => ({
       id: clinic.id,
       title: clinic.name,
       href: `/activity?${monthlyScopeParams({ ...scope, clinicId: clinic.id })}`,
       status: clinic.active ? null : "Inactiva",
-      measures: summaryMeasures(totals),
+      measures: monthlyMeasures(totals),
     })),
     {
       id: "total",

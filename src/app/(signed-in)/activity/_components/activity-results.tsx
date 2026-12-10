@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { EmptyState } from "@/lib/components/empty-state/empty-state";
 import { Surface } from "@/lib/components/surface/surface";
-import { recordCount, formatEuroCents } from "@/lib/format/amounts";
+import { MonthlyTotalCards } from "@/lib/components/monthly-total-cards/monthly-total-cards";
 import type { ActivityViewData } from "../_lib/activity-view";
 import { ActivityList, type ActivityRowAction } from "./activity-list";
 
@@ -20,42 +20,9 @@ export function ActivityResults({
   pagination?: ReactNode;
   onAction?: ActivityRowAction;
 }) {
-  const cards = [
-    { label: "Facturación total", value: formatEuroCents(totals.priceCents) },
-    { label: "Ganancia bruta", value: formatEuroCents(totals.grossCents) },
-    { label: "Registros", value: recordCount.format(totals.rowCount) },
-    {
-      label: "Ganancia tras IRPF",
-      value: formatEuroCents(totals.netCents),
-      highlighted: true,
-    },
-  ];
-
   return (
     <>
-      <section aria-labelledby="activity-totals">
-        <h2 id="activity-totals" className="sr-only">
-          Totales del periodo
-        </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          {cards.map(({ label, value, highlighted }) => (
-            <Surface
-              key={label}
-              variant={highlighted ? "highlighted" : "white"}
-              className="p-4 sm:p-6"
-            >
-              <dl className="space-y-2">
-                <dt className="font-label text-caption font-semibold tracking-wide uppercase">
-                  {label}
-                </dt>
-                <dd className="font-headline text-lg font-semibold tabular-nums sm:text-title">
-                  {value}
-                </dd>
-              </dl>
-            </Surface>
-          ))}
-        </div>
-      </section>
+      <MonthlyTotalCards totals={totals} headingId="activity-totals" />
 
       <Surface
         as="section"

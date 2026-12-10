@@ -74,7 +74,7 @@ const columns = [
   "Importe",
   "Cálculo",
   "Ganancia bruta",
-  "IRPF aplicado",
+  "Ajuste IRPF (15%)",
   "Ganancia tras IRPF",
   "Acciones",
 ] as const;
@@ -104,16 +104,21 @@ function activityRowDisplay(
     row.calculationMode === "percentage"
       ? formatActivityRate(row.appliedPercentageBasisPoints)
       : null;
-  const amounts = [row.priceCents, row.grossCents, row.netCents].map(
-    (cents) => (
-      <span
-        key={cents}
-        className={`whitespace-nowrap tabular-nums ${cents.startsWith("-") ? "font-semibold text-on-error-container" : ""}`}
-      >
-        {formatEuroCents(cents)}
-      </span>
-    ),
-  );
+  const amounts = (
+    [
+      row.priceCents,
+      row.grossCents,
+      row.netCents,
+      `${BigInt(row.netCents) - BigInt(row.grossCents)}`,
+    ] as const
+  ).map((cents) => (
+    <span
+      key={cents}
+      className={`whitespace-nowrap tabular-nums ${cents.startsWith("-") ? "font-semibold text-on-error-container" : ""}`}
+    >
+      {formatEuroCents(cents)}
+    </span>
+  ));
   return {
     negative,
     date: (
@@ -139,7 +144,7 @@ function activityRowDisplay(
     mode:
       row.calculationMode === "percentage" ? "Porcentaje" : "Importe directo",
     rate,
-    irpf: formatActivityRate(row.appliedIrpfBasisPoints),
+    irpf: amounts[3],
     actions: onAction && (
       <ActivityRowActions
         row={row}
@@ -263,7 +268,7 @@ export function ActivityList({
               </div>
               <div className="font-semibold">{concept}</div>
               <dl className="grid grid-cols-3 gap-2">
-                {["Importe", "Ganancia bruta", "Tras IRPF"].map(
+                {["Importe", "Ganancia bruta", "Ganancia tras IRPF"].map(
                   (label, index) => (
                     <div
                       key={label}
@@ -301,7 +306,7 @@ export function ActivityList({
                     )}
                     <div>
                       <dt className="text-caption text-on-surface-variant">
-                        IRPF aplicado
+                        Ajuste IRPF (15%)
                       </dt>
                       <dd>{irpf}</dd>
                     </div>

@@ -13,10 +13,12 @@ export function Catalogue({
   title,
   description,
   sections,
+  wide = false,
 }: {
   title: string;
   description: string;
   sections: readonly CatalogueSection[];
+  wide?: boolean;
 }) {
   return (
     <div className="min-h-screen bg-surface text-on-surface [&_a]:rounded-sm [&_a]:underline-offset-4 [&_a:hover]:underline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-primary">
@@ -56,7 +58,9 @@ export function Catalogue({
             </p>
           </div>
         )}
-        <div className="mt-12 grid gap-10 lg:grid-cols-[220px_1fr] lg:gap-16">
+        <div
+          className={`mt-12 grid gap-10 ${wide ? "" : "lg:grid-cols-[220px_1fr] lg:gap-16"}`}
+        >
           <nav aria-label="Secciones del catálogo">
             <p className="text-xs font-semibold tracking-widest uppercase">
               Explorar secciones
