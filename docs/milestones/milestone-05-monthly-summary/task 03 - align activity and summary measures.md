@@ -1,6 +1,6 @@
 # Task 03 — Align Activity and Summary measures
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -72,8 +72,8 @@ synthetic hosted data and inspect all four screenshots with `chrome-screenshots`
 - Because the user explicitly chose direct work on `develop`, the delivery PR
   compares `develop` against `main`. This is a branch-workflow exception for the
   current assignment, not authorization to merge or perform a release.
-- Correction count: 0. Initial implementation and administrative review passed;
-  the user-requested catalogue addition requires implementation and re-review.
+- Correction count: 0. Initial delivery and the user-requested catalogue
+  addition both passed independent review with no findings.
 - Continuation baseline: `ce6618e94fae8de1a52bc9e3750fa36871ad3d67`, clean
   `develop` synchronized with the remote. PR #79 is open and ready for review;
   preserve its existing state and review history when updating it.
@@ -117,6 +117,23 @@ The initial delivery and administrative update passed independent review at
 `ce6618e94fae8de1a52bc9e3750fa36871ad3d67`. No merge, release or deployment occurred.
 
 The user requested adding the new shared component to the development screens.
-Task and index are reopened for this focused addition to the existing PR. Keep
-previous findings and evidence; validate the catalogue live and re-review the new
-head before final delivery. No new correction round has been consumed.
+The addition at `d7bffffd51749157baf1c6c8497b9e26723c2d30` registers
+`/components/monthly-total-cards` with ordinary, inverse and zero totals, plus its
+index entry. A route-local wide Catalogue option gives the five-card specimen
+adequate desktop space while preserving existing default layouts. No Activity,
+Summary, shared component, calculation or proxy code changed in this addition.
+
+Both roles passed lint, typecheck, formatting, production build and four existing
+measure tests. They independently exercised the real development page rather than
+adding catalogue unit tests. Index, anchor and back navigation, unique heading
+IDs, expected signs and readable layouts at 1440 × 1000 and 390 × 844 passed.
+Existing Surface layout and actions remained intact. The reviewer verified HTML
+and Flight requests return 404 in production for both the index and new page.
+Two additional inline screenshots were retrieved and verified; previous evidence
+and review history remain in the PR.
+
+The same reviewer independently inspected the catalogue addition against
+`ce6618e94fae8de1a52bc9e3750fa36871ad3d67` and concluded clean, with no blocking or
+optional findings. Task-owned browser/server processes were stopped; no database
+writes were needed. The task is ready for human acceptance, with manual merge
+pending. No correction rounds were consumed.
