@@ -1,6 +1,6 @@
 # Task 02 — Agent communication and waiting
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
@@ -25,4 +25,15 @@ Observe a delegated run and check that completion and a simulated blocker both i
 
 ## Progress notes
 
-Pending.
+## Execution context
+
+Ready on `feature/agent-communication-waits` from updated `develop` at
+`638352edd076e20707b332aec03e9a1e105d8f2e`. Task 01 is integrated and the
+local PR #79 baseline is available. Preserve the [workflow contract](../../development-workflow.md)
+and role boundaries. Only coordinator guidance and tracking change. No application,
+database or visual checks apply. No open questions. Correction rounds used: 0.
+
+Observe a labelled simulated blocker and completion in separate interruptible
+waits. Compare the delegated sample privately using the [measurement definitions](measurement.md).
+The catalogue extension and different scope limit comparison. Fewer routine
+messages are a hypothesis. Check formatting, links and consistency.
