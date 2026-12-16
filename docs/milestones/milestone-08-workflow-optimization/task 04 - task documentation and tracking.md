@@ -1,6 +1,6 @@
 # Task 04 — Task documentation and tracking
 
-Status: `pending`
+Status: `done`
 
 ## Objective
 
@@ -26,4 +26,20 @@ Trace a planned task, a chat-only fix and a reopened delivery. Verify that scope
 
 ## Progress notes
 
-Pending.
+[PR #83](https://github.com/manromero/my-clinics/pull/83) records the planned,
+chat-only and reopened delivery traces. Independent review of `40d80d8`
+found no issues. Formatting, links and whitespace passed. Human approval
+and manual merge remain pending.
+
+## Execution context
+
+Ready on `feature/task-documentation-tracking` from `develop` at
+`e8cc44baad035c67a853eaee6dff61b9fb75e06f`. Task 03 is integrated.
+The [contract](../../development-workflow.md) and shared template require
+duplicate status edits and a task file for handoffs. Align the coordinator
+and PR instructions where needed. Preserve existing links, review rules,
+correction limits and human merge control. Leave risk routing to Task 05.
+No product changes or open decisions. Correction rounds used: 0.
+
+Check formatting, links and the three validation traces. Reduced editing
+overhead is a hypothesis. Apply the existing tracking rules to this delivery.

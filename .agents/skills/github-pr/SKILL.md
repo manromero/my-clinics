@@ -21,8 +21,10 @@ commit or push. Follow the project's workflow for ownership and validation. Neve
   (a single-quoted PowerShell here-string avoids interpolation). Preserve real
   newlines, Markdown backticks and `$` characters; do not interpolate shell code
   or pass JSON-escaped text as a shell body.
-- Explain resulting behavior, scope, task link, acceptance coverage, base/head,
-  actual check commands/results and material limitations. Mark blocked work as
+- Link the task when present. For chat-only work include the specification and
+  agent status per [records and task status](../../../docs/development-workflow.md#records-and-task-status).
+  Explain resulting behavior, scope, acceptance coverage, base/head,
+  actual check commands/results, CI links when available and material limitations. Mark blocked work as
   draft. For visual work, use a `Visual evidence` section with capture metadata
   from `chrome-screenshots`; otherwise state why visual evidence does not apply.
 - For edits, first save the current body. Preserve review history, prior findings

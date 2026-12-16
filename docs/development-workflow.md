@@ -7,18 +7,24 @@ representative exercise are preserved in the
 
 ## Assignment and readiness
 
-The user starts the workflow by identifying a milestone and task and requesting
-implementation with the coordinator, implementer, and reviewer workflow. That assignment
+A user request to implement an identified task or a bounded change in chat
 authorizes implementation, checks, branch publication, a PR targeting `develop`,
 review, and [bounded corrections](#correction-rounds-and-escalation) within the validated scope. Tool approval
 and authentication requirements still apply.
 
-Before implementation, the coordinator confirms that the task provides:
+Use an existing specification when applicable. Otherwise chat and linked
+sources suffice without a task file or milestone. For either path the
+coordinator verifies the following before implementation:
 
-- The objective, included behavior, and explicit exclusions.
+- The objective, included behavior, exclusions, relevant edge cases and constraints.
 - Verifiable acceptance criteria and expected validation.
 - Dependencies and resolved product decisions.
 - Applicable requirements, architecture, screen, and design references.
+
+Create a [task specification](milestones/readme.md#task-structure-and-status)
+for planned milestone work or when the user requests one. Documentation
+format does not determine agent count or waive review. Follow
+[roles and coordination](#roles-and-coordination) for both paths.
 
 Select sources using the [handoff contract](#handoff-contract).
 Missing information that changes product behavior or scope returns to the user.
@@ -63,14 +69,13 @@ A request not to edit is a role boundary, not a separate security sandbox.
 
 ## Execution context
 
-If the task already exists, the coordinator preserves approved scope and criteria.
-If a file must be created, derive it from the approved user request and the shared
-[task structure](milestones/readme.md#task-structure-and-status); do not invent product requirements. Missing scope decisions return
-to the user before implementation. When ready, record readiness, constraints, branch/base, relevant files,
-sourced technical findings, labeled hypotheses, validation considerations, open
-questions, and round count (initially zero) in a separate `Execution context` section. Context does
-not silently amend acceptance criteria. Blocked intake records the issue without
-creating an implementation branch or dispatching an implementer.
+In the handoff, link the specification or summarize the approved chat request,
+including scope, criteria, edge cases and constraints. Preserve approved decisions.
+Include readiness, branch/base, relevant files, sourced findings, labeled
+hypotheses, validation considerations, open questions and correction count
+(initially zero). Reuse this context for review without adding a task section.
+Blocked intake records the issue and needed decision in the assignment
+without creating a branch or dispatching implementation.
 
 ## Git and PR delivery
 
@@ -90,7 +95,7 @@ to the user. Merge strategy and branch protections remain separate decisions.
 
 ## Handoff contract
 
-Start with [AGENTS.md](../AGENTS.md), the approved task and its execution
+Start with [AGENTS.md](../AGENTS.md), the approved task or request and its execution
 context. Use already loaded instructions. Send paths and section links instead
 of copying rules, history or entire documents. Include workspace, branch,
 base, expected outputs and current round in delegated assignments.
@@ -113,17 +118,17 @@ base, expected outputs and current round in delegated assignments.
   completion. No separate notification, routine acknowledgement or scheduled
   progress report is required.
 
-| Handoff                                    | Required input                                                                                                            | Expected output                                                                             | Next responsible role |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------- |
-| User to coordinator                        | Task/request and approved references                                                                                      | Readiness decision; when ready, branch/base and enriched task marked `in_progress`          | Coordinator           |
-| Coordinator to implementer                 | Ready task, execution context, workspace, branch, rules, and checks                                                       | Implementation, PR to `develop`, head commit, checks, and evidence                          | Implementer           |
-| Implementer to coordinator                 | PR, base/head, changed files, behavior, criteria coverage, checks, evidence, blockers, suggestions and limitations        | Recorded result and focused independent review assignment                                   | Coordinator           |
-| Coordinator to reviewer                    | Task, source references, PR, base/head, checks, and evidence                                                              | Independent code, functional, and applicable visual review                                  | Reviewer              |
-| Reviewer to coordinator                    | Base/head, criteria coverage, three perspectives, checks, evidence, findings, verification steps, limitations and verdict | Recorded findings; correction assignment within remaining budget, or delivery               | Coordinator           |
-| Coordinator to implementer for corrections | Blockers, expected verification, current head, and round number                                                           | Scoped fixes, new head, checks, and responses, returned to coordinator for re-review        | Implementer           |
-| Coordinator to user on escalation          | Current state/PR, evidence, attempted resolutions, impact, and concrete question                                          | Decision needed to continue                                                                 | User                  |
-| Coordinator to user on delivery            | PR, reviewed head, criteria coverage, checks, review result, rounds, optional suggestions, limitations                    | Human review/manual merge, or direction for blocked work                                    | User                  |
-| Coordinator prepares ready delivery        | Implementation, required checks, and independent review complete                                                          | Task/index `done` update included in final review and the same PR; human acceptance pending | Coordinator           |
+| Handoff                                    | Required input                                                                                                            | Expected output                                                                       | Next responsible role |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------- |
+| User to coordinator                        | Task/request and approved references                                                                                      | Readiness decision; when ready, branch/base and tracking started                      | Coordinator           |
+| Coordinator to implementer                 | Ready task or scoped request, execution context, workspace, branch, rules, and checks                                     | Implementation, PR to `develop`, head commit, checks, and evidence                    | Implementer           |
+| Implementer to coordinator                 | PR, base/head, changed files, behavior, criteria coverage, checks, evidence, blockers, suggestions and limitations        | Recorded result and focused independent review assignment                             | Coordinator           |
+| Coordinator to reviewer                    | Task or scoped request, source references, PR, base/head, checks, and evidence                                            | Independent code, functional, and applicable visual review                            | Reviewer              |
+| Reviewer to coordinator                    | Base/head, criteria coverage, three perspectives, checks, evidence, findings, verification steps, limitations and verdict | Recorded findings; correction assignment within remaining budget, or delivery         | Coordinator           |
+| Coordinator to implementer for corrections | Blockers, expected verification, current head, and round number                                                           | Scoped fixes, new head, checks, and responses, returned to coordinator for re-review  | Implementer           |
+| Coordinator to user on escalation          | Current state/PR, evidence, attempted resolutions, impact, and concrete question                                          | Decision needed to continue                                                           | User                  |
+| Coordinator to user on delivery            | PR, reviewed head, criteria coverage, checks, review result, rounds, optional suggestions, limitations                    | Human review/manual merge, or direction for blocked work                              | User                  |
+| Coordinator prepares ready delivery        | Implementation, required checks, and independent review complete                                                          | Final tracking reviewed where applicable, delivery recorded, human acceptance pending | Coordinator           |
 
 Every review identifies the exact head commit and base reviewed. Any subsequent
 code change requires review of the affected changes and behavior and appropriate
@@ -190,8 +195,8 @@ The maximum is **two automatic correction rounds after the initial review**:
 3. Correction round 2 and final re-review.
 
 A round is one batch of corrections followed by the reviewer's recheck; multiple
-findings in a batch do not consume separate rounds. The coordinator tracks the count in task notes
-and review records. Newly discovered blockers join the remaining budget; they do
+findings in a batch do not consume separate rounds. The coordinator tracks the count in the PR
+review record. Newly discovered blockers join the remaining budget; they do
 not reset it. If no blockers remain and required checks are complete, deliver.
 
 After each implementation/correction, the coordinator dispatches review. After
@@ -213,28 +218,38 @@ not a reason to bypass review or silently restart the correction budget.
 
 ## Records and task status
 
-- The task file is the source of truth for status, approved decisions, blockers,
-  a concise validation summary, correction count, and PR/merge links.
-- The PR holds the implementation description, criteria coverage, detailed check
-  results, reviewer findings, correction responses, and linked evidence. Preserve
-  review history when updating the description.
-- Keep detailed capture metadata and validation evidence in the PR; the task
-  retains a concise summary and PR link rather than duplicating the report.
-- Attach or link screenshots and other visual evidence from the PR, identifying
-  commit and viewport. Do not rely on transient chat output as the only record.
-- The coordinator updates the task file and milestone index together, following
-  the [shared tracking rules](milestones/readme.md#task-structure-and-status).
+The coordinator tracks agent work in one place per assignment:
 
-Use `in_progress` during implementation, incomplete checks/review, and blocking.
-After required validation and independent review pass with no blockers, mark task
-and index `done` in the feature branch before delivering the PR. Include the
-tracking change in final review. `done` means agent work is complete and ready for
-human acceptance; GitHub tracks approval and manual merge separately. The final
-handoff explicitly reports these as pending. No post-merge status update or
-automatic monitor is required. Reopen delivered work as `in_progress` when new
-blockers or requested changes require implementation. A documentation-only task
-accepted directly by the user may record that acceptance and become `done` without
-a PR. Record that delivery path explicitly.
+- **Planned task.** Update only the [task status line](milestones/readme.md#task-structure-and-status)
+  on the feature branch. Set `in_progress` at start and add the PR link once.
+  Keep approved scope changes in the specification. Leave indexes alone on
+  status changes.
+- **Chat-only request.** Track work in the conversation until PR creation,
+  then use a single agent status in the PR description. Include the approved
+  scope, criteria, relevant edge cases, constraints and decisions so another
+  session can resume from the PR alone. Start the PR at `in_progress`.
+  The coordinator directs the implementer to update the PR.
+
+For both paths the PR holds implementation details, criteria coverage,
+reviewed commits, findings, correction responses and count. Preserve review
+history. Link CI runs and other evidence at the checked commit instead of
+copying logs. Summarize local checks with commands and outcomes. Include
+[visual evidence](#visual-pr-evidence) when applicable. Record blockers and
+needed decisions in the PR or, before it exists, in the handoff.
+
+Keep work `in_progress` while blocked or awaiting checks or review. Once required
+validation and independent review pass without blockers, set `done` before
+delivery. Include any tracking commit in the same PR and final review.
+GitHub approval and merge state alone track human acceptance and manual merge.
+Report both as pending at delivery. No post-merge edit or monitor is required.
+For documentation accepted directly by the user without a PR, record that
+acceptance in the task or chat and mark the work `done`.
+
+When blockers or requested changes reopen delivery, restore `in_progress` in
+the same location. Preserve prior evidence and the correction count, record
+the changed scope or blocker and repeat affected checks and independent review
+before returning to `done`. If a follow-up PR is required, link its predecessor
+and continue tracking on the new branch or in the new chat-only PR.
 
 Final reporting gives the outcome first, then the PR (when applicable), acceptance
 coverage, checks and evidence, reviewer conclusion, correction count, optional
