@@ -15,8 +15,8 @@ independent preparation. Do not claim the full workflow ran.
 2. Inspect checkout and remote. Once ready, follow
    [Git and PR delivery](../development-workflow.md#git-and-pr-delivery)
    and start [tracking](../development-workflow.md#records-and-task-status).
-3. Complete the task's [execution context](../development-workflow.md#execution-context)
-   before dispatch. Avoid credentials and machine-specific assumptions.
+3. Prepare the assignment's [execution context](../development-workflow.md#execution-context)
+   in the handoff before dispatch. Avoid credentials and machine-specific assumptions.
 
 ## Delegate and coordinate
 
@@ -24,7 +24,7 @@ Link the [handoff contract](../development-workflow.md#handoff-contract)
 and applicable sections in each concise assignment. Coordinate tracking
 commits with the implementer. After the writer stops, dispatch review under
 [correction rounds and escalation](../development-workflow.md#correction-rounds-and-escalation).
-Record each reviewed commit and findings.
+Have the implementer record each reviewed commit and findings in the PR.
 
 When there is no independent work left, use a long interruptible wait (for example,
 `wait_agent` with a ten-minute timeout). Respond promptly to user questions,
