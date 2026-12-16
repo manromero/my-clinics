@@ -1,6 +1,6 @@
 # Task 05 — Risk-based execution levels
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
