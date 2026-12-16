@@ -1,6 +1,6 @@
 # Task 02 — Agent communication and waiting
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -24,6 +24,17 @@ Task 01 baseline.
 Observe a delegated run and check that completion and a simulated blocker both interrupt waiting. Compare messages, waits and reactivations with the baseline.
 
 ## Progress notes
+
+[PR #81](https://github.com/manromero/my-clinics/pull/81) documents interruptible
+waits, concise handoffs and prompt escalation. At `f0dd2e2` both roles passed
+Prettier, diff, local link and anchor checks. Independent review found no
+blocking or optional issues. Human approval and manual merge remain pending.
+
+The simulated scope blocker and the implementer's final response each ended
+a ten-minute wait early. Independent review confirmed the event sequence.
+From dispatch through completion, the coordinator sent one message, waited
+twice and made no reactivations. All three counts were lower than for the
+full PR #79 coordinator run. Different windows and scope prevent a savings claim.
 
 ## Execution context
 
