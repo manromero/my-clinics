@@ -15,7 +15,7 @@ Reduce token use and delivery time while preserving defect detection, traceabili
 
 | Task                                                                                                   | Status    |
 | ------------------------------------------------------------------------------------------------------ | --------- |
-| [01 — Temporary measurement and baseline](task%2001%20-%20temporary%20measurement%20and%20baseline.md) | `pending` |
+| [01 — Temporary measurement and baseline](task%2001%20-%20temporary%20measurement%20and%20baseline.md) | `done`    |
 | [02 — Agent communication and waiting](task%2002%20-%20agent%20communication%20and%20waiting.md)       | `pending` |
 | [03 — Instructions and context loading](task%2003%20-%20instructions%20and%20context%20loading.md)     | `pending` |
 | [04 — Task documentation and tracking](task%2004%20-%20task%20documentation%20and%20tracking.md)       | `pending` |
