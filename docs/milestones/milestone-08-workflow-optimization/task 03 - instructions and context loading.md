@@ -1,6 +1,6 @@
 # Task 03 — Instructions and context loading
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -25,7 +25,16 @@ Trace a documentation request, a UI change and a database change in fresh contex
 
 ## Progress notes
 
-Implementation and independent review pending.
+[PR #82](https://github.com/manromero/my-clinics/pull/82) centralizes shared
+rules and routes role-specific handoffs. Independent review of `70a3f86`
+found no blocking or optional issues. Formatting, links, TOML and whitespace
+checks passed. Human approval and manual merge remain pending.
+
+Fresh paired documentation, signed-in UI and database/type simulations selected
+the expected sources and checks. With equal cached input, uncached input fell
+in all three pairs. Only the baseline UI reviewer requested rereading supplied
+files. These were supplied-text decisions, not observed filesystem reads or
+end-to-end savings. The PR records the method and limitations.
 
 ## Execution context
 
