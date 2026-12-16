@@ -4,7 +4,7 @@
 
 Follow the [workflow contract](../development-workflow.md) by stage.
 Use [roles and coordination](../development-workflow.md#roles-and-coordination)
-for ownership and agent selection. Use the current session's subagent tools,
+for ownership at the selected [execution level](../development-workflow.md#execution-levels). Use the current session's subagent tools,
 without creating user-owned chats or adding agents without a task need.
 If roles or tools are unavailable, report the limitation and continue
 independent preparation. Do not claim the full workflow ran.
@@ -15,10 +15,18 @@ independent preparation. Do not claim the full workflow ran.
 2. Inspect checkout and remote. Once ready, follow
    [Git and PR delivery](../development-workflow.md#git-and-pr-delivery)
    and start [tracking](../development-workflow.md#records-and-task-status).
-3. Prepare the assignment's [execution context](../development-workflow.md#execution-context)
+3. When delegating, prepare the assignment's [execution context](../development-workflow.md#execution-context)
    in the handoff before dispatch. Avoid credentials and machine-specific assumptions.
 
-## Delegate and coordinate
+## Implement or delegate
+
+For simple and standard work, carry out the implementer duties yourself,
+including checks, evidence, commits and PR updates. For simple work proceed
+to delivery after verifying the diff and criteria. For standard work delegate
+review. For complex work delegate implementation first and keep coordination
+separate. Reassess the level as dependencies and risks become clear.
+
+## Coordinate delegates
 
 Link the [handoff contract](../development-workflow.md#handoff-contract)
 and applicable sections in each concise assignment. Coordinate tracking
@@ -36,7 +44,7 @@ with nothing new, resume waiting without polling or reactivating the agent.
 
 Apply [records and task status](../development-workflow.md#records-and-task-status)
 and verify applicable [visual evidence](../development-workflow.md#visual-pr-evidence).
-If tracking changes the head, arrange review and checks for those changes.
+If tracking changes the head, arrange applicable review and checks for those changes.
 Report **ready for human review and manual merge** or **blocked, user direction
 required**. Readiness does not guarantee absence of defects.
 

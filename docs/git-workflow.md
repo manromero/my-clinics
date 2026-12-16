@@ -15,7 +15,7 @@ If `develop` does not exist yet, establish it from the agreed baseline before st
 
 1. Check the working tree and preserve unrelated work.
 2. Update `develop` from its remote, if configured, and create the feature branch from it.
-3. Follow the [handoff contract](development-workflow.md#handoff-contract) for implementation, checks, evidence and independent review.
+3. Follow the [handoff contract](development-workflow.md#handoff-contract) for implementation, checks, evidence and any required independent review.
 4. Publish the feature branch and open or update its PR targeting `develop` under [Git and PR delivery](development-workflow.md#git-and-pr-delivery).
 5. Follow [records and task status](development-workflow.md#records-and-task-status) for final tracking and human acceptance. The user manually merges into `develop`.
 

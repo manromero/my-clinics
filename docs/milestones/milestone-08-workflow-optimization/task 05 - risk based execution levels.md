@@ -1,6 +1,6 @@
 # Task 05 — Risk-based execution levels
 
-Status: `pending`
+Status: `done` — [PR #84](https://github.com/manromero/my-clinics/pull/84)
 
 ## Objective
 

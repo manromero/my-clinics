@@ -9,12 +9,12 @@ representative exercise are preserved in the
 
 A user request to implement an identified task or a bounded change in chat
 authorizes implementation, checks, branch publication, a PR targeting `develop`,
-review, and [bounded corrections](#correction-rounds-and-escalation) within the validated scope. Tool approval
+applicable review, and [bounded corrections](#correction-rounds-and-escalation) within the validated scope. Tool approval
 and authentication requirements still apply.
 
 Use an existing specification when applicable. Otherwise chat and linked
 sources suffice without a task file or milestone. For either path the
-coordinator verifies the following before implementation:
+primary agent verifies the following before implementation:
 
 - The objective, included behavior, exclusions, relevant edge cases and constraints.
 - Verifiable acceptance criteria and expected validation.
@@ -23,7 +23,7 @@ coordinator verifies the following before implementation:
 
 Create a [task specification](milestones/readme.md#task-structure-and-status)
 for planned milestone work or when the user requests one. Documentation
-format does not determine agent count or waive review. Follow
+format does not determine agent count or waive required review. Follow
 [roles and coordination](#roles-and-coordination) for both paths.
 
 Select sources using the [handoff contract](#handoff-contract).
@@ -36,6 +36,41 @@ fixture accounts and controllable local browser before handing off implementatio
 or review. Use the [agent session procedure](supabase.md#local-signed-in-validation).
 Validate Google OAuth separately when it is part of the assigned behavior.
 
+## Execution levels
+
+Answer informational questions directly. For implementation, follow explicit
+user instructions on scope, team, review and publication. Otherwise choose the
+smallest team justified by impact, reversibility and dependencies, whether
+the request comes from chat or a planned task. Use the highest applicable
+risk and state the level and reason in the conversation or handoff.
+
+- **Complex** — The primary agent coordinates a dedicated implementer and
+  a separate independent reviewer. Use for sensitive boundaries such as
+  financial calculations, authorization or private storage recovery, hard-to-reverse
+  data changes, or tightly coupled changes across systems.
+- **Simple** — The primary agent coordinates and implements alone when the
+  change is local, low impact, easily reversed and has no consequential
+  dependencies. Examples include a copy edit or a planned typo fix. Check
+  the diff and criteria, run applicable checks and deliver the PR directly.
+  No independent review or extra tracking document is needed.
+- **Standard** — For remaining changes the primary agent coordinates and
+  implements with one independent reviewer. Examples include an isolated
+  behavior bug reported in chat and a shared form with known consumers
+  and reversible validation changes. Use this level for a small change
+  when the user requests independent review.
+
+Reassess before continuing if risk increases. Pause affected edits, preserve
+the branch, work in progress, decisions, checks, PR and correction count.
+Update the handoff with the new risk and outstanding verification. Add a
+reviewer for standard work. For complex work transfer writing to a dedicated
+implementer, identifying any uncommitted changes. Have the independent
+reviewer cover the complete change, including earlier edits. For example,
+if a label fix requires changing earnings calculations, switch to complex
+and resolve any new scope or product decision before changing the calculation.
+Investigate technical questions directly. Respect explicit limits on delegation,
+disclose any resulting review gap and never claim independent review for
+your own work. Escalation alone needs no user confirmation.
+
 ## Roles and coordination
 
 The [coordinator](agents/coordinator.md) owns readiness, assignment branch,
@@ -46,16 +81,18 @@ final acceptance and manual merge. Resolve routine technical choices autonomousl
 Keep the session's model, reasoning, permissions and tools. Do not disable
 verification capabilities, change user-wide settings or bypass approvals.
 
-Separate implementer and reviewer agents receive focused assignments and their own
-context. Start fresh agents for each task with selected context, excluding unrelated
-conversation; reuse the same implementer and reviewer during that task's correction
-and re-review rounds. Do not carry task agents over to another assignment.
-Only the implementer edits application code, runs implementation checks,
-and creates the PR; the reviewer independently reports findings and evidence.
-The coordinator preserves those conclusions and does not replace either role.
-Use sequential handoffs and one writer at a time in a shared checkout.
+The primary agent always holds the coordinator role. Where roles coincide,
+perform their duties directly and omit internal handoffs. Only the implementer
+edits application code, runs implementation checks and creates the PR.
+When required, the reviewer independently reports findings and evidence.
+The coordinator preserves those conclusions. Use sequential handoffs and
+one writer at a time in a shared checkout.
 
-For live checks both roles operate the application themselves. The reviewer
+Start fresh delegates for each task with focused context excluding unrelated
+conversation. Reuse them during corrections and re-review within that task.
+
+For live checks the implementer and any assigned reviewer operate the
+application themselves. The reviewer
 opens a fresh session. Diagnose recoverable failures. The coordinator requests only access
 the user alone can grant and resumes affected checks when available.
 
@@ -95,6 +132,11 @@ to the user. Merge strategy and branch protections remain separate decisions.
 
 ## Handoff contract
 
+Apply only the rows for the selected [execution level](#execution-levels).
+For simple work report the checked head and checks in place of a reviewed
+head and verdict. For standard work the primary agent sends the completed
+implementation straight to the reviewer and handles any corrections.
+
 Start with [AGENTS.md](../AGENTS.md), the approved task or request and its execution
 context. Use already loaded instructions. Send paths and section links instead
 of copying rules, history or entire documents. Include workspace, branch,
@@ -128,9 +170,9 @@ base, expected outputs and current round in delegated assignments.
 | Coordinator to implementer for corrections | Blockers, expected verification, current head, and round number                                                           | Scoped fixes, new head, checks, and responses, returned to coordinator for re-review  | Implementer           |
 | Coordinator to user on escalation          | Current state/PR, evidence, attempted resolutions, impact, and concrete question                                          | Decision needed to continue                                                           | User                  |
 | Coordinator to user on delivery            | PR, reviewed head, criteria coverage, checks, review result, rounds, optional suggestions, limitations                    | Human review/manual merge, or direction for blocked work                              | User                  |
-| Coordinator prepares ready delivery        | Implementation, required checks, and independent review complete                                                          | Final tracking reviewed where applicable, delivery recorded, human acceptance pending | Coordinator           |
+| Coordinator prepares ready delivery        | Implementation, required checks, and applicable independent review complete                                               | Final tracking reviewed where applicable, delivery recorded, human acceptance pending | Coordinator           |
 
-Every review identifies the exact head commit and base reviewed. Any subsequent
+For reviewed work, every review identifies the exact head commit and base reviewed. Any subsequent
 code change requires review of the affected changes and behavior and appropriate
 revalidation before delivery. A review of an older commit is not approval of the
 current PR. Documentation changes after review require corresponding link,
@@ -150,7 +192,7 @@ the implementer's assertions alone are insufficient. Address all perspectives:
 
 ### Visual PR evidence
 
-Both roles inspect the running UI on desktop and mobile against Alexandria
+The implementer and any assigned reviewer inspect the running UI on desktop and mobile against Alexandria
 and applicable Stitch references. Record viewport dimensions, screenshots,
 commit and observed gaps. Include desktop PR evidence for every changed screen
 and mobile evidence where responsive behavior applies. Honor task-specific criteria.
@@ -188,7 +230,7 @@ behavior or risk, rather than mirror the implementation.
 
 ## Correction rounds and escalation
 
-The maximum is **two automatic correction rounds after the initial review**:
+For assignments with independent review, the maximum is **two automatic correction rounds after the initial review**:
 
 1. Initial implementation and review.
 2. Correction round 1 and re-review.
@@ -199,7 +241,7 @@ findings in a batch do not consume separate rounds. The coordinator tracks the c
 review record. Newly discovered blockers join the remaining budget; they do
 not reset it. If no blockers remain and required checks are complete, deliver.
 
-After each implementation/correction, the coordinator dispatches review. After
+For reviewed work, dispatch review after implementation and each correction. After
 the final review, it delivers either a ready PR or a blocked PR with evidence;
 there is no third automatic correction. A clean earlier review skips remaining rounds.
 
@@ -213,8 +255,8 @@ improvements wait for the final PR handoff and never trigger escalation.
 Distinguish a blocked handoff from a ready-for-merge delivery.
 
 User-requested changes after delivery are checked against the agreed scope. They
-require appropriate implementation, validation, and separate review; delivery is
-not a reason to bypass review or silently restart the correction budget.
+require appropriate implementation, validation and review for the reassessed level. Preserve existing
+review requirements and the correction budget.
 
 ## Records and task status
 
@@ -238,8 +280,8 @@ copying logs. Summarize local checks with commands and outcomes. Include
 needed decisions in the PR or, before it exists, in the handoff.
 
 Keep work `in_progress` while blocked or awaiting checks or review. Once required
-validation and independent review pass without blockers, set `done` before
-delivery. Include any tracking commit in the same PR and final review.
+validation and any required independent review pass without blockers, set `done` before
+delivery. Include any tracking commit in the same PR and any required final review.
 GitHub approval and merge state alone track human acceptance and manual merge.
 Report both as pending at delivery. No post-merge edit or monitor is required.
 For documentation accepted directly by the user without a PR, record that
@@ -247,10 +289,10 @@ acceptance in the task or chat and mark the work `done`.
 
 When blockers or requested changes reopen delivery, restore `in_progress` in
 the same location. Preserve prior evidence and the correction count, record
-the changed scope or blocker and repeat affected checks and independent review
+the changed scope or blocker and repeat affected checks and any required independent review
 before returning to `done`. If a follow-up PR is required, link its predecessor
 and continue tracking on the new branch or in the new chat-only PR.
 
 Final reporting gives the outcome first, then the PR (when applicable), acceptance
-coverage, checks and evidence, reviewer conclusion, correction count, optional
+coverage, checks and evidence, reviewer conclusion (or why review did not apply), correction count, optional
 suggestions, material limitations, and any decision or manual merge still needed.

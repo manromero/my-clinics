@@ -14,8 +14,10 @@ MyClinics is a web application for a dental professional to manage clinics, acti
 
 ## Workflow roles
 
-For user-assigned implementation, the primary agent must follow the
-[coordinator role](docs/agents/coordinator.md) before preparation or dispatch.
+For implementation, the primary agent selects an [execution level](docs/development-workflow.md#execution-levels)
+before preparation and follows the [coordinator role](docs/agents/coordinator.md).
+Implement simple changes alone, standard changes with independent review,
+and delegate implementation and review separately for complex changes.
 Delegates keep their assigned role and follow the
 [handoff contract](docs/development-workflow.md#handoff-contract).
 Informational questions do not start implementation.
