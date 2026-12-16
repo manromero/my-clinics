@@ -56,6 +56,19 @@ selected task context rather than inheriting unrelated conversation. Retain thos
 same agents for that task's correction and re-review rounds; do not start fresh
 agents for each round or reuse agents from another task. Keep handoffs sequential.
 
+Keep each handoff concise and include the [required inputs and outputs](../development-workflow.md#handoff-contract).
+Ask agents to report blockers and decisions affecting scope as soon as they arise,
+with evidence and a concrete question when a decision is needed. Continue
+independent work while awaiting a decision. Use the agent's final response as
+the completion notification. No separate completion message, routine acknowledgement
+or scheduled progress report is required.
+
+When there is no independent work left, use a long interruptible wait (for example,
+`wait_agent` with a ten-minute timeout). Respond promptly to user questions,
+agent messages and completion notifications. Share meaningful updates and raise
+time-sensitive blockers requiring user action immediately. If the wait times out
+with nothing new, resume waiting without polling or reactivating the agent.
+
 Select the native `implementer` role defined in
 [`.codex/agents/implementer.toml`](../../.codex/agents/implementer.toml) and dispatch
 it with the task/context, workspace and branch,
