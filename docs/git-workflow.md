@@ -15,9 +15,9 @@ If `develop` does not exist yet, establish it from the agreed baseline before st
 
 1. Check the working tree and preserve unrelated work.
 2. Update `develop` from its remote, if configured, and create the feature branch from it.
-3. Implement and validate the change using the checks in [AGENTS.md](../AGENTS.md).
-4. Publish the feature branch and use `github-pr` to create or update a pull request targeting `develop`. Follow the [development workflow contract](development-workflow.md) for separate review, corrections, and evidence. For visual changes, use `chrome-screenshots` under the [visual evidence requirements](development-workflow.md#visual-pr-evidence).
-5. Include the task/index `done` update in the PR once implementation, required checks, and independent review are complete. Ensure final review covers that update. Present it as ready for human acceptance, with approval and merge pending in GitHub. The user reviews and manually merges it into `develop`; agents never merge PRs. No post-merge status commit is required.
+3. Follow the [handoff contract](development-workflow.md#handoff-contract) for implementation, checks, evidence and independent review.
+4. Publish the feature branch and open or update its PR targeting `develop` under [Git and PR delivery](development-workflow.md#git-and-pr-delivery).
+5. Follow [records and task status](development-workflow.md#records-and-task-status) for final tracking and human acceptance. The user manually merges into `develop`.
 
 ## Releases and tags
 
