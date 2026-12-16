@@ -1,6 +1,6 @@
 # Task 04 — Task documentation and tracking
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -26,7 +26,10 @@ Trace a planned task, a chat-only fix and a reopened delivery. Verify that scope
 
 ## Progress notes
 
-Implementation started.
+[PR #83](https://github.com/manromero/my-clinics/pull/83) records the planned,
+chat-only and reopened delivery traces. Independent review of `40d80d8`
+found no issues. Formatting, links and whitespace passed. Human approval
+and manual merge remain pending.
 
 ## Execution context
 
