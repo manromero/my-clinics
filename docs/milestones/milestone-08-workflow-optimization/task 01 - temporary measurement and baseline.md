@@ -1,6 +1,6 @@
 # Task 01 — Temporary measurement and baseline
 
-Status: `in_progress`
+Status: `done`
 
 ## Objective
 
@@ -26,7 +26,16 @@ Check totals against a manually counted sample with repeated counters and a chil
 
 ## Progress notes
 
-Implementation and independent review pending.
+[PR #80](https://github.com/manromero/my-clinics/pull/80) adds the
+[temporary measurement guide and Task 09 inventory](measurement.md).
+The implementer and independent reviewer verified the local PR #79 baseline
+including the catalogue extension. Timing includes human pauses. Selection
+relies on metadata and Git history, and later regressions remain unknown.
+
+At `75eb1d1` both roles passed `node --test scripts/workflow-baseline.test.mjs`,
+`pnpm lint`, `pnpm format:check`, `git diff --check` and link and anchor checks.
+Independent recounts matched. No blocking or optional findings. Human approval
+and manual merge remain pending.
 
 ## Execution context
 
