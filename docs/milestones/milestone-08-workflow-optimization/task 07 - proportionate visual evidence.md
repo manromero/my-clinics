@@ -1,6 +1,6 @@
 # Task 07 — Proportionate visual evidence
 
-Status: `in_progress`
+Status: `done` — [PR #86](https://github.com/manromero/my-clinics/pull/86)
 
 ## Objective
 
