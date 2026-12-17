@@ -16,7 +16,7 @@ Write documentation in English.
 | [05 — Monthly summary](milestone-05-monthly-summary/readme.md)                            | Review monthly totals and a per-clinic breakdown of saved activity                               |                                                           |
 | [06 — Production readiness](milestone-06-production-readiness/readme.md)                  | Prepare routing, activity entry, and signed-in navigation for production                         | [PR #67](https://github.com/manromero/my-clinics/pull/67) |
 | [07 — Invoices](milestone-07-invoices/readme.md)                                          | Private clinic PDF templates, shared FileInput, live preview and download                        | [PR #76](https://github.com/manromero/my-clinics/pull/76) |
-| [08 — Development workflow optimization](milestone-08-workflow-optimization/readme.md)    | Reduce coordination overhead and adapt review to risk with temporary measurement                 |                                                           |
+| [08 — Development workflow optimization](milestone-08-workflow-optimization/readme.md)    | Reduce coordination overhead and adapt review and validation to risk                             |                                                           |
 
 Draft milestones remain subject to user approval of their scope and order.
 

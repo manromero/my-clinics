@@ -28,24 +28,10 @@ Trace a documentation request, a UI change and a database change in fresh contex
 [PR #82](https://github.com/manromero/my-clinics/pull/82) centralizes shared
 rules and routes role-specific handoffs. Independent review of `70a3f86`
 found no blocking or optional issues. Formatting, links, TOML and whitespace
-checks passed. Human approval and manual merge remain pending.
+checks passed.
 
 Fresh paired documentation, signed-in UI and database/type simulations selected
 the expected sources and checks. With equal cached input, uncached input fell
 in all three pairs. Only the baseline UI reviewer requested rereading supplied
 files. These were supplied-text decisions, not observed filesystem reads or
 end-to-end savings. The PR records the method and limitations.
-
-## Execution context
-
-Ready on `feature/instructions-context-loading` from updated `develop` at
-`327c0b97255988d6dde7654ae20f85376650e7c8`. Task 02 is integrated. The
-[coordinator](../../agents/coordinator.md), [implementer](../../../.codex/agents/implementer.toml)
-and [reviewer](../../../.codex/agents/reviewer.toml) repeat contract rules.
-Preserve role boundaries, wait behavior, validation and delivery policy.
-Exclude product changes and later milestone tasks. No open questions.
-Correction rounds used: 0.
-
-Check formatting, links, TOML and source routing in fresh read-only scenarios.
-Reduced repeated reads and uncached input are hypotheses. Use the
-[measurement guidance](measurement.md) privately and flag confounders.

@@ -1,7 +1,8 @@
 # Milestone 08 — Workflow evaluation
 
-**Recommendation for discussion.** Keep independent review for standard and
-complex work. Target repeated context, handoffs and administrative checks first.
+**Decision after discussion.** Keep all three levels and independent review
+for standard and complex work. Read instructions by role and stage, batch
+administrative updates and reuse verified deterministic passes.
 The evidence supports specific process improvements. It cannot establish faster
 product delivery at equal quality.
 
@@ -35,7 +36,7 @@ CLI sessions fall outside the role totals.
 
 ## Evidence behind the recommendations
 
-- **01 — Retire after discussion.** A recount matched the baseline. A single product
+- **01 — Retired after validation.** A recount matched the baseline. A single product
   reference on another model cannot justify permanent measurement.
 - **02 — Keep interruptible waits.** Both a simulated blocker and completion
   woke the coordinator in [#81](https://github.com/manromero/my-clinics/pull/81).
@@ -63,13 +64,15 @@ CLI sessions fall outside the role totals.
   missing mobile error view. [#86](https://github.com/manromero/my-clinics/pull/86)
   flagged ambiguous wording about text changes. A long label can require live
   responsive checks. Visual coverage and savings on real screens remain untested.
-- **08 — Keep automation and investigate duplicate runs.** [Initial CI](https://github.com/manromero/my-clinics/actions/runs/50086664527)
+- **08 — Keep automation and verify reuse.** [Initial CI](https://github.com/manromero/my-clinics/actions/runs/50086664527)
   passed on a revision where independent review caught a valid directory
   link being rejected.
   [#87](https://github.com/manromero/my-clinics/pull/87) fixed it in one round
   with regression coverage. [Final CI](https://github.com/manromero/my-clinics/actions/runs/50087787486)
   ran the application suite again after a status-only commit because the full PR
-  still included code. Preserve this safeguard unless equivalent inputs can be proven.
+  still included code. [PR #88](https://github.com/manromero/my-clinics/pull/88)
+  requires matching inputs and an actual successful application step on the
+  previous head. Uncertain evidence triggers fresh checks.
 
 ## Efficiency signals
 
