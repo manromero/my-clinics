@@ -5,6 +5,7 @@ import { posix as path } from "node:path";
 import GithubSlugger from "github-slugger";
 import { marked } from "marked";
 import * as prettier from "prettier";
+import { taskFile, taskStatus } from "./task-status.mjs";
 
 function parse(source) {
   const slugger = new GithubSlugger();
@@ -80,13 +81,11 @@ for (const [file, { links }] of docs) {
       indexed.add(result.target);
   }
 }
-const status =
-  /^Status: `(pending|in_progress|done)`(?: — \[PR #(\d+)\]\(https:\/\/github\.com\/manromero\/my-clinics\/pull\/\2\))?$/;
 for (const [file, { source }] of docs) {
-  if (!/^docs\/milestones\/[^/]+\/task .*\.md$/.test(file)) continue;
+  if (!taskFile.test(file)) continue;
   const lines = source.split(/\r?\n/);
   if (
-    !status.test(lines[2]) ||
+    !taskStatus.test(lines[2]) ||
     lines.filter((line) => /^Status:/i.test(line)).length !== 1
   )
     errors.push(

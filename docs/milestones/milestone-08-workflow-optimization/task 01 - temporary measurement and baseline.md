@@ -26,27 +26,13 @@ Check totals against a manually counted sample with repeated counters and a chil
 
 ## Progress notes
 
-[PR #80](https://github.com/manromero/my-clinics/pull/80) adds the
-[temporary measurement guide and Task 09 inventory](measurement.md).
+[PR #80](https://github.com/manromero/my-clinics/pull/80) established the baseline.
 The implementer and independent reviewer verified the local PR #79 baseline
 including the catalogue extension. Timing includes human pauses. Selection
 relies on metadata and Git history, and later regressions remain unknown.
 
-At `75eb1d1` both roles passed `node --test scripts/workflow-baseline.test.mjs`,
+At `75eb1d1` both roles passed the synthetic counter tests,
 `pnpm lint`, `pnpm format:check`, `git diff --check` and link and anchor checks.
-Independent recounts matched. No blocking or optional findings. Human approval
-and manual merge remain pending.
+Independent recounts matched. No blocking or optional findings.
 
-## Execution context
-
-Ready on `feature/temporary-workflow-baseline` from updated `develop` at
-`23c68aaea5aa0ccaa226266be3b13ef1cf7d19b2`. Follow the [current contract](../../development-workflow.md)
-and [evaluation plan](readme.md#evaluation-plan). No workflow changes, application,
-UI or database work. No open questions. Correction rounds used: 0.
-
-The [PR #79 task](../milestone-05-monthly-summary/task%2003%20-%20align%20activity%20and%20summary%20measures.md)
-records the catalogue extension and branch exception. Local metadata confirms
-a coordinator and two linked roles. Bound the sample to the assignment including
-the extension, excluding subsequent activity. Verify counter handling and missing
-fields with synthetic tests. Keep measurements and session selectors local.
-Check formatting, links, tooling and the local baseline without publishing reports.
+The [PR #79 task](../milestone-05-monthly-summary/task%2003%20-%20align%20activity%20and%20summary%20measures.md) records the catalogue extension and branch exception. Task 09 retired the tool, tests, guide and private working files after validation. The [aggregate evaluation](evaluation.md) remains.

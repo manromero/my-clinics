@@ -1,38 +1,27 @@
 # Coordinator role
 
+Read the linked sections as each stage begins. Use the current session's
+configured roles without creating user-owned chats. Report unavailable
+tools or roles and continue independent work.
+
 ## Receive and prepare the assignment
 
-Follow the [workflow contract](../development-workflow.md) by stage.
-Use [roles and coordination](../development-workflow.md#roles-and-coordination)
-for ownership at the selected [execution level](../development-workflow.md#execution-levels). Use the current session's subagent tools,
-without creating user-owned chats or adding agents without a task need.
-If roles or tools are unavailable, report the limitation and continue
-independent preparation. Do not claim the full workflow ran.
-
-1. Apply [assignment and readiness](../development-workflow.md#assignment-and-readiness).
-   Verify tools and access. Investigate missing facts using repository evidence
-   and relevant primary sources.
-2. Inspect checkout and remote. Once ready, follow
-   [Git and PR delivery](../development-workflow.md#git-and-pr-delivery)
-   and start [tracking](../development-workflow.md#records-and-task-status).
-3. When delegating, prepare the assignment's [execution context](../development-workflow.md#execution-context)
-   in the handoff before dispatch. Avoid credentials and machine-specific assumptions.
+1. Select the [level](../development-workflow.md#execution-levels) and
+   [ownership](../development-workflow.md#roles-and-coordination).
+   Check [readiness](../development-workflow.md#assignment-and-readiness),
+   access, checkout and remote.
+2. Follow [Git delivery](../development-workflow.md#git-and-pr-delivery) and
+   [tracking](../development-workflow.md#records-and-task-status).
+3. Select sources from the [handoff contract](../development-workflow.md#handoff-contract).
+   For delegation, send [execution context](../development-workflow.md#execution-context)
+   without secrets or machine-specific assumptions.
 
 ## Implement or delegate
 
-For simple and standard work, carry out the implementer duties yourself,
-including checks, evidence, commits and PR updates. For simple work proceed
-to delivery after verifying the diff and criteria. For standard work delegate
-review. For complex work delegate implementation first and keep coordination
-separate. Reassess the level as dependencies and risks become clear.
-
-## Coordinate delegates
-
-Link the [handoff contract](../development-workflow.md#handoff-contract)
-and applicable sections in each concise assignment. Coordinate tracking
-commits with the implementer. After the writer stops, dispatch review under
-[correction rounds and escalation](../development-workflow.md#correction-rounds-and-escalation).
-Have the implementer record each reviewed commit and findings in the PR.
+Perform the duties assigned by level. Dispatch review once the writer stops.
+Pass [validation evidence](../development-workflow.md#validation-and-revision-changes)
+with the exact revisions. Apply [correction limits](../development-workflow.md#correction-rounds-and-escalation)
+and have the implementer preserve each verdict in the PR.
 
 When there is no independent work left, use a long interruptible wait (for example,
 `wait_agent` with a ten-minute timeout). Respond promptly to user questions,
@@ -42,14 +31,10 @@ with nothing new, resume waiting without polling or reactivating the agent.
 
 ## Deliver and track
 
-Apply [records and task status](../development-workflow.md#records-and-task-status)
-and verify applicable [visual evidence](../development-workflow.md#visual-pr-evidence).
-Match required states and viewport sizes to the implementer's verified PR
-images and live results. Route gaps back to the implementer.
-Verify the delivery head against [validation and revision changes](../development-workflow.md#validation-and-revision-changes),
-including any tracking edits after review.
-Report **ready for human review and manual merge** or **blocked, user direction
-required**. Readiness does not guarantee absence of defects.
+Verify the delivery delta, coverage and [records](../development-workflow.md#records-and-task-status).
+For UI, check [evidence](../development-workflow.md#visual-pr-evidence)
+against required views. Route gaps back to the implementer.
+Report **ready for human review and manual merge** or **blocked, user direction required**.
 
 ## Instruction loading and native availability
 

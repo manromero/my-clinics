@@ -2,7 +2,7 @@
 
 ## Objective
 
-Reduce token use and delivery time while preserving defect detection, traceability and human control of merges. Apply each accepted improvement during this milestone and retire measurement at the end.
+Reduce token use and delivery time while preserving defect detection, traceability and human control of merges.
 
 ## Scope and submilestones
 
@@ -25,17 +25,11 @@ Reduce token use and delivery time while preserving defect detection, traceabili
 
 ## Dependencies and rollout
 
-Start from the [current development workflow](../../development-workflow.md) and the [Milestone 00 history](../milestone-00-development-workflow/workflow-history.md). This plan does not activate new rules.
-
-Run tasks in order. Each assignment follows the rules active at its start, including its own review and delivery. Once a change is accepted and integrated, use it for the next assignment. Start a fresh session when required to load changed instructions or roles. Verify the active revision before comparing runs.
+Each task followed the rules in effect at its start. The [development workflow](../../development-workflow.md) defines current behavior. See the [Milestone 00 history](../milestone-00-development-workflow/workflow-history.md) for earlier decisions.
 
 ## Evaluation plan
 
-After each task, collect local measurements outside the agent conversation and compare the next applicable run with the baseline and previous stage. Record scope changes, model, workflow revision and task complexity. Separate cached and uncached input, output and elapsed time. Compare similar work and flag missing or confounded observations.
-
-Track review findings, correction rounds, later regressions and user interventions alongside efficiency. Investigate quality regressions before carrying a change forward. Adjust or revert harmful changes through the normal delivery process.
-
-Use already assigned product work where available, aiming for one simple, one standard and one complex example. Separate these from workflow edits. Record coverage gaps without inventing product work or claiming unmeasured savings.
+The [evaluation and decisions](evaluation.md) compare Tasks 01–08, separate the product baseline and explain coverage gaps. Task 09 retired the experiment. Future assignments have no measurement requirement.
 
 ## Completion criteria
 

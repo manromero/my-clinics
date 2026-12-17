@@ -20,6 +20,9 @@ concurrency:
 
 jobs:
   tooling:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +50,14 @@ jobs:
       - run: pnpm db:test-tooling
       - run: pnpm check:tooling
       - run: pnpm check:docs
-      - if: steps.scope.outputs.docs_only != 'true'
+      - name: Check previous application evidence
+        id: evidence
+        if: github.event_name == 'pull_request' && github.run_attempt == 1 && steps.scope.outputs.docs_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-app-reuse.mjs
+      - name: pnpm check:app ${{ steps.evidence.outputs.key }}
+        if: steps.scope.outputs.docs_only != 'true' && steps.evidence.outputs.reuse != 'true'
         run: pnpm check:app
 
   hosted:
