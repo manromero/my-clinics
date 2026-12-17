@@ -1,6 +1,6 @@
 # Task 08 — Automated deterministic checks
 
-Status: `in_progress`
+Status: `in_progress` — [PR #87](https://github.com/manromero/my-clinics/pull/87)
 
 ## Objective
 

@@ -52,16 +52,22 @@ test("documentation checks resolve encoded links and reject missing paths, headi
   mkdirSync(dir, { recursive: true });
   const index = join(dir, "readme.md");
   const task = join(dir, "task 01 - sample.md");
+  writeFileSync(join(cwd, "README.md"), "[Docs](docs/) and [Root](./)\n");
+  writeFileSync(join(cwd, "docs/readme.md"), "[Parent](../) and [Here](./)\n");
   writeFileSync(index, "[Sample](task%2001%20-%20sample.md#task-01)\n");
   writeFileSync(task, "# Task 01\n\nStatus: `pending`\n");
   const valid = run("check-docs.mjs", cwd);
   assert.equal(valid.status, 0, valid.stderr);
-  writeFileSync(index, "[Missing](gone.md) and [Heading](#absent)\n");
+  writeFileSync(
+    index,
+    "[Missing](gone.md) and [Heading](#absent) and [Dir](nonexistent/)\n",
+  );
   writeFileSync(task, "# Task 01\n\nStatus: `done`\n\nStatus: `pending`\n");
   const invalid = run("check-docs.mjs", cwd);
   assert.equal(invalid.status, 1);
   assert.doesNotMatch(invalid.stdout, /PASS/);
   assert.match(invalid.stderr, /missing target \(gone.md\)/);
+  assert.match(invalid.stderr, /missing target \(nonexistent\/\)/);
   assert.match(invalid.stderr, /missing heading \(#absent\)/);
   assert.match(invalid.stderr, /expected one Status/);
   assert.match(invalid.stderr, /missing link from milestone/);

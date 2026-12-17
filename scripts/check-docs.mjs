@@ -36,6 +36,7 @@ function checkLink(file, href, files, docs) {
   } catch {
     return "invalid URL encoding";
   }
+  if (directories.has(target.replace(/\/$/, ""))) return;
   if (!files.has(target)) return "missing target";
   if (anchor && docs.has(target) && !docs.get(target).anchors.has(anchor))
     return "missing heading";
@@ -51,9 +52,10 @@ const files = new Set(
     .split("\0")
     .filter(existsSync),
 );
-for (const file of [...files]) {
+const directories = new Set(["."]);
+for (const file of files) {
   for (let dir = path.dirname(file); dir !== "."; dir = path.dirname(dir))
-    files.add(dir);
+    directories.add(dir);
 }
 const docs = new Map();
 const errors = [];
