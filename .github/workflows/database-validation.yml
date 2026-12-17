@@ -23,6 +23,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Identify tested revision and scope
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          revision=$(git rev-parse HEAD)
+          test "$revision" = "$GITHUB_SHA"
+          echo "Tested checkout: $revision (PR head: ${HEAD:-n/a}, base: ${BASE:-n/a})" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$BASE" ]] && git diff --quiet --no-renames "$BASE" HEAD -- . ':(exclude)*.md'; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "SKIP application checks (Markdown only)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -30,8 +45,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:test-tooling
-      - run: pnpm lint && pnpm typecheck && pnpm format:check
-      - run: pnpm test && pnpm build
+      - run: pnpm check:tooling
+      - run: pnpm check:docs
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: pnpm check:app
 
   hosted:
     if: github.event_name == 'workflow_dispatch'
