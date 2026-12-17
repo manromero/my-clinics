@@ -172,16 +172,48 @@ base, expected outputs and current round in delegated assignments.
 | Coordinator to user on delivery            | PR, reviewed head, criteria coverage, checks, review result, rounds, optional suggestions, limitations                    | Human review/manual merge, or direction for blocked work                              | User                  |
 | Coordinator prepares ready delivery        | Implementation, required checks, and applicable independent review complete                                               | Final tracking reviewed where applicable, delivery recorded, human acceptance pending | Coordinator           |
 
-For reviewed work, every review identifies the exact head commit and base reviewed. Any subsequent
-code change requires review of the affected changes and behavior and appropriate
-revalidation before delivery. A review of an older commit is not approval of the
-current PR. Documentation changes after review require corresponding link,
-formatting, and consistency checks.
+Identify the exact base and head for each review. Before delivery apply
+[validation and revision changes](#validation-and-revision-changes).
+
+### Validation and revision changes
+
+The implementer runs task-specific and [project checks](../AGENTS.md#validation).
+For simple work the primary agent also checks the diff and criteria. For
+standard and complex work the reviewer assesses check coverage and evidence
+and performs [independent review](#review-and-evidence). At every level the
+coordinator verifies coverage at the delivery head and records any gaps.
+
+For each deterministic check, record the command, tested commit, result and
+relevant output or run link. Include material inputs and environment details
+without secrets. Local evidence is sufficient unless the task requires CI.
+Reuse a verified pass without repeating it only when all of the following hold:
+
+- The evidence identifies a trustworthy run of the required command and scope.
+- Compare the tested revision with the delivery candidate, including changed
+  base, uncommitted inputs and generated files where relevant. No difference
+  affects the check, its dependencies, configuration or test data.
+- The runtime, tool versions, environment and external state still apply.
+
+Record why a result carries forward across revisions. Rerun affected checks
+when evidence is stale, incomplete or uncertain, even at the same commit.
+For example, a changed build setting invalidates a prior build. Missing,
+skipped, failed or unavailable required validation blocks readiness.
+
+After review, compare the full delta from the reviewed revision. If only
+tracking metadata changed (task status or PR link), the coordinator may
+verify that diff, formatting, links and consistency with the PR and review
+record without another independent review. Record the reviewed and delivered
+heads separately. For any other change, including criteria, code, configuration
+or workflow instructions, reassess risk, rerun affected checks and obtain
+renewed independent review of affected changes and behavior at the new head
+for standard and complex work. An earlier verdict cannot approve changed behavior.
 
 ## Review and evidence
 
-The reviewer independently inspects the diff and verifies applicable evidence;
-the implementer's assertions alone are insufficient. Address all perspectives:
+The reviewer inspects the diff in context and independently tests relevant
+behavior, edge cases and potential regressions. For policy changes, exercise
+representative decisions. Report observations separately from reused results.
+Passing checks never replace this work. Address all perspectives:
 
 - Code: correctness, regressions, project conventions, maintainability, and
   relevant automated checks.
@@ -221,9 +253,8 @@ user decision. A user changing a requirement must be recorded as a scope decisio
 not as evidence that a failed check passed. Disputed blockers remain open until
 resolved; present both positions and evidence to the user without repeated debate.
 
-Run task-specific checks and those required by [AGENTS.md](../AGENTS.md#validation). Record command, result,
-commit, and relevant output or evidence link. Failed, unavailable, or unperformed
-required checks prevent a clean result. Report infrastructure problems distinctly
+Apply [validation and revision changes](#validation-and-revision-changes).
+Report infrastructure problems distinctly
 from application failures and continue only independent work. Do not invent test
 results or add unrelated changes to make checks pass. Tests should verify useful
 behavior or risk, rather than mirror the implementation.
