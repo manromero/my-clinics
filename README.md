@@ -50,16 +50,20 @@ Use `pnpm check:app` for the full application suite. On failure it prints the
 command output and lists skipped steps. Rerun any individual command for
 verbose output.
 
-PR validation records the tested merge commit and its base and head in the
-Actions summary. It runs both tooling suites and documentation checks on
-every PR to `develop`, skipping the application suite only for Markdown-only
-diffs. Manual database runs retain full validation.
+PR validation records the tested merge commit, base and head. Both tooling
+suites and documentation checks run on every PR to `develop`. Markdown-only
+PRs skip application checks. For mixed PRs, CI can reuse a successful
+`pnpm check:app` step from the previous head of the same PR. The base, runner
+image, architecture, Node, pnpm and merged tree must match except for validated
+task status lines and their PR links. The summary links the source run.
+Missing or uncertain evidence triggers the full suite. Re-running a mixed PR
+forces fresh checks. Manual database runs retain full validation.
 
 ## Project guidance
 
 - [Agent instructions](AGENTS.md)
 - [Git workflow](docs/git-workflow.md): `develop` → feature branch → `develop` → `main`, followed by a release tag on `main`.
-- [Development workflow contract](docs/development-workflow.md): coordinator intake and delivery, separate implementer and reviewer, two correction rounds, evidence, and manual user merge. Native [implementer](.codex/agents/implementer.toml) and [reviewer](.codex/agents/reviewer.toml) configuration is validated; the [workflow history](docs/milestones/milestone-00-development-workflow/workflow-history.md) links setup evidence and accepted decisions. Start fresh agents with selected context per task and reuse them for that task's correction/review rounds. Task 03 execution evidence is recorded in its [validation report](docs/milestones/milestone-00-development-workflow/workflow-validation.md).
+- [Development workflow](docs/development-workflow.md#execution-levels) covers risk-based staffing, validation, review and manual merge. See [workflow history](docs/milestones/milestone-00-development-workflow/workflow-history.md) for role setup and earlier decisions.
 - [Architecture and shared components](docs/architecture.md): application organization and shared component conventions.
 - [Requirements](docs/requirements.md): confirmed scope, business rules, and acceptance criteria.
 - [Milestones and tasks](docs/milestones/readme.md): validated milestones, task definitions, and progress tracking.
