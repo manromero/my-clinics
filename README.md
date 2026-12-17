@@ -30,15 +30,30 @@ See the [Tailwind CSS guide for Next.js](https://tailwindcss.com/docs/installati
 
 ## Commands
 
-| Command             | Purpose                                     |
-| ------------------- | ------------------------------------------- |
-| `pnpm dev`          | Start the development server                |
-| `pnpm build`        | Create a production build                   |
-| `pnpm start`        | Serve the production build                  |
-| `pnpm lint`         | Run ESLint                                  |
-| `pnpm typecheck`    | Generate Next.js types and check TypeScript |
-| `pnpm format`       | Apply Prettier formatting                   |
-| `pnpm format:check` | Check formatting                            |
+| Command              | Purpose                                      |
+| -------------------- | -------------------------------------------- |
+| `pnpm dev`           | Start the development server                 |
+| `pnpm build`         | Create a production build                    |
+| `pnpm start`         | Serve the production build                   |
+| `pnpm lint`          | Run ESLint                                   |
+| `pnpm typecheck`     | Generate Next.js types and check TypeScript  |
+| `pnpm format`        | Apply Prettier formatting                    |
+| `pnpm format:check`  | Check formatting                             |
+| `pnpm check:app`     | Run lint, types, formatting, tests and build |
+| `pnpm check:docs`    | Check Markdown, local links and task status  |
+| `pnpm check:tooling` | Test the validation commands                 |
+
+Use `pnpm check:docs` for documentation work. It checks repository Markdown
+including new non-ignored files, local paths and Markdown anchors, one status
+per task and milestone index coverage. External URLs are not fetched.
+Use `pnpm check:app` for the full application suite. On failure it prints the
+command output and lists skipped steps. Rerun any individual command for
+verbose output.
+
+PR validation records the tested merge commit and its base and head in the
+Actions summary. It runs both tooling suites and documentation checks on
+every PR to `develop`, skipping the application suite only for Markdown-only
+diffs. Manual database runs retain full validation.
 
 ## Project guidance
 

@@ -1,6 +1,6 @@
 # Task 08 — Automated deterministic checks
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
