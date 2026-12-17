@@ -91,9 +91,9 @@ one writer at a time in a shared checkout.
 Start fresh delegates for each task with focused context excluding unrelated
 conversation. Reuse them during corrections and re-review within that task.
 
-For live checks the implementer and any assigned reviewer operate the
-application themselves. The reviewer
-opens a fresh session. Diagnose recoverable failures. The coordinator requests only access
+Each role performs its assigned live checks directly. Reviewers use a fresh
+session for [risk and coverage gaps](#visual-pr-evidence).
+Diagnose recoverable failures. The coordinator requests only access
 the user alone can grant and resumes affected checks when available.
 
 Project-scoped native role instructions are versioned in
@@ -224,15 +224,37 @@ Passing checks never replace this work. Address all perspectives:
 
 ### Visual PR evidence
 
-The implementer and any assigned reviewer inspect the running UI on desktop and mobile against Alexandria
-and applicable Stitch references. Record viewport dimensions, screenshots,
-commit and observed gaps. Include desktop PR evidence for every changed screen
-and mobile evidence where responsive behavior applies. Honor task-specific criteria.
-Implementers and reviewers use `chrome-screenshots` for capture, inspection and
-source attribution. The implementer uses `github-pr` for publication and verified
-inline attachments; the reviewer does not publish. The coordinator verifies the
-saved inline evidence, retrieval, attribution and limitations before ready delivery. Preserve independent
-live interaction checks and comparison with the task's design references.
+Identify affected screens, states and viewport risks before capture. Combine
+applicable rows and honor explicit task, design and live validation requirements.
+Compare the running result with Alexandria and applicable Stitch references.
+
+| Change                | Implementer checks and PR evidence                                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No visual impact      | Explain why. No captures required.                                                                                                                                                     |
+| Copy only             | Verify wording in context. If wrapping, truncation or hierarchy could change, apply the layout or responsive row. Otherwise record the check without a capture.                        |
+| Local style or layout | Inspect and capture the affected region in one representative state and viewport. Include nearby content that could shift.                                                             |
+| Shared component      | Exercise the live catalogue and affected consumer contexts. Capture changed variants and states, including a representative integration where surrounding layout adds risk.            |
+| Responsive screen     | Inspect and capture affected states at measured desktop and mobile widths. Cover distinct breakpoint behavior and check transitions near changed breakpoints.                          |
+| Critical interaction  | Exercise the flow live, including relevant keyboard, focus, pending, failure and recovery paths. Record actions and outcomes. Capture the visually affected states at each risky size. |
+
+The implementer publishes one current set via `github-pr`. Reuse a capture
+across criteria when it shows the same state and viewport. Map each required
+view to a verified inline image and record live results separately. Use
+`chrome-screenshots` for attribution and inspection. For signed-in checks
+follow the [session procedure](supabase.md#local-signed-in-validation).
+Use synthetic data, exclude personal information and secrets from images and
+metadata, and verify cleanup of task-created fixtures.
+
+An assigned reviewer inspects the published images against the criteria and
+references, checks coverage and independently exercises risky interactions
+and gaps. Capture locally when needed to investigate. Report missing views
+to the implementer through the coordinator without publishing a second set.
+For example, desktop validation and mobile success leave a changed mobile
+error state unverified. Exercise it at mobile width and add only the missing
+view if the rest remains valid.
+
+Record limitations explicitly. The coordinator verifies coverage, attribution,
+retrieval and cleanup before delivery. Missing required evidence blocks readiness.
 
 ### Findings and validation
 
