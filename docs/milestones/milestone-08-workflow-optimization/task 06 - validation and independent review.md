@@ -1,6 +1,6 @@
 # Task 06 — Validation and independent review
 
-Status: `in_progress` — [PR #85](https://github.com/manromero/my-clinics/pull/85)
+Status: `done` — [PR #85](https://github.com/manromero/my-clinics/pull/85)
 
 ## Objective
 
