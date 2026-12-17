@@ -23,7 +23,11 @@ instructions and revisit affected sections when the scope or revision changes.
 
 ## Validation
 
-For application changes, run `pnpm lint`, `pnpm typecheck`, and `pnpm format:check`. Run `pnpm build` for changes affecting the production build. For documentation-only changes, check formatting and links. Report checks that could not run.
+For application changes, run `pnpm lint`, `pnpm typecheck` and `pnpm format:check`.
+Run `pnpm build` for changes affecting the production build. For documentation only, use
+`pnpm check:docs` once for formatting, links and task tracking. Credit steps
+already covered by [verified results](docs/development-workflow.md#validation-and-revision-changes).
+Report checks that could not run.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
