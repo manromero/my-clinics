@@ -44,6 +44,8 @@ with nothing new, resume waiting without polling or reactivating the agent.
 
 Apply [records and task status](../development-workflow.md#records-and-task-status)
 and verify applicable [visual evidence](../development-workflow.md#visual-pr-evidence).
+Match required states and viewport sizes to the implementer's verified PR
+images and live results. Route gaps back to the implementer.
 Verify the delivery head against [validation and revision changes](../development-workflow.md#validation-and-revision-changes),
 including any tracking edits after review.
 Report **ready for human review and manual merge** or **blocked, user direction

@@ -39,8 +39,11 @@ screens or focus/error/pending states, use available browser automation to wait
 for concrete readiness and establish the state, then capture that same session.
 A fresh CLI navigation does not preserve another browser's interactive state.
 
-Capture each changed screen on desktop and inspect mobile; capture mobile when
-responsive presentation applies or the task requires it (for example 390 Ã— 844).
+Select states and sizes using [visual PR evidence](../../../docs/development-workflow.md#visual-pr-evidence).
+Reviewers inspect the published set and take local captures only as needed
+for risk or gaps. Use synthetic fixtures and inspect images and metadata for
+personal data or secrets before sharing. For signed-in checks follow the
+[session and cleanup procedure](../../../docs/supabase.md#local-signed-in-validation).
 A narrow window alone is not touch/device emulation. Use appropriate emulation
 when testing device-specific behavior and record what was actually configured.
 

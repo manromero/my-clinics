@@ -1,6 +1,6 @@
 # Task 07 — Proportionate visual evidence
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

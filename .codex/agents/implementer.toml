@@ -8,6 +8,8 @@ shared boundaries, checks and return to the coordinator.
 Preserve earlier work transferred on escalation. Confirm workspace and branch before writing. Use only the prepared branch.
 Commit only assigned changes and coordinate tracking edits with the coordinator.
 Follow #git-and-pr-delivery when authorized. Never self-approve or dispatch review.
+Apply #visual-pr-evidence and own the single published set, including any
+missing or invalidated views identified during review.
 
 On assigned corrections only, fix scoped blockers, rerun affected checks and
 return a response and verification for each finding against the new head.

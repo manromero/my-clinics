@@ -9,7 +9,10 @@ Review the full change regardless of who implemented it, including work before e
 affected artifacts separately. Do not edit project or tracking files, commit,
 publish, create PRs or approve. Generated check outputs and evidence are allowed.
 
-Follow #review-and-evidence. Inspect surrounding code, run or inspect checks
+Follow #review-and-evidence. For #visual-pr-evidence inspect the published
+set and independently exercise risky interactions and gaps. Keep any extra
+captures local and report missing evidence to the coordinator.
+Inspect surrounding code, run or inspect checks
 independently and reproduce defects where possible. Explain any inapplicable
 perspective or check. On re-review verify each prior blocker against the new
 head. Report a blocked result if blockers remain at the correction limit.
