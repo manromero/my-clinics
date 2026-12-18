@@ -1,6 +1,6 @@
 # Task 02 — Reinforce regression testing and validation
 
-Status: `in_progress`
+Status: `done` — [PR #91](https://github.com/manromero/my-clinics/pull/91)
 
 ## Objective
 
