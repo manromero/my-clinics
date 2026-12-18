@@ -168,7 +168,7 @@ export function ClinicForm({
       setTemplateDraft({
         intent: response.intent,
         pending: false,
-        error: response.templateError,
+        recoveryError: response.templateError,
       });
     setResult(null);
     notifyDataChanged();
@@ -179,7 +179,9 @@ export function ClinicForm({
     if (
       (templateDemo || templatePersistence) &&
       !savedCleanupPending &&
-      (templateDraft.pending || templateDraft.error)
+      (templateDraft.pending ||
+        templateDraft.rejection ||
+        templateDraft.recoveryError)
     )
       return;
     const formData = new FormData(event.currentTarget);
