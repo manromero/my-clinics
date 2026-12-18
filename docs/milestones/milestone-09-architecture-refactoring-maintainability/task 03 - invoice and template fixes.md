@@ -1,6 +1,6 @@
 # Task 03 — Fix stale invoice downloads and rejected template recovery
 
-Status: `pending`
+Status: `done` — [PR #92](https://github.com/manromero/my-clinics/pull/92)
 
 ## Objective
 

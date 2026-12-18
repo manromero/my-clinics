@@ -285,11 +285,7 @@ export function InvoiceForm({
               </Alert>
             )}
             {pdf.bytes && (
-              <InvoicePreview
-                key={pdf.key}
-                bytes={pdf.bytes}
-                onError={pdf.renderError}
-              />
+              <InvoicePreview bytes={pdf.bytes} onError={pdf.renderError} />
             )}
           </div>
         </div>

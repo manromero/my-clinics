@@ -14,7 +14,8 @@ export type TemplateIntent =
 export type TemplateDraft = {
   intent: TemplateIntent;
   pending: boolean;
-  error?: string;
+  rejection?: string;
+  recoveryError?: string;
 };
 export const initialTemplateDraft: TemplateDraft = {
   intent: { kind: "keep" },
@@ -47,7 +48,7 @@ export function ClinicTemplateField({
       onChange({
         ...restored.current,
         pending: false,
-        error: "Vuelve a seleccionar el PDF para completar su validación.",
+        rejection: "Vuelve a seleccionar el PDF para completar su validación.",
       });
   }, [onChange]);
   useEffect(
@@ -76,7 +77,7 @@ export function ClinicTemplateField({
     if (value.kind !== "local") return;
     const file = value.file;
     setCandidate(file);
-    onChange({ ...draft, pending: true, error: undefined });
+    onChange({ ...draft, pending: true, rejection: undefined });
     let result: LocalPdfValidation;
     try {
       result = await validate(file);
@@ -88,7 +89,7 @@ export function ClinicTemplateField({
     onChange(
       result.valid
         ? { intent: { kind: "replace", file }, pending: false }
-        : { ...draft, pending: false, error: templateRejection(result) },
+        : { ...draft, pending: false, rejection: templateRejection(result) },
     );
   }
   return (
@@ -109,21 +110,25 @@ export function ClinicTemplateField({
         accept=".pdf"
         maxBytes={templateByteLimit}
         disabled={!enabled}
-        error={draft.error}
+        error={draft.rejection ?? draft.recoveryError}
         help={
           enabled
             ? "PDF rellenable sin contraseña, máximo 10 MB (10.000.000 bytes). El archivo se sube y guarda solo al pulsar Guardar."
             : "La asignación de plantillas todavía no está disponible. Puedes guardar los demás datos de la clínica."
         }
       />
-      {enabled && draft.error && !value && (
+      {enabled && (draft.rejection || (draft.recoveryError && !value)) && (
         <Button
           variant="tertiary"
           size="sm"
           onClick={() => {
             revision.current += 1;
             setCandidate(undefined);
-            onChange({ ...draft, pending: false, error: undefined });
+            onChange({
+              intent: draft.intent,
+              pending: false,
+              recoveryError: draft.rejection ? draft.recoveryError : undefined,
+            });
             field.current?.querySelector("input")?.focus();
           }}
         >

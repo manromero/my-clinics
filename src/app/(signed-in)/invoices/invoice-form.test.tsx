@@ -195,6 +195,72 @@ describe("private live invoice integration", () => {
       downloads().forEach((button) => expect(button).toBeEnabled());
     },
   );
+  it.each(["success", "failure"] as const)(
+    "keeps repeated inputs pending across a late %s and downloads only the new preview",
+    async (lateResult) => {
+      render(<InvoiceForm today="26/11/2026" state={state} />);
+      fireEvent.change(screen.getByLabelText("Clínica"), {
+        target: { value: "1" },
+      });
+      await screen.findByText("PDF 1");
+      await complete();
+      const number = screen.getByLabelText("Número de factura");
+      const middle = deferred<{ ok: true; bytes: Uint8Array }>();
+      const repeated = deferred<{ ok: boolean; bytes?: Uint8Array }>();
+      mocks.fill
+        .mockReturnValueOnce(middle.promise)
+        .mockReturnValueOnce(repeated.promise);
+      fireEvent.change(number, { target: { value: "17" } });
+      fireEvent.change(number, { target: { value: "0016" } });
+      expect(mocks.fill.mock.lastCall?.[1].number).toBe("0016");
+      function expectPending() {
+        expect(screen.getByText("Preparando PDF…")).toBeVisible();
+        for (const button of downloads()) {
+          expect(button).toBeDisabled();
+          fireEvent.click(button);
+        }
+        expect(URL.createObjectURL).not.toHaveBeenCalled();
+        expect(screen.queryByText(/^PDF /)).toBeNull();
+        expect(screen.queryByRole("alert")).toBeNull();
+      }
+      expectPending();
+      await act(async () => {
+        if (lateResult === "success")
+          middle.resolve({ ok: true, bytes: new Uint8Array([2]) });
+        else middle.reject(new Error("late failure"));
+      });
+      expectPending();
+      const fresh = { ok: true, bytes: new Uint8Array([3]) };
+      if (lateResult === "failure") {
+        await act(async () => repeated.resolve({ ok: false }));
+        downloads().forEach((button) => expect(button).toBeDisabled());
+        expect(screen.queryByText(/^PDF /)).toBeNull();
+        mocks.fill.mockResolvedValueOnce(fresh);
+        fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+      } else {
+        await act(async () => repeated.resolve(fresh));
+      }
+      await screen.findByText("PDF 3");
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(() => {});
+      try {
+        for (const button of downloads()) {
+          expect(button).toBeEnabled();
+          fireEvent.click(button);
+        }
+        expect(click).toHaveBeenCalledTimes(2);
+        expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+        for (const [blob] of vi.mocked(URL.createObjectURL).mock.calls) {
+          expect(new Uint8Array(await (blob as Blob).arrayBuffer())).toEqual(
+            fresh.bytes,
+          );
+        }
+      } finally {
+        click.mockRestore();
+      }
+    },
+  );
   it("aborts private fetch and ignores pending generation on unmount", async () => {
     const pending = deferred<{ ok: true; bytes: Uint8Array }>();
     mocks.fill.mockReturnValueOnce(pending.promise);
