@@ -1,6 +1,6 @@
 # Task 04 — Read all clinics and template metadata
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
