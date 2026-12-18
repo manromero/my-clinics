@@ -1,6 +1,6 @@
 # Task 01 — Define architecture and coding standards
 
-Status: `in_progress`
+Status: `done` — [PR #90](https://github.com/manromero/my-clinics/pull/90)
 
 ## Objective
 
