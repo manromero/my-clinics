@@ -1,6 +1,6 @@
 # Task 03 — Fix stale invoice downloads and rejected template recovery
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

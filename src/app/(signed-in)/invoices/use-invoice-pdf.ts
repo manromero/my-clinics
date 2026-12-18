@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fillInvoicePdf } from "./fill-invoice-pdf";
 import type { InvoiceClinic, InvoiceInputs } from "./invoice-contracts";
 
+type Generation = { templateKey: string; inputs: InvoiceInputs };
 type Output =
-  | { key: string; status: "ready"; bytes: Uint8Array }
-  | { key: string; status: "error" };
+  | { generation: Generation; status: "ready"; bytes: Uint8Array }
+  | { generation: Generation; status: "error" };
 
 // Only raw inputs enter continuity drafts. Every mount obtains private bytes anew.
 export function useInvoicePdf(
@@ -32,35 +33,21 @@ export function useInvoicePdf(
     },
     [templateKey],
   );
-  const key = JSON.stringify([
-    dataVersion,
-    clinic?.id,
-    clinic?.revision,
-    clinic?.templateId,
-    inputs.number,
-    inputs.date,
-    inputs.gross,
-    retry,
-  ]);
+  const { number, date, gross } = inputs;
+  // Returning to identical inputs starts a new generation, even with cached template bytes.
+  const generation = useMemo(
+    () => ({ templateKey, inputs: { number, date, gross } }),
+    [templateKey, number, date, gross],
+  );
   const templateId = clinic?.templateId;
   const clinicId = clinic?.id;
   useEffect(() => {
     if (!clinicId || !templateId) return;
     const controller = new AbortController();
-    const snapshot = JSON.parse(key) as [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      number,
-    ];
     async function generate() {
       try {
         let template =
-          templateCache.current?.key === templateKey
+          templateCache.current?.key === generation.templateKey
             ? templateCache.current.bytes
             : undefined;
         if (!template) {
@@ -71,32 +58,36 @@ export function useInvoicePdf(
           if (!response.ok) throw new Error("Template unavailable");
           template = new Uint8Array(await response.arrayBuffer());
           if (controller.signal.aborted) return;
-          templateCache.current = { key: templateKey, bytes: template };
+          templateCache.current = {
+            key: generation.templateKey,
+            bytes: template,
+          };
         }
-        const result = await fillInvoicePdf(template, {
-          number: snapshot[4],
-          date: snapshot[5],
-          gross: snapshot[6],
-        });
+        const result = await fillInvoicePdf(template, generation.inputs);
         if (controller.signal.aborted) return;
         setOutput(
           result.ok
-            ? { key, status: "ready", bytes: result.bytes }
-            : { key, status: "error" },
+            ? { generation, status: "ready", bytes: result.bytes }
+            : { generation, status: "error" },
         );
       } catch {
-        if (!controller.signal.aborted) setOutput({ key, status: "error" });
+        if (!controller.signal.aborted)
+          setOutput({ generation, status: "error" });
       }
     }
     void generate();
     return () => controller.abort();
-  }, [key, clinicId, templateId, templateKey]);
-  const current = output?.key === key ? output : undefined;
+  }, [generation, clinicId, templateId]);
+  const current = output?.generation === generation ? output : undefined;
   return {
-    key,
     status: !templateId ? "empty" : (current?.status ?? "pending"),
     bytes: current?.status === "ready" ? current.bytes : undefined,
     retry: () => setRetry((value) => value + 1),
-    renderError: () => setOutput({ key, status: "error" }),
+    renderError: () =>
+      setOutput((previous) =>
+        previous?.generation === generation
+          ? { generation, status: "error" }
+          : previous,
+      ),
   };
 }
