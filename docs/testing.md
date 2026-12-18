@@ -40,6 +40,9 @@ account change during a request cannot reveal the previous owner's data.
 
 ## Running checks
 
+Use the [regression baseline](regression-baseline.md) to select local checks,
+find historical live evidence and repeat synthetic journeys before refactoring.
+
 Run a focused suite with `pnpm test src/lib/clinics/clinic.test.ts` or all
 discovered Vitest tests with `pnpm test`. See the [command list](../README.md#commands)
 and [project validation](../AGENTS.md#validation) for the applicable checks

@@ -10,13 +10,13 @@ import {
   templateValidatorVersion,
   requiredTemplateFields,
   type PdfValidation,
-} from "./pdf-contract";
+} from "./pdf-contract.ts";
 export {
   templateByteLimit,
   templateValidatorVersion,
   requiredTemplateFields,
   type PdfValidation,
-} from "./pdf-contract";
+} from "./pdf-contract.ts";
 
 // A hard worker deadline and heap bound protect the request process from parser
 // work in malformed/compressed PDFs. The worker receives a copy, never user code.

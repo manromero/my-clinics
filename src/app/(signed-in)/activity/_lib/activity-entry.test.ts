@@ -7,6 +7,22 @@ import {
 } from "./activity-entry";
 
 describe("activity entries", () => {
+  it.each([
+    ["1000", null, 2000, "200", "170"],
+    ["1000", null, 2500, "250", "213"],
+    ["1000", "300", 2000, "300", "255"],
+    ["-1000", null, 2000, "-200", "-170"],
+    ["-1000", "-1000", 2000, "-1000", "-850"],
+  ] as const)(
+    "previews price %s, direct earnings %s and rate %i basis points at 15% IRPF",
+    (price, direct, rate, grossCents, netCents) => {
+      expect(activityEarnings(price, direct, rate, 1500)).toEqual({
+        grossCents,
+        netCents,
+      });
+    },
+  );
+
   it("uses Madrid's date at a month boundary and only reuses a date in the requested month", () => {
     const now = new Date("2026-10-31T23:30:00Z");
     expect(newActivityDate({ year: 2026, month: 11 }, undefined, now)).toBe(

@@ -28,6 +28,31 @@ const groups = [
 ];
 
 describe("saved summary", () => {
+  it.each([
+    ["-2", "-1.70", 1800, 1530],
+    ["-10", "-8.50", 1000, 850],
+  ])(
+    "includes an inactive clinic's expense with gross %s in the monthly totals",
+    (gross, net, grossCents, netCents) => {
+      const summary = buildSummaryView(period, undefined, clinics, [
+        {
+          clinic_id: "1",
+          price: "100",
+          gross: "20",
+          net: "17",
+          row_count: "1",
+        },
+        { clinic_id: historicalId, price: "-10", gross, net, row_count: "1" },
+      ]);
+      expect(summary.totals).toEqual({
+        priceCents: BigInt(9000),
+        grossCents: BigInt(grossCents),
+        netCents: BigInt(netCents),
+        rowCount: 2,
+      });
+    },
+  );
+
   it("combines all saved groups without rounding amounts or IDs", () => {
     const summary = buildSummaryView(period, undefined, clinics, groups);
     expect(

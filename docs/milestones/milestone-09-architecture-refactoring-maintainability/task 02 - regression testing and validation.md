@@ -1,6 +1,6 @@
 # Task 02 — Reinforce regression testing and validation
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
