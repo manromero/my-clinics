@@ -1,12 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
   invoiceFields,
+  invoiceFilename,
   madridToday,
   validInvoiceNumber,
   validIssueDate,
 } from "./invoice-contracts";
 
 describe("invoice output contracts", () => {
+  it.each(["16", "0016"])(
+    "keeps %s in the PDF and pads only the filename",
+    (number) => {
+      expect(
+        invoiceFields({ number, date: "26/11/2026", gross: "100" })
+          .invoice_number,
+      ).toBe(number);
+      expect(invoiceFilename(number, "Clínica Ejemplo")).toBe(
+        "0016 Clínica Ejemplo.pdf",
+      );
+    },
+  );
+
   it.each(["1", "9999", "0016", "0001"])(
     "accepts number %s without coercion",
     (number) => {
