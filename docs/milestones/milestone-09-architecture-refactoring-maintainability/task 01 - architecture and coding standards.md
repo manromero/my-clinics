@@ -1,6 +1,6 @@
 # Task 01 — Define architecture and coding standards
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

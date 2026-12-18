@@ -8,7 +8,8 @@ MyClinics is a web application for a dental professional to manage clinics, acti
 - Supabase development uses hosted databases and repository assets in `supabase/`; before database, integration or generated-type changes, read [database agent rules](supabase/AGENTS.md) and the [Supabase guide](docs/supabase.md).
 - Use Next.js App Router, TypeScript, and Tailwind CSS v4 via the PostCSS plugin.
 - Write all project documentation in English.
-- Before adding UI, working on shared components or catalogue specimens, or choosing code placement, follow [architecture](docs/architecture.md) for organization, colocated tests and live catalogue validation.
+- Follow [architecture](docs/architecture.md) for code placement, dependencies, shared components and catalogue ownership.
+- Follow [coding standards](docs/coding-standards.md) for language, naming, types and state, and [testing](docs/testing.md) for colocated tests, journeys and live catalogue validation.
 - Before creating branches, committing, merging or tagging releases, read the [Git workflow](docs/git-workflow.md).
 - For framework review, consult the relevant installed Next.js guide below.
 

@@ -1,108 +1,136 @@
 # Architecture and shared components
 
-## Confirmed decisions
+MyClinics is a modular monolith. Follow a feature from its App Router entry
+to the rule or data it needs. Keep those responsibilities distinct within
+the same application. A simple read can go straight from a Server Component
+to an authorized query.
 
-- Use pnpm, Next.js App Router, TypeScript, and Tailwind CSS.
-- Reuse common components across screens.
-- Group each shared component and its unit tests in `src/lib/components/<component>`.
-- Keep shared logic in `src/lib` and route-specific implementation close to its route.
-- Write project documentation in English.
-
-The current application is a starter with code under `src/app` and the `@/*` import alias. Tailwind CSS v4 is configured through `@tailwindcss/postcss` in `postcss.config.mjs` and imported in `src/app/globals.css`. Existing CSS Modules remain supported. Create the shared folders below when there is code to put in them.
+This guide describes the target. During migration, use the
+[Milestone 09 inventory](milestones/milestone-09-architecture-refactoring-maintainability/starting-inventory.md)
+to find current exceptions and their owners. See [coding standards](coding-standards.md)
+for implementation choices and [testing](testing.md) for verification.
 
 ## Organization
 
-Keep routes and layouts in `src/app`. Treat `src/lib` as the application's shared library: reusable logic belongs there, and reusable components belong in their own folders under `src/lib/components`. Keep implementation details used by one route close to that route.
+| What changes?                                                                              | Where does it belong?                                                                                                                                                |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| URL, layout, loading or error boundary, screen, action entry point, display transformation | Beside the route in `src/app`. Keep signed-in coordination shared by sibling screens in `src/app/(signed-in)`.                                                       |
+| A business model, validation, calculation or policy                                        | In its feature under `src/lib`, even when only one screen uses it. Keep pure rules independent of React, Next.js, SDKs and UI.                                       |
+| A use case such as saving a clinic                                                         | In the feature's application operation. Coordinate rules, authorized access and outcomes. Skip wrappers that only forward arguments.                                 |
+| A database query, storage call or PDF engine                                               | In the owning feature's infrastructure. Isolate external formats and SDKs here. Share session and client setup through `src/lib/supabase`.                           |
+| A concept with the same meaning across features                                            | A focused shared module under `src/lib` for money, calendar, monthly scope, navigation or auth. Leave screen labels and layout with their consumers.                 |
+| A reusable control                                                                         | One folder per component in `src/lib/components` with colocated tests. Keep [live specimens](testing.md#shared-controls-and-screens) in `src/app/components/<slug>`. |
 
-```text
-src/
-  app/
-    clinics/
-      page.tsx
-      saved-clinics.tsx
-      list-clinics.ts
-    layout.tsx
-    globals.css
-    page.tsx
-  lib/
-    clinics/
-    components/
-    supabase/session.ts
-    supabase/database.types.ts
-```
+Start with files beside their owner. Group related route files in
+`_components`, `_hooks`, `_actions`, `_providers` or `_lib` when that helps
+someone find them. For instance, Activity has several result and form
+components, while a single route action can stay beside its page. Organize
+library code by feature first. Add `server` or `client` within a feature when
+there are distinct runtime-specific modules to separate.
 
-Use one folder per shared component, for example `src/lib/components/button/button.tsx` with `button.test.tsx` beside it. Keep catalogue specimens in the corresponding `src/app/components/<slug>` folder. Catalogue pages and specimens are tested live rather than with unit tests; reusable components retain their unit tests.
+## Dependencies
 
-| Location                                          | Responsibility                                                       | Examples                                                   |
-| ------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `src/app`                                         | Routing, layouts, loading and error boundaries, and page composition | Clinic list route                                          |
-| Route-local `_components` and `_lib`, when needed | UI and helpers used by a single route                                | Route-specific filter panel                                |
-| `src/lib/components`                              | Components reused across screens                                     | Button, clinic selector, navigation                        |
-| `src/lib`                                         | Shared business logic, utilities, and contracts                      | Fee calculations, date formatting, clinic percentage rules |
-
-Start with route-local code for a small screen. Move reusable logic or UI into the shared library when it serves multiple screens. Keep related types and helpers close to the code that uses them.
+- Routes consume explicit feature exports. Treat another route's files as
+  private even without an underscore. Siblings may use their parent group's
+  shared coordination. The shell must not reach down into a particular screen.
+- Production `src/lib` must never import `src/app`. Keep dependencies acyclic,
+  including type imports and re-exports. Move a shared contract to its owner
+  when two consumers would otherwise import each other.
+- Application operations can use pure rules and infrastructure. Give a real
+  integration, such as private template storage, a small adapter when it
+  isolates SDK calls or permits substitution. Avoid generic repository
+  hierarchies or a mandatory interface per query.
+- Keep browser and server imports separate along the entire import path.
+  An interactive form may call an exported Server Action. It must not import
+  the action's server implementation dependencies, even through a combined
+  export file. Put browser-safe contracts where both sides can import them.
 
 ## Supabase boundaries
 
-Repository-root `supabase/` holds database infrastructure: CLI configuration,
-desired schema SQL, reviewed migration history, synthetic seeds and database tests.
-The [Supabase guide](supabase.md) covers hosted setup and operating procedures;
-[database agent rules](../supabase/AGENTS.md) govern automated changes.
+Proxy refreshes cookies. Each protected page, query, action and handler must
+verify access on the server. In `src/lib/supabase/session.ts`,
+`requireSupabaseSession` shares verification within a render and
+`requireSupabaseActionSession` verifies each call with writable cookies.
+Use the verified identity for ownership. Browser markers, route visibility
+and caller-supplied IDs cannot authorize access.
 
-The Supabase SSR client uses the project's publishable key, request cookies and
-generated types from `src/lib/supabase/database.types.ts`. Proxy refreshes the
-session. The guards in `src/lib/supabase/session.ts` verify the session with
-Supabase Auth in the Clinics page, list query and each write action. The page and
-list share verification within the React render. Write actions verify each call
-using writable cookies, and creation uses the verified Auth user ID as owner.
+The SSR client uses the publishable key, request cookies and generated
+`src/lib/supabase/database.types.ts`. Keep user-scoped reads and writes
+subject to column grants and row-level security. Isolate privileged template
+work behind the authorized server operation. Keep schema SQL, migrations,
+seeds and database tests in [supabase/](../supabase/) under the
+[database rules](../supabase/AGENTS.md) and [operating guide](supabase.md).
 
-The same client sends the user's access token to the Data API. Column grants
-limit operations and row-level security restricts reads and writes to the owner.
-The route-local list query casts bigint IDs to text before transport and maps
-the selected fields to the clinic model. Suspense streams the loading state and
-the retry button refreshes the route.
+## Three change paths
+
+Paths below start in `src/app/(signed-in)` unless otherwise indicated.
+The named files are present today.
+
+### Change an Activity earnings rule
+
+Start with [rounding](requirements.md#currency-and-rounding). The Activity
+feature owns the pure preview, currently `activityEarnings` in
+`activity/_lib/activity-entry.ts`, called by `activity/_components/activity-form.tsx`.
+Put new domain logic in `src/lib/activity`. Share exact arithmetic there
+through the money module as it becomes available. For a persisted rule,
+trace `activity/_lib/write-activity.ts` to the RPCs and generated gross and
+net columns in [30-activity.sql](../supabase/schemas/30-activity.sql).
+PostgreSQL computes saved figures. Summary consumes rounded rows, and
+invoices have an independent withholding policy.
+
+Compare the same signed half-cent and direct-entry examples in
+`activity/_lib/activity-entry.test.ts` and
+[SQL tests](../supabase/tests/30-activity.sql). Check the roll-up in
+`summary/_lib/summary-view.test.ts`. A preview-only change cannot change saved totals.
+
+### Adjust a table's presentation
+
+For column alignment in Summary, edit `summary/_components/summary-breakdown.tsx`.
+It receives the view from `summary-results.tsx` and uses
+`src/lib/monthly-measures/monthly-measures.ts` for values and labels.
+Leave aggregation and the authorized query untouched. Check header and cell
+alignment, long clinic names and the transition to mobile cards live.
+`monthly-measures.test.ts` beside the formatter checks adjustment values
+and signs. It cannot verify layout.
+
+### Change an authenticated clinic save
+
+Follow `clinics/clinic-form.tsx` through `template-save.ts` to the begin,
+finish and cancel actions in `template-actions.ts`, even for a save without
+a PDF. Each action verifies its session. Follow field validation in
+`clinic-write.ts` and `src/lib/clinics/clinic.ts`, then the authorized
+template operation through `src/lib/templates/server.ts` and
+`infrastructure.ts`. Keep one save operation under `src/lib/clinics` as
+persistence migrates. Keep form interaction and route invalidation at the
+route. Do not extend the legacy create/update callbacks.
+
+Exercise `clinics/template-actions.test.ts` for redirects, conflicts and
+lost responses, `clinics/template-save.test.ts` for retries and
+[private template SQL tests](../supabase/tests/50-private-templates.sql)
+for persistence. Verify a plain edit and a replacement through the form
+with a synthetic owner.
 
 ## Component reuse
 
-Before implementing UI, consult the [screen specification and visual references](screens.md#visual-design-references),
-including the Alexandria design guidance and the relevant Google Stitch HTML
-and screenshot. Adapt those references to the confirmed requirements and the
-project conventions in this document.
-
-Before creating a component, look for an existing component that covers the same interaction or visual pattern. Extend it with a focused prop or compose it when that keeps its purpose clear.
-
-Keep generic components independent of clinic, activity, or reporting rules. A reusable button and a reusable clinic selector each have their own folder under `src/lib/components`. Shared code should not import route files. Routes compose shared components and logic.
-
-Extract repeated patterns when their shared behavior is understood. Avoid a generic component with many unrelated flags just to combine screens that happen to look similar. Keep keyboard interaction, labels, focus behavior, and loading, empty, and error states consistent across consumers.
-
-No component library has been selected. Evaluate one when defining the initial UI; do not assume Tailwind CSS requires a particular library.
+Consult the [visual references](screens.md#visual-design-references),
+including Alexandria and the relevant Stitch HTML and screenshot. Look for an
+existing component first. Prefer composition or a focused prop over unrelated
+mode flags. Keep generic controls independent of business rules. Preserve
+labels, focus, keyboard interaction and pending, empty and error states.
+See [component examples](coding-standards.md#components-and-cohesion).
 
 ## Component documentation
 
-Let clear names, TypeScript types and readable implementation describe the API.
-An optional one-line comment may describe a component's purpose. Use additional
-comments only for non-obvious decisions, constraints or workarounds; do not list
-props, defaults or behavior already evident in code.
-Do not use component comments as usage manuals or add a Markdown guide per
-component by default.
-
-The `/components` catalogue is available only under `pnpm dev`. Next.js Proxy
-returns HTTP 404 before rendering the index or specimens in production builds. Keep
-demonstration instructions there. Reusable components must not reference its
-routes, specimens or tests, including in comments. Keep lasting cross-cutting
-guidance in project documentation.
+Keep demonstrations in the development-only `/components` catalogue.
+Proxy returns 404 for the catalogue in production. Reusable components
+must not reference catalogue routes, specimens or tests, even in comments.
+Use names and types to describe the API. Avoid prop inventories and separate
+manuals per component.
 
 ## Next.js and styling
 
-Keep pages and layouts as Server Components by default. Add a Client Component boundary for state, event handlers, or browser APIs, close to the interactive part. Keep secrets and server data access out of client imports.
-
-Use Tailwind CSS utilities for new UI and shared theme tokens for colors, typography, and spacing. Keep global CSS focused on the theme and application-wide base styles. Tailwind detects source files automatically; no JavaScript configuration file or explicit content paths are needed for the current setup. Existing CSS Modules can remain during migration.
-
-## Rationale and references
-
-Next.js supports `src` and route-local code, and presents several organization strategies without requiring a single application architecture. Using `src/lib` for shared logic and component folders under `src/lib/components` for shared UI is a project convention.
-
-- [Next.js: project structure and organization](https://nextjs.org/docs/app/getting-started/project-structure)
-- [Next.js: Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
-- [Next.js: CSS and Tailwind CSS setup](https://nextjs.org/docs/app/getting-started/css)
-- [AI Hero: a complete guide to AGENTS.md](https://www.aihero.dev/a-complete-guide-to-agents-md) — keep the root instructions focused and link to detailed guidance when needed.
+Use Next.js App Router, React, TypeScript, pnpm and Tailwind CSS v4 through
+`@tailwindcss/postcss`. Use utilities and shared theme tokens for new UI.
+Keep theme and application-wide base styles in `src/app/globals.css`.
+Existing CSS Modules can remain. Follow the
+[rendering and state conventions](coding-standards.md#rendering-and-state).
