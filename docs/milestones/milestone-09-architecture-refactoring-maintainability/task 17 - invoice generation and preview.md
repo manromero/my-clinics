@@ -1,4 +1,4 @@
-# Task 14 — Refactor invoice generation and preview
+# Task 17 — Refactor invoice generation and preview
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ and keep generation state independent of the form layout.
 
 ## Scope
 
-Depends on Tasks 04, 06, 07, 08, 13. See the [milestone validation plan](readme.md#validation).
+Depends on Tasks 07, 09, 10, 11, 16. See the [milestone validation plan](readme.md#validation).
 
 - Separate input validation, invoice arithmetic, private template retrieval,
   filling, preview rendering and download according to their responsibilities.
@@ -29,8 +29,9 @@ Depends on Tasks 04, 06, 07, 08, 13. See the [milestone validation plan](readme.
   and Spanish formatting. The €0.10 example yields €0.02 and €0.08.
 - Check empty and inactive clinics, unavailable templates, rapid changes,
   delayed successes and errors, retry and cross-tab replacement or removal.
-  Verify both buttons refer to the current complete document. Track the
-  A → B → A case against Task 02 and flag any pre-existing discrepancy.
+  Repeat the [Task 03 A → B → A case](<task 03 - invoice and template fixes.md>).
+  Neither button can download stale bytes while a new generation is pending.
+  Both buttons use the same current document after success.
 - Verify partial input clears invalid fields. A current render failure
   disables download while retaining inputs. Readiness does not depend on
   a new viewer callback. Open a download and check its contents and filename.

@@ -1,4 +1,4 @@
-# Task 06 — Refactor shared UI components
+# Task 09 — Refactor shared UI components
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ behavior and preserving their existing appearance.
 
 ## Scope
 
-Depends on Tasks 01, 02, 04. See the [milestone validation plan](readme.md#validation).
+Depends on Task 07. See the [milestone validation plan](readme.md#validation).
 
 - Compare `TextInput`, `DateInput` and `Select`. Share control ID generation,
   help and error references, invalid state and label composition where the

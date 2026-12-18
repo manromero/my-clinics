@@ -1,4 +1,4 @@
-# Task 09 — Refactor clinic forms and state management
+# Task 12 — Refactor clinic forms and state management
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ and make recovery states testable without mounting the entire screen.
 
 ## Scope
 
-Depends on Tasks 06, 08. See the [milestone validation plan](readme.md#validation).
+Depends on Tasks 09, 11. See the [milestone validation plan](readme.md#validation).
 
 - Keep one create/edit form. Separate editing, template selection, deletion
   confirmation and save feedback where they form meaningful units. Remove
@@ -19,7 +19,7 @@ Depends on Tasks 06, 08. See the [milestone validation plan](readme.md#validatio
   outside pure transitions. Distinguish cancellation from confirmed deletion.
 - Preserve [field behavior](../../screens.md#clinic-form), chooser and drop,
   same-file reselection, focus, pending controls and retained real File
-  objects. Continue to use the current continuity service until Task 15.
+  objects. Continue to use the current continuity service until Task 18.
 
 ## Acceptance criteria
 
@@ -28,7 +28,9 @@ Depends on Tasks 06, 08. See the [milestone validation plan](readme.md#validatio
   when cleanup fails. A retry of that cleanup cannot submit a newer draft.
 - Exercise creation and editing with and without a stored template. Check
   invalid selection, pending removal, a later selection finishing first and
-  cancellation. Compare pre-existing issues with the Task 02 findings.
+  cancellation. Repeat the [Task 03 recovery case](<task 03 - invoice and template fixes.md>).
+  Dismissing a rejected file preserves the previous intent and lets the user
+  save other edits without removing a saved template.
 - Verify linked-activity deletion refusal, confirmed deletion and returning
   focus on desktop and mobile. The form has no direct storage calls, legacy
   save selector or demo-only branch.

@@ -1,4 +1,4 @@
-# Task 04 — Centralize shared domain primitives
+# Task 07 — Centralize shared domain primitives
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ money, rates, identifiers and dates without coupling business code to React.
 
 ## Scope
 
-Depends on Tasks 01, 02. See the [milestone validation plan](readme.md#validation).
+Depends on Task 06. See the [milestone validation plan](readme.md#validation).
 
 - Move decimal parsing out of the internals of `DecimalInput`. Group related
   pure operations by concept and reuse them from the control and business
@@ -34,5 +34,6 @@ Depends on Tasks 01, 02. See the [milestone validation plan](readme.md#validatio
 - Compare the [accepted examples](../../requirements.md#accepted-examples)
   with the existing SQL expectations and TypeScript results. A €0.10 invoice
   retains €0.02 and pays €0.08. Activity rounds gross and then net per row.
-- Domain code has no dependency on field internals. No stored values,
-  SQL formulas or independently fixed invoice rates change.
+- Domain code has no dependency on field internals. Remove the corresponding
+  Task 05 exceptions. No stored values, SQL formulas or independently fixed
+  invoice rates change.

@@ -1,4 +1,4 @@
-# Task 13 — Refactor PDF processing and validation
+# Task 16 — Refactor PDF processing and validation
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ document rendering details from business rules and storage.
 
 ## Scope
 
-Depends on Task 12. See the [milestone validation plan](readme.md#validation).
+Depends on Task 15. See the [milestone validation plan](readme.md#validation).
 
 - Share the field contract and reusable inspection logic where runtime
   boundaries permit. Evaluate moving the inline worker program to a testable
@@ -20,7 +20,7 @@ Depends on Task 12. See the [milestone validation plan](readme.md#validation).
   in development, production and relevant Node tooling.
 - Preserve the [template requirements](../../requirements.md#invoice-templates-and-generation)
   and [fill and flatten behavior](<../milestone-07-invoices/task 05 - pdf fill and flatten engine.md>).
-  Keep preview scheduling, invoice state and download controls in Task 14.
+  Keep preview scheduling, invoice state and download controls in Task 17.
 
 ## Acceptance criteria
 

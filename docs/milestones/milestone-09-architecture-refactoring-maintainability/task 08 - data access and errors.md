@@ -1,4 +1,4 @@
-# Task 05 — Standardize data access and error handling
+# Task 08 — Standardize data access and error handling
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ predictable across features while keeping the integration small.
 
 ## Scope
 
-Depends on Tasks 01, 02, 04. See the [milestone validation plan](readme.md#validation).
+Depends on Task 07. See the [milestone validation plan](readme.md#validation).
 
 - Establish a typed result convention for expected failures and an explicit
   distinction between a successful empty result, invalid external data,
@@ -21,9 +21,10 @@ Depends on Tasks 01, 02, 04. See the [milestone validation plan](readme.md#valid
 - Demonstrate the conventions on a representative existing query and write.
   Validate external shapes before mapping to the domain. Isolate unavoidable
   Supabase type overrides and document their limits.
-- Specify pagination, exact IDs, per-operation authorization and invalidation
-  conventions for later feature tasks. Keep specific queries and business
-  rules with their owners. Avoid a generic repository framework.
+- Use the capped reads from Task 04 to specify pagination, exact IDs,
+  per-operation authorization and invalidation conventions for later tasks.
+  Keep specific queries and business rules with their owners. Avoid a
+  generic repository framework.
 
 ## Acceptance criteria
 

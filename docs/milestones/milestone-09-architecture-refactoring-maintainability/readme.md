@@ -24,8 +24,10 @@ only when assigned. This plan grants no access to hosted targets.
   Introduce a directory or layer only when its responsibility warrants it.
 - Keep each change independently reviewable and the application working after
   each task. Separate file moves from logic changes where practical. Correct
-  regressions introduced by a task in that task. Record pre-existing product
-  defects separately for a scope decision.
+  regressions introduced by a task in that task.
+- Resolve the known invoice and template defects in Task 03 and incomplete
+  clinic and template reads in Task 04. Preserve these fixes through later
+  refactors. Record other pre-existing defects separately for a scope decision.
 
 ## Submilestones and task index
 
@@ -33,15 +35,20 @@ Follow the numeric order as the default. The last column lists direct
 prerequisites. A task may proceed once its prerequisites are available on the
 assignment base. Read the linked specification for the authoritative status.
 
-### A. Architecture and regression protection
+### A. Architecture, early fixes and regression protection
 
-Document the approved boundaries and make changes verifiable.
+Define the architecture, reproduce and fix the known defects, and enforce
+dependency rules before reorganizing the application. Tasks 01–06 run in
+order. Keep the fixes separate from the structural refactors.
 
-| Task                                                                                                 | Direct dependencies |
-| ---------------------------------------------------------------------------------------------------- | ------------------- |
-| [01 — Define architecture and coding standards](<task 01 - architecture and coding standards.md>)    | None                |
-| [02 — Reinforce regression testing and validation](<task 02 - regression testing and validation.md>) | 01                  |
-| [03 — Organize tests and shared testing utilities](<task 03 - test organization.md>)                 | 02                  |
+| Task                                                                                                         | Direct dependencies |
+| ------------------------------------------------------------------------------------------------------------ | ------------------- |
+| [01 — Define architecture and coding standards](<task 01 - architecture and coding standards.md>)            | None                |
+| [02 — Reinforce regression testing and validation](<task 02 - regression testing and validation.md>)         | 01                  |
+| [03 — Fix stale invoice downloads and rejected template recovery](<task 03 - invoice and template fixes.md>) | 02                  |
+| [04 — Read all clinics and template metadata](<task 04 - clinic and template pagination.md>)                 | 03                  |
+| [05 — Enforce architecture boundaries during migration](<task 05 - architecture checks.md>)                  | 04                  |
+| [06 — Organize tests and shared testing utilities](<task 06 - test organization.md>)                         | 05                  |
 
 ### B. Shared foundations
 
@@ -49,10 +56,10 @@ Establish domain, data, UI and navigation conventions with real consumers.
 
 | Task                                                                                     | Direct dependencies |
 | ---------------------------------------------------------------------------------------- | ------------------- |
-| [04 — Centralize shared domain primitives](<task 04 - shared domain primitives.md>)      | 01, 02              |
-| [05 — Standardize data access and error handling](<task 05 - data access and errors.md>) | 01, 02, 04          |
-| [06 — Refactor shared UI components](<task 06 - shared ui components.md>)                | 01, 02, 04          |
-| [07 — Centralize routing and navigation](<task 07 - routing and navigation.md>)          | 01, 02              |
+| [07 — Centralize shared domain primitives](<task 07 - shared domain primitives.md>)      | 06                  |
+| [08 — Standardize data access and error handling](<task 08 - data access and errors.md>) | 07                  |
+| [09 — Refactor shared UI components](<task 09 - shared ui components.md>)                | 07                  |
+| [10 — Centralize routing and navigation](<task 10 - routing and navigation.md>)          | 07                  |
 
 ### C. Business features
 
@@ -60,10 +67,10 @@ Apply those conventions to Clinics, Activity and Summary.
 
 | Task                                                                                | Direct dependencies |
 | ----------------------------------------------------------------------------------- | ------------------- |
-| [08 — Consolidate clinic persistence](<task 08 - clinic persistence.md>)            | 03, 04, 05          |
-| [09 — Refactor clinic forms and state management](<task 09 - clinic form state.md>) | 06, 08              |
-| [10 — Refactor monthly activity](<task 10 - monthly activity.md>)                   | 04, 05, 06, 07, 08  |
-| [11 — Refactor monthly summary](<task 11 - monthly summary.md>)                     | 10                  |
+| [11 — Consolidate clinic persistence](<task 11 - clinic persistence.md>)            | 04, 06, 07, 08      |
+| [12 — Refactor clinic forms and state management](<task 12 - clinic form state.md>) | 09, 11              |
+| [13 — Refactor monthly activity](<task 13 - monthly activity.md>)                   | 07, 08, 09, 10, 11  |
+| [14 — Refactor monthly summary](<task 14 - monthly summary.md>)                     | 13                  |
 
 ### D. Templates and invoices
 
@@ -71,9 +78,9 @@ Separate private storage, document processing and interactive generation.
 
 | Task                                                                                            | Direct dependencies |
 | ----------------------------------------------------------------------------------------------- | ------------------- |
-| [12 — Refactor private template infrastructure](<task 12 - private template infrastructure.md>) | 05, 08              |
-| [13 — Refactor PDF processing and validation](<task 13 - pdf processing and validation.md>)     | 12                  |
-| [14 — Refactor invoice generation and preview](<task 14 - invoice generation and preview.md>)   | 04, 06, 07, 08, 13  |
+| [15 — Refactor private template infrastructure](<task 15 - private template infrastructure.md>) | 08, 11              |
+| [16 — Refactor PDF processing and validation](<task 16 - pdf processing and validation.md>)     | 15                  |
+| [17 — Refactor invoice generation and preview](<task 17 - invoice generation and preview.md>)   | 07, 09, 10, 11, 16  |
 
 ### E. Application state and sessions
 
@@ -81,17 +88,17 @@ Isolate drafts, session transitions and navigation after migrating their consume
 
 | Task                                                                                                                | Direct dependencies |
 | ------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| [15 — Refactor draft management](<task 15 - draft management.md>)                                                   | 09, 10, 14          |
-| [16 — Refactor session lifecycle management](<task 16 - session lifecycle.md>)                                      | 07, 15              |
-| [17 — Refactor navigation continuity and synchronization](<task 17 - navigation continuity and synchronization.md>) | 16                  |
+| [18 — Refactor draft management](<task 18 - draft management.md>)                                                   | 12, 13, 17          |
+| [19 — Refactor session lifecycle management](<task 19 - session lifecycle.md>)                                      | 10, 18              |
+| [20 — Refactor navigation continuity and synchronization](<task 20 - navigation continuity and synchronization.md>) | 19                  |
 
 ### F. Consolidation
 
-Check the resulting boundaries and assess the cost of future changes.
+Audit the existing checks and assess the cost of future changes.
 
-| Task                                                                                                          | Direct dependencies |
-| ------------------------------------------------------------------------------------------------------------- | ------------------- |
-| [18 — Enforce architecture and perform the final review](<task 18 - architecture checks and final review.md>) | 01–17               |
+| Task                                                                                                                  | Direct dependencies |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| [21 — Consolidate the architecture and perform the final review](<task 21 - architecture checks and final review.md>) | 01–20               |
 
 ## Maintainability baseline
 
@@ -103,7 +110,7 @@ business code importing the decimal input helper, routes importing other
 routes' internals and multiple save implementations for Clinics.
 
 At assignment time, compare the actual starting revision using the same scope.
-For each design exercise in Task 18, identify which files a contributor must
+For each design exercise in Task 21, identify which files a contributor must
 read or edit and which tests protect that change. Use these paths alongside
 the counts to judge whether a split helps maintenance.
 
@@ -111,11 +118,11 @@ the counts to judge whether a split helps maintenance.
 
 - **After 01** check the written standards against the approved design, using
   the clinic save and Activity calculation examples to catch unnecessary layers.
-- **After 07** check that the shared contracts work for real consumers and that
+- **After 10** check that the shared contracts work for real consumers and that
   adding a destination has a predictable scope.
-- **After 14** trace a clinic save through invoice generation and compare
+- **After 17** trace a clinic save through invoice generation and compare
   Activity with Summary before reorganizing session-wide state.
-- **After 18** review the resulting architecture, outstanding trade-offs and
+- **After 21** review the resulting architecture, outstanding trade-offs and
   evidence of behavior preservation.
 
 ## Validation
@@ -126,6 +133,11 @@ Choose the execution level at assignment time. Task criteria describe the
 additional evidence for the affected behavior. Reuse verified results where
 applicable and keep execution details in the delivery record.
 
+From Task 05 onward, run the dependency checks with the normal project
+validation. Each migration removes its resolved exceptions and keeps the
+regression tests from Tasks 03–04 passing. Verify the fixes and demonstrate
+a rejected dependency before starting the structural work in Task 07.
+
 For affected UI, follow the [visual checks](../../development-workflow.md#visual-pr-evidence)
 and exercise shared components in the live development catalogue and their
 consumers. Use [synthetic signed-in sessions](../../supabase.md#local-signed-in-validation)
@@ -135,9 +147,14 @@ coverage gaps explicitly.
 
 ## Completion criteria
 
-- The 18 task specifications are satisfied under the applicable workflow.
+- The 21 task specifications are satisfied under the applicable workflow.
   Existing user journeys remain usable, with no known unresolved regressions
   introduced by this milestone.
+- Returning to the same invoice inputs cannot restore a stale download.
+  A rejected template can be discarded without losing other edits. Clinics
+  and Invoices show complete results under a response cap.
+- The Task 05 checks reject new dependency violations. Every remaining
+  exception is specific, justified and reviewed in Task 21.
 - Domain rules can be tested independently of React. Routes use supported
   module contracts. Clinic saves follow one production path. Session, draft
   and navigation responsibilities are separately testable.

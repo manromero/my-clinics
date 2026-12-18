@@ -23,9 +23,11 @@ Depends on Task 01. See the [milestone validation plan](readme.md#validation).
   Exercise the real module chain from `infrastructure.ts` through
   `pdf-validation.ts` to `pdf-contract` under the repository's server conditions.
   Keep this limited to runtime compatibility and a regression check.
-- Recheck the reported A → B → A invoice selection race and rejected replacement
-  with a saved template. Record observed behavior separately from intended
-  behavior. Product fixes to pre-existing issues require separate scope.
+- Document how to reproduce the A → B → A invoice race, a rejected replacement
+  with a saved template and incomplete clinic or template reads under a row
+  cap. Record expected outcomes and the synthetic inputs needed to verify
+  them. [Task 03](<task 03 - invoice and template fixes.md>) and
+  [Task 04](<task 04 - clinic and template pagination.md>) own the regression tests and fixes.
 
 ## Acceptance criteria
 

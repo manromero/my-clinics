@@ -94,11 +94,12 @@ guidance and an inventory of deviations. Later tasks change code and tooling.
   example through its dependencies and tests.
 - Show a justified extraction, an inline one-use element and a valid private
   exception. Explain why a new folder, component or abstraction earns its place.
-- Map observed deviations to Tasks 02–18 and identify which rules are
-  mechanically checkable and which require review. Distinguish the existing
-  layout from the target while migration is underway.
+- Map observed deviations to Tasks 02–21 and identify which rules are
+  mechanically checkable and which require review. Record the source, target
+  and owner of each existing import violation for Task 05. Distinguish the
+  existing layout from the target while migration is underway.
 - Confirm the [starting inventory](readme.md#maintainability-baseline) and
   trace Settings, configurable Activity IRPF and annual reporting as design
-  exercises for Task 18. Do not implement those features.
+  exercises for Task 21. Do not implement those features.
 - Check document links and examples against the checkout. The guidance
   introduces no application changes, new packages or additional approval gates.

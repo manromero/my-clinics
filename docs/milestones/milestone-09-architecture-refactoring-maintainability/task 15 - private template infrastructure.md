@@ -1,4 +1,4 @@
-# Task 12 — Refactor private template infrastructure
+# Task 15 — Refactor private template infrastructure
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ authorization, database operations, object storage and recovery.
 
 ## Scope
 
-Depends on Tasks 05, 08. See the [milestone validation plan](readme.md#validation).
+Depends on Tasks 08, 11. See the [milestone validation plan](readme.md#validation).
 
 - Refactor the responsibilities inside `templateInfrastructure`. Keep the
   service API small. Type RPC inputs and validate returned states, ownership,

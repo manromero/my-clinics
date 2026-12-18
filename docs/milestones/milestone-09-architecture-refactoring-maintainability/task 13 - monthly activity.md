@@ -1,4 +1,4 @@
-# Task 10 — Refactor monthly activity
+# Task 13 — Refactor monthly activity
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ a change to one is understandable and testable in isolation.
 
 ## Scope
 
-Depends on Tasks 04, 05, 06, 07, 08. See the [milestone validation plan](readme.md#validation).
+Depends on Tasks 07, 08, 09, 10, 11. See the [milestone validation plan](readme.md#validation).
 
 - Give the Activity module ownership of drafts, validation, exact previews
   and server operations. Keep URL resolution, streaming and action entry

@@ -1,4 +1,4 @@
-# Task 17 — Refactor navigation continuity and synchronization
+# Task 20 — Refactor navigation continuity and synchronization
 
 Status: `pending`
 
@@ -9,11 +9,11 @@ and session eligibility separate, coordinated responsibilities.
 
 ## Scope
 
-Depends on Task 16. See the [milestone validation plan](readme.md#validation).
+Depends on Task 19. See the [milestone validation plan](readme.md#validation).
 
 - Complete the separation of `SignedInHistoryGuard`, history scroll/focus
   handling, destination loading, prefetch and data invalidation. Reuse the
-  route definitions and session decisions from Tasks 07 and 16.
+  route definitions and session decisions from Tasks 10 and 19.
 - Distinguish same-document history from restored browser documents. Keep
   bounded history metadata, local retry, draft continuity and a stable shell.
   Review event subscription lifetimes, timer disposal and cancellation.

@@ -1,4 +1,4 @@
-# Task 03 — Organize tests and shared testing utilities
+# Task 06 — Organize tests and shared testing utilities
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ production behavior they claim to cover.
 
 ## Scope
 
-Depends on Task 02. See the [milestone validation plan](readme.md#validation).
+Depends on Task 05. See the [milestone validation plan](readme.md#validation).
 
 - Separate the Activity pagination, write and owner-isolation scenarios in
   `auth-flow.test.ts` from OAuth, cookie refresh and session lifecycle tests.
@@ -20,13 +20,14 @@ Depends on Task 02. See the [milestone validation plan](readme.md#validation).
   import paths and retain [live catalogue validation](../../architecture.md#organization).
 - Prefer controlled network or storage responses over replacing the logic
   under test. Identify clinic mocks that redirect saves to old actions for
-  migration in Task 08. Keep test discovery aligned with file placement.
+  migration in Task 11. Keep test discovery aligned with file placement.
 
 ## Acceptance criteria
 
-- Compare discovered cases with the Task 02 baseline and account for every
-  moved, combined or retired scenario by behavior. Run moved suites alone
-  and together to detect leaked cookies, global mocks, timers or fixture state.
+- Compare discovered cases with the Task 02 baseline and the regressions
+  covered in Tasks 03–04. Account for every moved, combined or retired
+  scenario by behavior. Run moved suites alone and together to detect leaked
+  cookies, global mocks, timers or fixture state.
 - A contributor can find Activity pagination coverage in the Activity tests
   and session rotation in the authentication tests. Both still exercise
   verified-owner requests and exact identifiers where applicable.

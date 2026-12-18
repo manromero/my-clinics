@@ -1,4 +1,4 @@
-# Task 11 — Refactor monthly summary
+# Task 14 — Refactor monthly summary
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ allowing each screen to present the information differently.
 
 ## Scope
 
-Depends on Task 10. See the [milestone validation plan](readme.md#validation).
+Depends on Task 13. See the [milestone validation plan](readme.md#validation).
 
 - Share monthly scope, validated group interpretation, money conversions and
   measure definitions. Preserve full-period totals independently of Activity

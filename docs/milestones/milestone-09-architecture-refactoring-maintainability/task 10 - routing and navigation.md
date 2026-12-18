@@ -1,4 +1,4 @@
-# Task 07 — Centralize routing and navigation
+# Task 10 — Centralize routing and navigation
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ dependencies from authentication and shared navigation into feature routes.
 
 ## Scope
 
-Depends on Tasks 01, 02. See the [milestone validation plan](readme.md#validation).
+Depends on Task 07. See the [milestone validation plan](readme.md#validation).
 
 - Centralize destination identity, paths, Spanish labels, availability and
   monthly navigation semantics. Share active-route recognition between
@@ -21,7 +21,7 @@ Depends on Tasks 01, 02. See the [milestone validation plan](readme.md#validatio
   missing, invalid and repeated parameters.
 - Keep the Proxy matcher statically analyzable and test its coverage of the
   signed-in destinations. Retain the development-only catalogue and server
-  authorization. Leave session lifecycle and cache coordination to 16–17.
+  authorization. Leave session lifecycle and cache coordination to Tasks 19–20.
 
 ## Acceptance criteria
 
@@ -34,3 +34,4 @@ Depends on Tasks 01, 02. See the [milestone validation plan](readme.md#validatio
 - Verify Activity ↔ Summary navigation preserves a valid scope after visiting
   Clinics or Invoices. Review [the existing entry and navigation behavior](../milestone-06-production-readiness/readme.md).
   Neither login nor the shared shell imports a feature's private files.
+  Remove the corresponding Task 05 exceptions.

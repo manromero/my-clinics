@@ -1,4 +1,4 @@
-# Task 16 — Refactor session lifecycle management
+# Task 19 — Refactor session lifecycle management
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ independently understandable and testable.
 
 ## Scope
 
-Depends on Tasks 07, 15. See the [milestone validation plan](readme.md#validation).
+Depends on Tasks 10, 18. See the [milestone validation plan](readme.md#validation).
 
 - Extract session responsibilities from `SignedInHistoryGuard`. Model
   eligibility, expiration, uncertain document restoration, renewal, failures,
@@ -19,8 +19,8 @@ Depends on Tasks 07, 15. See the [milestone validation plan](readme.md#validatio
   existing server authorization, HttpOnly credentials and owner isolation.
   Browser markers can guide presentation only. Keep the current generation
   fence and safe recovery for unavailable or corrupt storage.
-- Preserve the draft invalidation contract from Task 15. Keep history and
-  data refresh scheduling for Task 17. No provider, polling, timeout-policy
+- Preserve the draft invalidation contract from Task 18. Keep history and
+  data refresh scheduling for Task 20. No provider, polling, timeout-policy
   or public caching changes.
 
 ## Acceptance criteria

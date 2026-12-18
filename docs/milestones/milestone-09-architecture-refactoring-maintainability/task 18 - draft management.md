@@ -1,4 +1,4 @@
-# Task 15 — Refactor draft management
+# Task 18 — Refactor draft management
 
 Status: `pending`
 
@@ -9,7 +9,7 @@ discarding it explicit across navigation and session changes.
 
 ## Scope
 
-Depends on Tasks 09, 10, 14. See the [milestone validation plan](readme.md#validation).
+Depends on Tasks 12, 13, 17. See the [milestone validation plan](readme.md#validation).
 
 - Replace scattered string keys, prefix deletion and unchecked casts at form
   call sites with typed operations scoped to the current session, route,
@@ -18,8 +18,8 @@ Depends on Tasks 09, 10, 14. See the [milestone validation plan](readme.md#valid
   identity. Keep a real local File only in memory. Keep generated PDF bytes,
   object URLs and upload capabilities out of restored form data.
 - Preserve the existing [session continuity policy](<../milestone-06-production-readiness/task 04 - improve session checks on tab return.md>),
-  bounded retention and focus behavior. Task 16 owns session eligibility and
-  Task 17 owns history coordination. No persistent offline storage.
+  bounded retention and focus behavior. Task 19 owns session eligibility and
+  Task 20 owns history coordination. No persistent offline storage.
 
 ## Acceptance criteria
 
