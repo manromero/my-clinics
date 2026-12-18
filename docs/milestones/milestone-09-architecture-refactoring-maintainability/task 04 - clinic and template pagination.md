@@ -1,6 +1,6 @@
 # Task 04 — Read all clinics and template metadata
 
-Status: `pending`
+Status: `done` — [PR #93](https://github.com/manromero/my-clinics/pull/93)
 
 ## Objective
 
