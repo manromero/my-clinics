@@ -40,6 +40,8 @@ account change during a request cannot reveal the previous owner's data.
 
 ## Running checks
 
+Run `pnpm lint` for ESLint and the [dependency checks](architecture.md#automated-dependency-checks).
+
 Use the [regression baseline](regression-baseline.md) to select local checks,
 find historical live evidence and repeat synthetic journeys before refactoring.
 

@@ -1,6 +1,6 @@
 # Task 05 — Enforce architecture boundaries during migration
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

@@ -45,6 +45,52 @@ there are distinct runtime-specific modules to separate.
   the action's server implementation dependencies, even through a combined
   export file. Put browser-safe contracts where both sides can import them.
 
+### Automated dependency checks
+
+`pnpm lint` runs ESLint and [the graph check](../scripts/check-architecture.mjs).
+Run `node scripts/check-architecture.mjs` to isolate the graph or
+`pnpm check:tooling` to exercise the negative cases. Diagnostics show paths
+relative to `src`. Follow the arrows from importer to dependency.
+
+- The [reader](../scripts/source-graph.mjs) uses the installed TypeScript
+  compiler and project configuration for relative and `@/` imports, including
+  directory indexes, re-exports, import types and literal `import()` and
+  `require()` calls. Explicit type edges count for cycles and ownership.
+  A mixed pair counts once as a value dependency.
+- The graph includes JavaScript and TypeScript under `src`, including Proxy,
+  catalogue examples and generated database types. Tests (`*.test.*`) and
+  `lib/templates/pdf-fixtures.ts` are outside the graph. They can exercise
+  multiple routes, but application imports of them fail. Keep test doubles
+  aligned with the live path during review. Build output and CSS are outside
+  the graph.
+- Library code cannot import routes. Each route directory owns its files
+  and private `_*` subtrees. Descendants can use shared modules at the app,
+  route group and catalogue roots. Keep route entry points private. A shell
+  reaching into a child or a sibling borrowing another screen's query must
+  move that dependency to a shared owner.
+- The check treats JSX files and modules in `lib/components` or
+  `_components` as UI. Keep other modules independent of these files.
+  Move reusable logic and contracts to a non-UI owner and import them from
+  both consumers. Break cycles by separating the shared dependency.
+- Runtime checks follow value paths from `"use client"` to `server-only`,
+  `next/headers` or `node:` imports, stopping at file-level `"use server"`.
+  The reverse check starts at server actions, `server-only` modules, Proxy
+  and app pages, layouts and route handlers. It rejects `client-only` paths
+  and stops at `"use client"`. Split mixed exports at the runtime boundary.
+
+The [migration register](../scripts/architecture-exceptions.mjs) matches
+each exception by rule, importer, target and type-only status. Delete the
+exact entry in the same change that removes the dependency. A stale entry
+fails even when a different violation appears. Keep retired paths in
+`retired` after removing their last callers. Add superseded modules there
+as migrations retire them. Never regenerate exceptions from a failing tree.
+
+Review computed imports, worker code in strings, package internals, unmarked
+browser or server APIs and authorization manually. Check that file placement
+reflects real ownership and that pure rules stay independent of framework
+and SDK calls. Review cohesion, component extraction, size and abstractions
+in context.
+
 ## Supabase boundaries
 
 Proxy refreshes cookies. Each protected page, query, action and handler must
