@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { mockDialog } from "@/testing/dialog";
+import { dataSession } from "@/testing/data-session";
+import { requireSupabaseActionSession } from "@/lib/supabase/session";
 import { revalidatePath } from "next/cache";
 import type { TemplateSaveInput } from "@/lib/templates/infrastructure";
 import { ClinicCreation } from "./clinic-creation";
@@ -12,7 +14,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/session", () => ({
-  requireSupabaseActionSession: async () => ({ client: {} }),
+  requireSupabaseActionSession: vi.fn(async () => ({ client: {} })),
 }));
 const server = vi.hoisted(() => ({
   begin: vi.fn(),
@@ -44,6 +46,60 @@ beforeEach(() => {
     uploadPath: null,
     uploadGrant: null,
   }));
+});
+
+it("returns to the edit draft when a retried deletion conflicts with saved activity", async ({
+  onTestFinished,
+}) => {
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ message: "private outage" }, { status: 503 }),
+    )
+    .mockResolvedValueOnce(
+      Response.json(
+        {
+          code: "23503",
+          message: "Clinic has saved activity",
+          details: "private reference",
+        },
+        { status: 409 },
+      ),
+    );
+  vi.mocked(requireSupabaseActionSession).mockResolvedValue(
+    dataSession(fetch, "owner"),
+  );
+  const user = userEvent.setup();
+  render(<ClinicList clinics={[clinic]} ownerId="owner" />);
+  await user.click(screen.getByRole("button", { name: "Editar Centro" }));
+  await user.type(screen.getByLabelText("Nombre de la clínica"), " Norte");
+  const remove = () =>
+    user.click(screen.getByRole("button", { name: "Eliminar clínica" }));
+  await remove();
+  await remove();
+  expect(await screen.findByText(/para reintentar/)).toBeVisible();
+  expect(document.body).not.toHaveTextContent("private outage");
+  await remove();
+  expect(
+    await screen.findByText(
+      /tiene actividad registrada y no se puede eliminar/,
+    ),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Nombre de la clínica")).toHaveValue(
+    "Centro Norte",
+  );
+  expect(document.body).not.toHaveTextContent(
+    /private reference|23503|Clinic has saved activity/,
+  );
+  expect(requireSupabaseActionSession).toHaveBeenCalledTimes(2);
+  expect(revalidatePath).not.toHaveBeenCalled();
 });
 
 it("keeps the saved template when discarding a rejected replacement and saving a rename", async () => {

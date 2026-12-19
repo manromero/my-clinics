@@ -6,7 +6,7 @@ import { requireSupabaseSession } from "@/lib/supabase/session";
 import InvoicesPage from "../invoices/page";
 import { useInvoicePdf } from "../invoices/use-invoice-pdf";
 import { ClinicForm } from "./clinic-form";
-import { listClinics, type ClinicRow } from "./list-clinics";
+import { listClinics } from "@/lib/clinics/list-clinics";
 import { SavedClinics } from "./saved-clinics";
 
 vi.mock("server-only", () => ({}));
@@ -23,7 +23,7 @@ vi.mock("../invoices/use-invoice-pdf", () => ({
   useInvoicePdf: vi.fn(() => ({})),
 }));
 
-const row: ClinicRow = {
+const row = {
   id: "9007199254740993",
   name: "Dental Sintética",
   percentage: "27.50",
@@ -164,7 +164,8 @@ describe("Supabase clinic listing", () => {
         .mockResolvedValueOnce(response([]))
         .mockResolvedValueOnce(response([])),
     );
-    expect((await listClinics())?.map((clinic) => clinic.id)).toEqual([
+    const result = await listClinics();
+    expect(result.ok && result.data.map((clinic) => clinic.id)).toEqual([
       "9",
       "10",
       row.id,
@@ -175,7 +176,7 @@ describe("Supabase clinic listing", () => {
     "reads the full ordered list when only %s is capped",
     async (table) => {
       const { clinics } = cappedClient(table);
-      expect(await listClinics()).toEqual(clinics);
+      expect(await listClinics()).toEqual({ ok: true, data: clinics });
     },
   );
 
@@ -183,7 +184,7 @@ describe("Supabase clinic listing", () => {
     "reads %i clinics to exhaustion with bounded metadata requests",
     async (count) => {
       const { clinics, requests } = cappedClient("all", count);
-      expect(await listClinics()).toEqual(clinics);
+      expect(await listClinics()).toEqual({ ok: true, data: clinics });
       expect(requests.filter((r) => r.table === "clinics")).toHaveLength(
         Math.ceil(count / 2) + 1,
       );
@@ -199,10 +200,13 @@ describe("Supabase clinic listing", () => {
       for (const fault of ["denied", "repeat"] as const) {
         const { clinics, faults, requests } = cappedClient(table);
         faults.set(table, fault);
-        expect(await listClinics()).toBeNull();
+        expect(await listClinics()).toEqual({
+          ok: false,
+          reason: fault === "denied" ? "denied" : "malformed",
+        });
         expect(requests.filter((r) => r.table === table)).toHaveLength(2);
         faults.clear();
-        expect(await listClinics()).toEqual(clinics);
+        expect(await listClinics()).toEqual({ ok: true, data: clinics });
       }
     },
   );
@@ -210,11 +214,11 @@ describe("Supabase clinic listing", () => {
   it("distinguishes an unreadable linked filename from an absent link and recovers", async () => {
     const { clinics, names } = cappedClient("all");
     const [missing] = names.splice(0, 1);
-    expect(await listClinics()).toBeNull();
+    expect(await listClinics()).toEqual({ ok: false, reason: "malformed" });
     names.unshift({ ...missing, original_filename: " " });
-    expect(await listClinics()).toBeNull();
+    expect(await listClinics()).toEqual({ ok: false, reason: "malformed" });
     names[0] = missing;
-    expect(await listClinics()).toEqual(clinics);
+    expect(await listClinics()).toEqual({ ok: true, data: clinics });
   });
 
   it("keeps every page and template scoped to the session that started the read", async () => {
@@ -222,8 +226,8 @@ describe("Supabase clinic listing", () => {
     const pending = listClinics();
     const second = cappedClient("all", 5, "second");
     expect(await Promise.all([pending, listClinics()])).toEqual([
-      first.clinics,
-      second.clinics,
+      { ok: true, data: first.clinics },
+      { ok: true, data: second.clinics },
     ]);
   });
 
@@ -288,19 +292,52 @@ describe("Supabase clinic listing", () => {
         ]),
       ),
     );
-    expect(await listClinics()).toBeNull();
+    expect(await listClinics()).toEqual({ ok: false, reason: "malformed" });
   });
 
-  it("contains API errors and can retry", async () => {
+  it.each([
+    [401, "denied"],
+    [403, "denied"],
+    [409, "conflict"],
+    [500, "unavailable"],
+  ] as const)(
+    "contains HTTP %d errors and can retry",
+    async (status, reason) => {
+      testClient(
+        vi
+          .fn()
+          .mockResolvedValueOnce(
+            response({ message: "sensitive transport error" }, status),
+          )
+          .mockResolvedValueOnce(response([])),
+      );
+      expect(await listClinics()).toEqual({ ok: false, reason });
+      expect(await listClinics()).toEqual({ ok: true, data: [] });
+    },
+  );
+
+  it.each([
+    { payload: null },
+    { payload: {} },
+    { payload: [null] },
+    { payload: [[]] },
+  ])("rejects a malformed clinic response %j", async ({ payload }) => {
+    testClient(vi.fn().mockResolvedValueOnce(response(payload)));
+    expect(await listClinics()).toEqual({ ok: false, reason: "malformed" });
+  });
+
+  it("keeps a denied SDK response out of the Spanish retry view", async () => {
     testClient(
       vi
         .fn()
-        .mockResolvedValueOnce(
-          response({ message: "sensitive transport error" }, 403),
-        )
-        .mockResolvedValueOnce(response([])),
+        .mockResolvedValueOnce(response({ message: "private record" }, 403)),
     );
-    expect(await listClinics()).toBeNull();
-    expect(await listClinics()).toEqual([]);
+    const { container } = render(
+      await SavedClinics({ ownerId: "verified-user" }),
+    );
+    expect(
+      screen.getByText("No se pudieron cargar las clínicas"),
+    ).toBeVisible();
+    expect(container).not.toHaveTextContent("private record");
   });
 });

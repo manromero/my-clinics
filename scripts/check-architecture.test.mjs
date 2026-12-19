@@ -26,6 +26,20 @@ function check(t, files, allowed = []) {
   return checkArchitecture(sourceGraph(root), allowed);
 }
 
+test("the browser cannot import the privileged template client", () => {
+  const graph = sourceGraph();
+  graph.set("app/probe.ts", {
+    directives: new Set(["use client"]),
+    imports: new Map([["lib/templates/server.ts", false]]),
+    markers: new Set(),
+  });
+  assert.ok(
+    checkArchitecture(graph).includes(
+      "client-to-server: app/probe.ts -> lib/templates/server.ts -> server-only",
+    ),
+  );
+});
+
 test("cycles include type references, re-exports and literal dynamic imports", (t) => {
   assert.deepEqual(
     check(t, {

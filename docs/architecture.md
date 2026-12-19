@@ -107,6 +107,59 @@ work behind the authorized server operation. Keep schema SQL, migrations,
 seeds and database tests in [supabase/](../supabase/) under the
 [database rules](../supabase/AGENTS.md) and [operating guide](supabase.md).
 
+### Client choice
+
+- `public-config.ts` in `src/lib/supabase` validates the HTTPS project origin
+  and publishable key. These two values are visible in browser builds.
+  The signed upload in `clinics/template-save.ts` uses them with a file-specific
+  grant and no persistent session. Never add a secret to this module.
+- Use `requireSupabaseSession` for render reads and
+  `requireSupabaseActionSession` for actions that redirect to sign-in. Call
+  them before catching SDK exceptions. Keep redirects and invalidation
+  outside those catches so framework control flow propagates.
+- For a protected Route Handler returning an HTTP status, use
+  `readWritableSupabaseSession`. An absent session returns 401 on the private
+  template route. Actions and handlers use a new writable client per request
+  so a token refresh can update cookies. Auth protocol endpoints such as the
+  callback use `createWritableSupabaseAuthClient` directly.
+- Only [the template server](../src/lib/templates/server.ts) reads the secret
+  and constructs the non-persistent privileged client. Pass the verified
+  user's client into it for ownership checks. Missing configuration must stop
+  the operation without trying a more privileged key or exposing settings.
+
+### Data results and examples
+
+Use [DataResult](../src/lib/supabase/data-result.ts) at the server boundary.
+An empty collection is a successful `data: []`. Return `malformed` for an
+invalid response, `denied` for permission loss, `conflict` for an incompatible
+write and `unavailable` for an outage. Add a feature-specific detail only
+when the operation identifies it reliably. Presentation maps safe outcomes to
+Spanish feedback and can offer the same retry for several causes. Log only
+fixed operation labels for unexpected exceptions. Never log response bodies,
+exception messages, credentials, PDF data or private records.
+
+1. `SavedClinics` and `InvoicesPage` call [listClinics](../src/lib/clinics/list-clinics.ts).
+   It authorizes the read and uses the same session for all pages. Order by a
+   unique key, advance the cursor using the exact last ID and continue until
+   an empty page, even after a short one. For bounded metadata filters, remove
+   each returned key from the requested set until exhausted or an empty page.
+   Reject repeated or unexpected keys and incomplete linked metadata.
+   Never display a partial list. Return mapped clinics to the two screens.
+2. The `deleteClinic` action calls [deleteOwnedClinic](../src/lib/clinics/delete-clinic.ts).
+   It checks the current user against the draft owner before sending the
+   exact ID to the owner-scoped `delete_clinic` RPC. Only a matching reply
+   confirms deletion. Guarded file cleanup cannot undo that result.
+   The route then revalidates Clinics, Activity, Summary and Invoices.
+   Failed writes leave the draft available for recovery within its session.
+
+Select bigint IDs and decimals as text and validate external values from
+`unknown` before mapping. The examples need no SDK overrides. Where generated
+types cannot express a cast projection or nullable RPC argument, keep the
+override on the individual SDK call and explain the SQL guarantee there.
+For example, Activity accepts a null description despite the generated RPC
+argument type. An override cannot validate returned data or recover precision
+already lost in a JSON number.
+
 ## Three change paths
 
 Paths below start in `src/app/(signed-in)` unless otherwise indicated.

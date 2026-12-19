@@ -1,6 +1,6 @@
 # Task 08 — Standardize data access and error handling
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

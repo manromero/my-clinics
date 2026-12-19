@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { fixtureSession, storeSession } from "@/testing/ssr-session";
 import { readActivity } from "@/app/(signed-in)/activity/_lib/read-activity";
 import { createClinic } from "@/app/(signed-in)/clinics/create-clinic";
-import { listClinics } from "@/app/(signed-in)/clinics/list-clinics";
+import { listClinics } from "@/lib/clinics/list-clinics";
+import { deleteClinic } from "@/app/(signed-in)/clinics/delete-clinic";
 import { updateClinic } from "@/app/(signed-in)/clinics/update-clinic";
 
 describe("Protected data entry points", () => {
@@ -27,6 +28,9 @@ describe("Protected data entry points", () => {
       vi.stubGlobal("fetch", fetch);
 
       await expect(listClinics()).rejects.toThrow("redirect: /login");
+      await expect(deleteClinic("1", "fixture-user")).rejects.toThrow(
+        "redirect: /login",
+      );
       await expect(
         readActivity({ year: 2026, month: 12 }, undefined, undefined),
       ).rejects.toThrow("redirect: /login");
@@ -59,6 +63,13 @@ describe("Protected data entry points", () => {
         );
         if (url.pathname === "/auth/v1/user")
           return Response.json(session.user);
+        if (url.pathname === "/rest/v1/rpc/delete_clinic") {
+          expect(init?.method).toBe("POST");
+          expect(JSON.parse(String(init?.body))).toEqual({
+            p_id: "9007199254740993",
+          });
+          return Response.json("9007199254740993");
+        }
         expect(url.pathname).toBe("/rest/v1/clinics");
         if (init?.method === "GET") return Response.json([]);
         if (init?.method === "PATCH") {
@@ -80,9 +91,12 @@ describe("Protected data entry points", () => {
     form.set("percentage", "27");
     form.set("active", "inactive");
     form.set("owner_id", "forged-user");
-    await expect(listClinics()).resolves.toEqual([]);
+    await expect(listClinics()).resolves.toEqual({ ok: true, data: [] });
     await expect(createClinic(form)).resolves.toEqual({ status: "saved" });
     await expect(updateClinic("1", form)).resolves.toEqual({ status: "saved" });
+    await expect(
+      deleteClinic("9007199254740993", session.user.id),
+    ).resolves.toBe("deleted");
     expect(
       fetch.mock.calls.map(([input]) => new URL(String(input)).pathname),
     ).toEqual([
@@ -92,6 +106,8 @@ describe("Protected data entry points", () => {
       "/rest/v1/clinics",
       "/auth/v1/user",
       "/rest/v1/clinics",
+      "/auth/v1/user",
+      "/rest/v1/rpc/delete_clinic",
     ]);
   });
 });
