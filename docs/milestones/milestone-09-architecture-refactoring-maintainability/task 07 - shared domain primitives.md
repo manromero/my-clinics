@@ -1,6 +1,6 @@
 # Task 07 — Centralize shared domain primitives
 
-Status: `in_progress`
+Status: `done` — [PR #96](https://github.com/manromero/my-clinics/pull/96)
 
 ## Objective
 
