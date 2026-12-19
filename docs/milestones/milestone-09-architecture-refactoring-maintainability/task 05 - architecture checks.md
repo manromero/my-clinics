@@ -1,6 +1,6 @@
 # Task 05 — Enforce architecture boundaries during migration
 
-Status: `in_progress`
+Status: `done` — [PR #94](https://github.com/manromero/my-clinics/pull/94)
 
 ## Objective
 
