@@ -1,15 +1,8 @@
 import Link from "next/link";
 import type { ComponentPropsWithRef } from "react";
+import { destinations, type MainDestination } from "@/lib/navigation";
 
-const destinations = [
-  { href: "/clinics", label: "Clínicas" },
-  { href: "/activity", label: "Actividad" },
-  { href: "/summary", label: "Resumen" },
-  { href: "/invoices", label: "Facturas" },
-  { href: "/settings", label: "Ajustes" },
-] as const;
-
-export type MainDestination = (typeof destinations)[number]["href"];
+export type { MainDestination } from "@/lib/navigation";
 
 export type MainNavigationProps = Omit<
   ComponentPropsWithRef<"nav">,
@@ -39,7 +32,7 @@ export function MainNavigation({
       className={`max-w-full ${className}`}
     >
       <ul className="flex w-fit max-w-full flex-wrap gap-1.5 rounded-xl bg-surface-container-low p-2">
-        {destinations
+        {Object.values(destinations)
           .filter(
             ({ href }) =>
               !availableDestinations || availableDestinations.includes(href),

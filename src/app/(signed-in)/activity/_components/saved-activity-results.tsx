@@ -1,5 +1,6 @@
 "use client";
 
+import { destinations } from "@/lib/navigation";
 import {
   useDraftState,
   useClearDraft,
@@ -165,7 +166,9 @@ export function SavedActivityResults({
           <p>
             Crea una clínica o reactiva una existente para registrar actividad.
           </p>
-          <ActionLink href="/clinics">Ir a Clínicas</ActionLink>
+          <ActionLink href={destinations.clinics.href}>
+            Ir a Clínicas
+          </ActionLink>
         </Alert>
       )}
       <ActivityResults

@@ -1,4 +1,4 @@
-import { monthlyPeriodFromQuery } from "@/lib/monthly-scope/monthly-scope";
+import { madridPeriod } from "@/lib/monthly-scope/monthly-scope";
 import { requireSupabaseSession } from "@/lib/supabase/session";
 import { SignedInHistoryGuard } from "./_components/signed-in-history-guard";
 import { SignedInShell } from "./_components/signed-in-shell";
@@ -20,7 +20,7 @@ export default async function SignedInLayout({
       <SignedInShell
         displayName={displayName}
         email={user.email}
-        defaultPeriod={monthlyPeriodFromQuery({})}
+        defaultPeriod={madridPeriod()}
       >
         {children}
       </SignedInShell>

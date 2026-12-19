@@ -1,3 +1,5 @@
+import { destinations, monthlyHref } from "@/lib/navigation";
+import { activityPageHref } from "./_lib/activity-page-href";
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -17,8 +19,7 @@ import {
   monthKey,
   monthName,
   monthlyPeriodFromQuery,
-  monthlyPeriodParams,
-  monthlyScopeParams,
+  hasCanonicalScope,
   type MonthlyPeriod,
   type MonthlyQuery,
 } from "@/lib/monthly-scope/monthly-scope";
@@ -55,17 +56,13 @@ async function SavedActivity({
   }
 
   const { scope, clinicOptions, page, pageCount, lastEntered } = data;
-  const { year, month } = monthlyPeriodParams(scope);
   const pageParam = page === 1 ? undefined : String(page);
   if (
-    query.year !== year ||
-    query.month !== month ||
-    query.clinic !== (scope.clinicId ?? undefined) ||
+    !hasCanonicalScope(query, scope) ||
     query.page !== pageParam ||
     query.preview !== undefined
   ) {
-    const canonical = monthlyScopeParams(scope);
-    redirect(`/activity?${canonical}${pageParam ? `&page=${pageParam}` : ""}`);
+    redirect(activityPageHref(scope, page));
   }
 
   const selectedMonth = monthKey(scope);
@@ -77,8 +74,8 @@ async function SavedActivity({
       draft,
     );
     if (result === "saved") {
-      revalidatePath("/activity");
-      revalidatePath("/summary");
+      revalidatePath(destinations.activity.href);
+      revalidatePath(destinations.summary.href);
     }
     return result;
   }
@@ -87,8 +84,8 @@ async function SavedActivity({
     "use server";
     const result = await deleteActivity(id, ownerId);
     if (result === "saved") {
-      revalidatePath("/activity");
-      revalidatePath("/summary");
+      revalidatePath(destinations.activity.href);
+      revalidatePath(destinations.summary.href);
     }
     return result;
   }
@@ -112,14 +109,14 @@ async function SavedActivity({
             }
           />
           <ActionLink
-            href={`/summary?${monthlyScopeParams(scope)}`}
+            href={monthlyHref(destinations.summary.href, scope)}
             variant="secondary"
           >
             Ver resumen del periodo
           </ActionLink>
         </div>
         <MonthlyScopeFilters
-          path="/activity"
+          path={destinations.activity.href}
           label="Filtros de actividad"
           scope={scope}
           clinicOptions={clinicOptions}

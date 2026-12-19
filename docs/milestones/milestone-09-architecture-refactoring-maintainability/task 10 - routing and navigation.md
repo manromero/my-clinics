@@ -1,6 +1,6 @@
 # Task 10 — Centralize routing and navigation
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

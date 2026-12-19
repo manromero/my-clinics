@@ -1,3 +1,4 @@
+import { destinations, monthlyHref } from "@/lib/navigation";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -10,7 +11,7 @@ import {
   monthName,
   monthlyPeriodFromQuery,
   monthlyPeriodParams,
-  monthlyScopeParams,
+  hasCanonicalScope,
   type MonthlyPeriod,
   type MonthlyQuery,
 } from "@/lib/monthly-scope/monthly-scope";
@@ -48,15 +49,9 @@ async function SavedSummary({
   }
 
   const { scope, clinicOptions } = data;
-  const { year, month } = monthlyPeriodParams(scope);
-  const scopeParams = monthlyScopeParams(scope);
-  if (
-    query.year !== year ||
-    query.month !== month ||
-    query.clinic !== (scope.clinicId ?? undefined) ||
-    query.page !== undefined
-  ) {
-    redirect(`/summary?${scopeParams}`);
+  const { year } = monthlyPeriodParams(scope);
+  if (!hasCanonicalScope(query, scope) || query.page !== undefined) {
+    redirect(monthlyHref(destinations.summary.href, scope));
   }
 
   const clinic = clinicOptions.find(({ id }) => id === scope.clinicId);
@@ -78,12 +73,15 @@ async function SavedSummary({
               </p>
             }
           />
-          <ActionLink href={`/activity?${scopeParams}`} variant="secondary">
+          <ActionLink
+            href={monthlyHref(destinations.activity.href, scope)}
+            variant="secondary"
+          >
             Ver actividad del periodo
           </ActionLink>
         </div>
         <MonthlyScopeFilters
-          path="/summary"
+          path={destinations.summary.href}
           label="Filtros del resumen"
           scope={scope}
           clinicOptions={clinicOptions}

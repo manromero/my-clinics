@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
+import { signedInDestination } from "@/lib/navigation";
 import { Alert } from "@/lib/components/alert/alert";
 import { Button } from "@/lib/components/button/button";
 import { Dialog } from "@/lib/components/dialog/dialog";
@@ -134,13 +135,8 @@ export function notifySignedOut() {
   channel?.postMessage("signed-out");
   channel?.close();
 }
-function isSignedInLocation() {
-  return ["/activity", "/clinics", "/summary", "/invoices"].includes(
-    window.location.pathname,
-  );
-}
 function verifySignedInHistory(event: PopStateEvent) {
-  if (!isSignedInLocation()) return;
+  if (!signedInDestination(window.location.pathname)) return;
   if (beginHistoryRestore) return beginHistoryRestore();
   event.stopImmediatePropagation();
   window.location.reload();

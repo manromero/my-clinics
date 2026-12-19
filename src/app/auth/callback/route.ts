@@ -1,5 +1,5 @@
 import { createWritableSupabaseAuthClient } from "@/lib/supabase/auth-actions-client";
-import { currentActivityHref } from "../../(signed-in)/activity/_lib/activity-view";
+import { initialSignedInHref } from "@/lib/navigation";
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     const supabase = await createWritableSupabaseAuthClient();
     const result = await supabase?.auth.exchangeCodeForSession(code);
     if (result?.data.session && !result.error)
-      return redirectTo(currentActivityHref());
+      return redirectTo(initialSignedInHref());
   }
 
   return redirectTo("/login?signIn=failed");
