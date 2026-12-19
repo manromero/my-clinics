@@ -10,7 +10,7 @@ import { Button } from "@/lib/components/button/button";
 import { EmptyState } from "@/lib/components/empty-state/empty-state";
 import { Surface } from "@/lib/components/surface/surface";
 import { ClinicForm } from "./clinic-form";
-import { ClinicLoadError } from "./clinic-load-error";
+import { LoadError } from "../_components/load-error";
 import { deleteClinic } from "./delete-clinic";
 import { updateClinic } from "./update-clinic";
 
@@ -100,7 +100,12 @@ export function ClinicList({
         />
       )}
       {clinics === null ? (
-        <ClinicLoadError />
+        <LoadError
+          title="No se pudieron cargar las clínicas"
+          pendingLabel="Cargando clínicas…"
+        >
+          Vuelve a intentarlo para consultar tus clínicas.
+        </LoadError>
       ) : hasClinics ? (
         <ClinicRows
           clinics={clinics}

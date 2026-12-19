@@ -17,6 +17,8 @@ export function TextInputSpecimen() {
       <div className="space-y-4 rounded-xl bg-surface-container-low p-4 sm:p-6">
         <TextInput
           ref={ref}
+          id="sample-text"
+          aria-describedby="sample-text-help"
           label="Texto de ejemplo"
           required
           placeholder="Escribe aquí"
@@ -94,9 +96,9 @@ export function TextInputSpecimen() {
       </p>
       <div className="space-y-3 text-sm leading-6 text-on-surface-variant">
         <p>
-          TextInput requiere label. help y error añaden descripciones asociadas;
-          error activa el estado inválido. invalid permite indicar ese estado
-          sin mensaje local.
+          En el primer campo, aria-describedby y help apuntan a la misma ayuda.
+          Se lee una vez, incluso cuando también hay un error. Usa invalid para
+          marcar el campo sin mostrar un mensaje local.
         </p>
         <p>
           Admite atributos nativos de input de texto: id, name, value o

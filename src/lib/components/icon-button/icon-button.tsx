@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, type ButtonProps } from "../button/button";
+import { ButtonBase, type ButtonProps } from "../button/button";
 
 export type IconButtonProps = Omit<
   ButtonProps,
@@ -9,7 +9,7 @@ export type IconButtonProps = Omit<
   icon: ReactNode;
 };
 
-const widths = { sm: "w-11", md: "w-12", lg: "w-14" };
+const sizes = { sm: "size-11", md: "size-12", lg: "size-14" };
 
 /** Icon-only action; a descriptive label is recommended for accessibility. */
 export function IconButton({
@@ -21,13 +21,12 @@ export function IconButton({
   ...props
 }: IconButtonProps) {
   return (
-    <Button
+    <ButtonBase
       {...props}
       aria-label={label}
       variant={variant}
-      size={size}
       startIcon={icon}
-      className={`shrink-0 gap-0! p-0! ${widths[size]} ${className}`}
+      className={`shrink-0 ${sizes[size]} ${className}`}
     />
   );
 }

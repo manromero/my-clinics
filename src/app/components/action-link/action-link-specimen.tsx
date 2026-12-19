@@ -61,9 +61,9 @@ export function ActionLinkSpecimen() {
         Destino dentro de la página
       </h4>
       <p className="text-sm leading-6 text-on-surface-variant">
-        La presentación cambia, pero todos los ejemplos son enlaces. Abre los
-        destinos internos del catálogo o salta al destino de prueba; no se
-        modifican datos.
+        Las variantes principal y secundaria comparten el estilo de los botones
+        medianos. Usa Tab e Intro para seguir el enlace. Espacio desplaza la
+        página.
       </p>
       <div className="flex flex-wrap gap-4">
         <ActionLink href="#destino" endIcon={<Arrow />}>

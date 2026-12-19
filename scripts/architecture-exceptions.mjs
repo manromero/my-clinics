@@ -11,6 +11,9 @@ export const retired = new Set([
   updateClinic,
   decimal,
   group + "clinics/list-clinics.ts",
+  group + "clinics/clinic-load-error.tsx",
+  group + "activity/_components/activity-load-error.tsx",
+  group + "summary/_components/summary-load-error.tsx",
 ]);
 
 export const exceptions = [

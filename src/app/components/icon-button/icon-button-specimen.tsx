@@ -35,11 +35,10 @@ export function IconButtonSpecimen() {
   return (
     <div className="space-y-6">
       <p className="text-sm leading-6 text-on-surface-variant">
-        Cada botón requiere <code>icon</code>. Se recomienda indicar un{" "}
-        <code>label</code> descriptivo para que la acción tenga un nombre
-        accesible. Admite las variantes y estados de Button; la variante
+        Usa <code>label</code> para nombrar la acción del icono. Cada botón es
+        cuadrado y conserva la altura de Button en el mismo tamaño. La variante
         predeterminada es terciaria. Usa Tab para ver el foco e Intro o Espacio
-        para activar. Estos ejemplos no modifican datos.
+        para activar.
       </p>
       <div className="flex flex-wrap gap-6">
         {(["primary", "secondary", "tertiary", "destructive"] as const).map(
