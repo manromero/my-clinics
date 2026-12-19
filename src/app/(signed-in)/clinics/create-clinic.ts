@@ -1,5 +1,6 @@
 "use server";
 
+import { destinations } from "@/lib/navigation";
 import { percentageForWrite } from "@/lib/money";
 import { revalidatePath } from "next/cache";
 import { requireSupabaseActionSession } from "@/lib/supabase/session";
@@ -23,8 +24,8 @@ export async function createClinic(formData: FormData) {
     return { status: "failed" } as const;
   }
 
-  revalidatePath("/clinics");
-  revalidatePath("/summary");
-  revalidatePath("/activity");
+  revalidatePath(destinations.clinics.href);
+  revalidatePath(destinations.summary.href);
+  revalidatePath(destinations.activity.href);
   return { status: "saved" } as const;
 }

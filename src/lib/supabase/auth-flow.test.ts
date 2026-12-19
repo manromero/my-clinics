@@ -13,7 +13,7 @@ import {
 } from "@/testing/ssr-session";
 import { GET as authCallback } from "@/app/auth/callback/route";
 import { GET as checkSession } from "@/app/auth/session/route";
-import { signOut } from "@/app/(signed-in)/clinics/sign-out";
+import { signOut } from "@/app/(signed-in)/sign-out";
 import { startGoogleSignIn } from "@/app/login/actions";
 import { proxy } from "@/proxy";
 import { createSupabaseAuthClient } from "./auth-client";

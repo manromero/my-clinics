@@ -1,9 +1,6 @@
 import type { ActivityId, ClinicId } from "@/lib/identifiers";
-import { madridDateParts, type CalendarDate } from "@/lib/calendar";
-import {
-  monthlyScopeParams,
-  type MonthlyScope,
-} from "@/lib/monthly-scope/monthly-scope";
+import type { CalendarDate } from "@/lib/calendar";
+import type { MonthlyScope } from "@/lib/monthly-scope/monthly-scope";
 
 export type ActivityClinicOption = {
   id: ClinicId;
@@ -39,8 +36,3 @@ export type ActivityViewData = {
   // Creation is available when the account has an active clinic, regardless of the filter.
   canCreate: boolean;
 };
-
-export function currentActivityHref(now = new Date()) {
-  const period = madridDateParts(now);
-  return `/activity?${monthlyScopeParams({ ...period, clinicId: null })}`;
-}

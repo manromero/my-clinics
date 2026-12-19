@@ -1,5 +1,6 @@
 "use client";
 
+import { destinations } from "@/lib/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -126,7 +127,10 @@ export function InvoiceForm({
           {state.status === "ready" && clinics.length === 0 && (
             <p className="text-on-surface-variant">
               Todavía no hay clínicas.{" "}
-              <Link className="text-primary underline" href="/clinics">
+              <Link
+                className="text-primary underline"
+                href={destinations.clinics.href}
+              >
                 Crear una clínica
               </Link>
               .
@@ -139,7 +143,10 @@ export function InvoiceForm({
               ) : (
                 <>
                   Esta clínica no tiene plantilla. Asigna una desde{" "}
-                  <Link className="text-primary underline" href="/clinics">
+                  <Link
+                    className="text-primary underline"
+                    href={destinations.clinics.href}
+                  >
                     Clínicas
                   </Link>{" "}
                   para generar la factura.
@@ -278,7 +285,10 @@ export function InvoiceForm({
                 action={{ label: "Reintentar", onClick: pdf.retry }}
               >
                 Comprueba la plantilla en{" "}
-                <Link className="text-primary underline" href="/clinics">
+                <Link
+                  className="text-primary underline"
+                  href={destinations.clinics.href}
+                >
                   Clínicas
                 </Link>{" "}
                 o vuelve a intentarlo.

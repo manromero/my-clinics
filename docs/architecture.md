@@ -45,6 +45,21 @@ there are distinct runtime-specific modules to separate.
   the action's server implementation dependencies, even through a combined
   export file. Put browser-safe contracts where both sides can import them.
 
+### Add a signed-in destination
+
+Define the destination in [navigation](../src/lib/navigation.ts) in menu
+order. Give it a path, Spanish label, availability and monthly scope policy.
+The header and history guard recognize available paths. Only monthly links
+carry the period and clinic. Activity owns its pagination.
+
+For example, enabling Settings would require its authorized page under
+`src/app/(signed-in)`, enabling its existing entry and adding the literal
+path to [Proxy](../src/proxy.ts). Next.js reads the matcher at build time.
+[The matcher test](../src/proxy.test.ts) checks every available destination.
+Update the expected menu in [navigation tests](../src/lib/navigation.test.ts)
+and verify keyboard order, active state and history in the running app.
+Review which writes affect the new page before adding any invalidation.
+
 ### Automated dependency checks
 
 `pnpm lint` runs ESLint and [the graph check](../scripts/check-architecture.mjs).

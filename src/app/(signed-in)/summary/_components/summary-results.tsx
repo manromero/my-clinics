@@ -1,3 +1,4 @@
+import { destinations } from "@/lib/navigation";
 import { EmptyState } from "@/lib/components/empty-state/empty-state";
 import { MonthlyTotalCards } from "@/lib/components/monthly-total-cards/monthly-total-cards";
 import type { SummaryViewData } from "../_lib/summary-view";
@@ -16,7 +17,7 @@ export function SummaryResults({ data }: { data: SummaryViewData }) {
         <EmptyState
           title="No hay actividad en este periodo"
           explanation="Selecciona otra clínica o cambia el periodo."
-          action={{ label: "Ir a Clínicas", href: "/clinics" }}
+          action={{ label: "Ir a Clínicas", href: destinations.clinics.href }}
         />
       )}
       <SummaryBreakdown clinics={clinics} scope={scope} totals={totals} />

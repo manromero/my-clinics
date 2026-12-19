@@ -1,5 +1,6 @@
 "use server";
 
+import { destinations } from "@/lib/navigation";
 import { revalidatePath } from "next/cache";
 import { requireSupabaseActionSession } from "@/lib/supabase/session";
 import { createTemplateServer } from "@/lib/templates/server";
@@ -37,7 +38,12 @@ function savedResult(outcome: unknown) {
 }
 
 function invalidate() {
-  for (const path of ["/clinics", "/activity", "/summary", "/invoices"])
+  for (const path of [
+    destinations.clinics.href,
+    destinations.activity.href,
+    destinations.summary.href,
+    destinations.invoices.href,
+  ])
     revalidatePath(path);
 }
 function failure(error: unknown) {

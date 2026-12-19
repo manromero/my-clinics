@@ -22,11 +22,10 @@ export function monthName(month: number) {
   return monthFormatter.format(new Date(Date.UTC(2000, month - 1, 1)));
 }
 
-// `year` and `month` are a pair. Missing, duplicate or invalid values use the Madrid month.
-export function monthlyPeriodFromQuery(
-  { year, month }: MonthlyQuery,
-  now = new Date(),
-): MonthlyPeriod {
+export function parseMonthlyPeriod({
+  year,
+  month,
+}: MonthlyQuery): MonthlyPeriod | null {
   if (
     typeof year === "string" &&
     /^[0-9]{4}$/.test(year) &&
@@ -37,8 +36,26 @@ export function monthlyPeriodFromQuery(
     return { year: Number(year), month: Number(month) };
   }
 
+  return null;
+}
+
+export function madridPeriod(now = new Date()): MonthlyPeriod {
   const { year: madridYear, month: madridMonth } = madridDateParts(now);
   return { year: madridYear, month: madridMonth };
+}
+
+// Treat year and month as a pair, including when either is repeated.
+export function monthlyPeriodFromQuery(query: MonthlyQuery, now = new Date()) {
+  return parseMonthlyPeriod(query) ?? madridPeriod(now);
+}
+
+export function hasCanonicalScope(query: MonthlyQuery, scope: MonthlyScope) {
+  const { year, month } = monthlyPeriodParams(scope);
+  return (
+    query.year === year &&
+    query.month === month &&
+    query.clinic === (scope.clinicId ?? undefined)
+  );
 }
 
 export function resolveMonthlyScope(

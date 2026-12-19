@@ -63,6 +63,7 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// Next.js requires static literals. proxy.test.ts checks every signed-in path.
 export const config = {
   matcher: [
     "/clinics",

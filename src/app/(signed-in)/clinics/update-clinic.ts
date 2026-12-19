@@ -1,5 +1,6 @@
 "use server";
 
+import { destinations } from "@/lib/navigation";
 import { percentageForWrite } from "@/lib/money";
 import { revalidatePath } from "next/cache";
 import { isClinicId } from "@/lib/identifiers";
@@ -42,8 +43,8 @@ export async function updateClinic(
     return { status: "failed" };
   }
 
-  revalidatePath("/clinics");
-  revalidatePath("/summary");
-  revalidatePath("/activity");
+  revalidatePath(destinations.clinics.href);
+  revalidatePath(destinations.summary.href);
+  revalidatePath(destinations.activity.href);
   return { status: "saved" };
 }

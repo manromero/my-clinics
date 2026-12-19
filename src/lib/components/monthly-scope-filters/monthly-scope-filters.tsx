@@ -1,5 +1,6 @@
 "use client";
 
+import { monthlyHref, type MonthlyPath } from "@/lib/navigation";
 import Form from "next/form";
 import { useContext, useLayoutEffect, useState } from "react";
 import { ActionLink } from "@/lib/components/action-link/action-link";
@@ -27,7 +28,7 @@ function AdjacentMonth({
   direction,
   rememberFocus,
 }: {
-  path: string;
+  path: MonthlyPath;
   scope: MonthlyScope;
   direction: -1 | 1;
   rememberFocus: (target: MonthlyPeriod) => void;
@@ -37,7 +38,10 @@ function AdjacentMonth({
   return (
     <ActionLink
       id={`${path.slice(1)}-${direction === -1 ? "previous" : "next"}-month`}
-      href={`${path}?${monthlyScopeParams({ ...(period ?? scope), clinicId: scope.clinicId })}`}
+      href={monthlyHref(path, {
+        ...(period ?? scope),
+        clinicId: scope.clinicId,
+      })}
       prefetch={false}
       scroll={false}
       aria-disabled={period === null || undefined}
@@ -74,7 +78,7 @@ export function MonthlyScopeFilters({
   scope,
   clinicOptions,
 }: {
-  path: "/activity" | "/summary";
+  path: MonthlyPath;
   label: string;
   scope: MonthlyScope;
   clinicOptions: readonly { id: string; name: string; active: boolean }[];
