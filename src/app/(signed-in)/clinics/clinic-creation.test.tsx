@@ -2,9 +2,10 @@ import {
   ContinuityDrafts,
   type DraftStore,
 } from "../_components/continuity-drafts";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import { ClinicCreation } from "./clinic-creation";
 import { createClinic } from "./create-clinic";
 
@@ -17,26 +18,10 @@ vi.mock("./template-save", () => ({
 }));
 vi.mock("./create-clinic", () => ({ createClinic: vi.fn() }));
 
+mockDialog();
+
 beforeEach(() => {
   vi.mocked(createClinic).mockReset();
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    },
-  });
-});
-
-afterEach(() => {
-  cleanup();
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
 async function openForm() {

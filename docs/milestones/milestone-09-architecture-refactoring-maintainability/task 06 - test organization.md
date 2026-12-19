@@ -1,6 +1,6 @@
 # Task 06 — Organize tests and shared testing utilities
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

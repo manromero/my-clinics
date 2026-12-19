@@ -1,7 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Database } from "@/lib/supabase/database.types";
+import { dataSession } from "@/testing/data-session";
 import { requireSupabaseActionSession } from "@/lib/supabase/session";
 import { updateClinic } from "./update-clinic";
 
@@ -11,9 +10,7 @@ vi.mock("@/lib/supabase/session", () => ({
 }));
 
 const fetch = vi.fn<typeof globalThis.fetch>();
-const user = { id: "verified-user" } as Awaited<
-  ReturnType<typeof requireSupabaseActionSession>
->["user"];
+const owner = "verified-user";
 const requireSession = vi.mocked(requireSupabaseActionSession);
 const clinicId = "9223372036854775807";
 
@@ -27,22 +24,7 @@ function clinicForm(name = "  Clínica Sintética  ", percentage = "27,50") {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  requireSession.mockResolvedValue({
-    context: {
-      generation: "a".repeat(64),
-      expiresAt: 9999999999,
-      verifiedAt: 1,
-    },
-    user,
-    client: createClient<Database>(
-      "https://myclinics.example",
-      "sb_publishable_fixture",
-      {
-        accessToken: async () => "verified-token",
-        global: { fetch },
-      },
-    ),
-  });
+  requireSession.mockResolvedValue(dataSession(fetch, owner));
 });
 
 describe("update clinic server action", () => {

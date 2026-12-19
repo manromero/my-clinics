@@ -1,8 +1,7 @@
-import { createClient } from "@supabase/supabase-js";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { Database } from "@/lib/supabase/database.types";
+import { dataSession } from "@/testing/data-session";
 import { requireSupabaseSession } from "@/lib/supabase/session";
 import InvoicesPage from "../invoices/page";
 import { useInvoicePdf } from "../invoices/use-invoice-pdf";
@@ -33,24 +32,9 @@ const row: ClinicRow = {
 };
 
 function testClient(fetch: typeof globalThis.fetch, owner = "verified-user") {
-  vi.mocked(requireSupabaseSession).mockResolvedValue({
-    context: {
-      generation: "a".repeat(64),
-      expiresAt: 9999999999,
-      verifiedAt: 1,
-    },
-    client: createClient<Database>(
-      "https://myclinics.example",
-      "sb_publishable_fixture",
-      {
-        accessToken: async () => owner + "-token",
-        global: { fetch },
-      },
-    ),
-    user: { id: owner } as Awaited<
-      ReturnType<typeof requireSupabaseSession>
-    >["user"],
-  });
+  vi.mocked(requireSupabaseSession).mockResolvedValue(
+    dataSession(fetch, owner),
+  );
 }
 
 function response(data: unknown, status = 200) {

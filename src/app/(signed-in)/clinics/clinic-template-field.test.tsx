@@ -1,13 +1,8 @@
 vi.mock("./template-actions", () => ({}));
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import {
   ClinicTemplateField,
   initialTemplateDraft,
@@ -16,7 +11,7 @@ import {
   type TemplateIntent,
 } from "./clinic-template-field";
 import { ClinicForm } from "./clinic-form";
-import { templateFixture } from "@/lib/templates/pdf-fixtures";
+import { templateFixture } from "@/testing/pdf-fixtures";
 import {
   inspectTemplatePdf,
   type LocalPdfValidation,
@@ -172,25 +167,8 @@ describe("template intent races", () => {
 });
 
 describe("optional rejected template recovery in the actual clinic form", () => {
-  beforeEach(() => {
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value: function (this: HTMLDialogElement) {
-        this.setAttribute("open", "");
-      },
-    });
-    Object.defineProperty(HTMLDialogElement.prototype, "close", {
-      configurable: true,
-      value: function (this: HTMLDialogElement) {
-        this.removeAttribute("open");
-      },
-    });
-  });
-  afterEach(() => {
-    cleanup();
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
-  });
+  mockDialog();
+
   it.each(["create", "pending-removal", "replacement"] as const)(
     "preserves populated inputs and %s intent through discard and save",
     async (mode) => {

@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { inspectTemplatePdf } from "./pdf-inspection";
-import { padTemplate, templateFixture } from "./pdf-fixtures";
+import { padTemplate, templateFixture } from "@/testing/pdf-fixtures";
 import { templateByteLimit } from "./pdf-contract";
 vi.mock("server-only", () => ({}));
 import { validateTemplatePdf } from "./pdf-validation";

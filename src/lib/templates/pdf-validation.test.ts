@@ -1,40 +1,20 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { PDFDocument, PDFName } from "pdf-lib";
+import { templateFixture } from "@/testing/pdf-fixtures";
 vi.mock("server-only", () => ({}));
-import {
-  validateTemplatePdf,
-  requiredTemplateFields,
-  templateByteLimit,
-} from "./pdf-validation";
+import { validateTemplatePdf, templateByteLimit } from "./pdf-validation";
 
-async function fixture(omit?: string, wrong?: string) {
-  const document = await PDFDocument.create();
-  const page = document.addPage();
-  for (const name of requiredTemplateFields) {
-    if (name === omit) continue;
-    const field =
-      name === wrong
-        ? document.getForm().createCheckBox(name)
-        : document.getForm().createTextField(name);
-    field.addToPage(page);
-  }
-  return document.save();
-}
 describe("authoritative template byte validation", () => {
   it("recognizes the parser encryption rejection despite its ES5 Error subclass", async () => {
-    const d = await PDFDocument.create();
-    d.addPage();
-    d.context.trailerInfo.Encrypt = d.context.register(
-      d.context.obj({ Filter: PDFName.of("Standard") }),
-    );
-    expect(await validateTemplatePdf(await d.save())).toEqual({
+    expect(
+      await validateTemplatePdf(await templateFixture({ encrypted: true })),
+    ).toEqual({
       valid: false,
       reason: "encrypted",
     });
   });
   it("accepts a readable PDF with all named text fields and hashes the exact bytes", async () => {
-    const bytes = await fixture();
+    const bytes = await templateFixture();
     expect(await validateTemplatePdf(bytes)).toMatchObject({
       valid: true,
       bytes: bytes.length,
@@ -42,7 +22,9 @@ describe("authoritative template byte validation", () => {
     });
   });
   it("reports missing field names", async () => {
-    expect(await validateTemplatePdf(await fixture("net_amount"))).toEqual({
+    expect(
+      await validateTemplatePdf(await templateFixture({ omit: "net_amount" })),
+    ).toEqual({
       valid: false,
       reason: "missing-fields",
       fields: ["net_amount"],
@@ -50,7 +32,9 @@ describe("authoritative template byte validation", () => {
   });
   it("rejects a named checkbox in place of a text field", async () => {
     expect(
-      await validateTemplatePdf(await fixture(undefined, "gross_amount")),
+      await validateTemplatePdf(
+        await templateFixture({ wrong: "gross_amount" }),
+      ),
     ).toEqual({
       valid: false,
       reason: "wrong-field-type",

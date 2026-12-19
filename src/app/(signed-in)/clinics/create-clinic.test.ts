@@ -1,7 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Database } from "@/lib/supabase/database.types";
+import { dataSession } from "@/testing/data-session";
 import { requireSupabaseActionSession } from "@/lib/supabase/session";
 import { createClinic } from "./create-clinic";
 
@@ -11,9 +10,7 @@ vi.mock("@/lib/supabase/session", () => ({
 }));
 
 const fetch = vi.fn<typeof globalThis.fetch>();
-const user = { id: "verified-user" } as Awaited<
-  ReturnType<typeof requireSupabaseActionSession>
->["user"];
+const owner = "verified-user";
 const requireSession = vi.mocked(requireSupabaseActionSession);
 const nameLengthError =
   "El nombre de la clínica debe tener como máximo 200 caracteres.";
@@ -27,22 +24,7 @@ function clinicForm(name: string, percentage: string) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  requireSession.mockResolvedValue({
-    context: {
-      generation: "a".repeat(64),
-      expiresAt: 9999999999,
-      verifiedAt: 1,
-    },
-    user,
-    client: createClient<Database>(
-      "https://myclinics.example",
-      "sb_publishable_fixture",
-      {
-        accessToken: async () => "verified-token",
-        global: { fetch },
-      },
-    ),
-  });
+  requireSession.mockResolvedValue(dataSession(fetch, owner));
 });
 
 describe("create clinic server action", () => {
@@ -76,7 +58,7 @@ describe("create clinic server action", () => {
           body: JSON.stringify({
             name: "Clínica Sintética",
             percentage: value,
-            owner_id: user.id,
+            owner_id: owner,
           }),
         }),
       );
@@ -130,7 +112,7 @@ describe("create clinic server action", () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
       "https://myclinics.example/rest/v1/clinics",
       expect.objectContaining({
-        body: JSON.stringify({ name, percentage: 27, owner_id: user.id }),
+        body: JSON.stringify({ name, percentage: 27, owner_id: owner }),
       }),
     );
   });

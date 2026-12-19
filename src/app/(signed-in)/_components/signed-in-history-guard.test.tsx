@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import {
   sessionMarker,
   sessionMarkerName,
@@ -60,19 +61,9 @@ function mount(renderContext = context) {
     </SignedInHistoryGuard>,
   );
 }
+mockDialog();
+
 beforeEach(() => {
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    },
-  });
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   localStorage.clear();
   document.cookie = `${sessionMarkerName}=${sessionMarker(context)}; path=/`;

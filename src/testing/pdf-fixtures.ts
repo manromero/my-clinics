@@ -1,7 +1,6 @@
 import { PDFDocument, PDFName, StandardFonts, rgb } from "pdf-lib";
-import { requiredTemplateFields } from "./pdf-contract";
+import { requiredTemplateFields } from "@/lib/templates/pdf-contract";
 
-// Synthetic templates shared by validator/capability tests and the later output engine.
 export async function templateFixture(
   options: { omit?: string; wrong?: string; encrypted?: boolean } = {},
 ) {

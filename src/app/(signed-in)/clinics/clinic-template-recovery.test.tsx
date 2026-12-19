@@ -1,8 +1,9 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { templateFixture } from "@/lib/templates/pdf-fixtures";
+import { mockDialog } from "@/testing/dialog";
+import { templateFixture } from "@/testing/pdf-fixtures";
 import { ClinicForm } from "./clinic-form";
 import {
   beginClinicSave,
@@ -25,25 +26,12 @@ vi.mock("@supabase/supabase-js", () => ({
     storage: { from: () => ({ uploadToSignedUrl: upload }) },
   }),
 }));
+mockDialog();
+
 beforeEach(() => {
   vi.resetAllMocks();
   upload.mockResolvedValue({ error: null });
-  Object.defineProperty(crypto, "subtle", {
-    configurable: true,
-    value: webcrypto.subtle,
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value() {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value() {
-      this.removeAttribute("open");
-    },
-  });
+  vi.stubGlobal("crypto", webcrypto);
   vi.mocked(beginClinicSave).mockImplementation(async (input) => ({
     status: "ready",
     reservation: {
@@ -62,7 +50,10 @@ beforeEach(() => {
     },
   }));
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 async function pdf(name: string) {
   const bytes = await templateFixture(),
     file = new File([bytes as BlobPart], name, { type: "application/pdf" });

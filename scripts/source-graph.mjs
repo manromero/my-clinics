@@ -74,10 +74,7 @@ export function sourceGraph(root = process.cwd()) {
     ".cjs",
   ])) {
     const name = localPath(path);
-    if (
-      /\.test\.[cm]?[jt]sx?$/.test(name) ||
-      name === "lib/templates/pdf-fixtures.ts"
-    )
+    if (/\.test\.[cm]?[jt]sx?$/.test(name) || name.startsWith("testing/"))
       continue;
     const file = ts.createSourceFile(
       path,

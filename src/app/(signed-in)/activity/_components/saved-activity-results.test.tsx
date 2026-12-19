@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import type { ActivityViewData } from "../_lib/activity-view";
 import { SavedActivityResults } from "./saved-activity-results";
 
@@ -45,22 +46,14 @@ const data: ActivityViewData = {
 };
 
 // jsdom has no modal top layer or scrolling.
+mockDialog();
+
 beforeEach(() => {
-  Object.assign(HTMLDialogElement.prototype, {
-    showModal(this: HTMLDialogElement) {
-      this.open = true;
-    },
-    close(this: HTMLDialogElement) {
-      this.open = false;
-    },
-  });
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
 afterEach(() => {
   cleanup();
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 

@@ -1,6 +1,7 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import { ClinicForm } from "./clinic-form";
 import { saveClinicTemplate, cancelTemplateAttempt } from "./template-save";
 
@@ -8,22 +9,11 @@ vi.mock("./template-save", () => ({
   saveClinicTemplate: vi.fn(),
   cancelTemplateAttempt: vi.fn(),
 }));
+mockDialog();
+
 beforeEach(() => {
   vi.resetAllMocks();
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value() {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value() {
-      this.removeAttribute("open");
-    },
-  });
 });
-afterEach(() => cleanup());
 function form() {
   const onSaved = vi.fn(),
     onCancel = vi.fn();
