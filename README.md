@@ -35,7 +35,7 @@ See the [Tailwind CSS guide for Next.js](https://tailwindcss.com/docs/installati
 | `pnpm dev`           | Start the development server                 |
 | `pnpm build`         | Create a production build                    |
 | `pnpm start`         | Serve the production build                   |
-| `pnpm lint`          | Run ESLint                                   |
+| `pnpm lint`          | Run ESLint and architecture checks           |
 | `pnpm typecheck`     | Generate Next.js types and check TypeScript  |
 | `pnpm format`        | Apply Prettier formatting                    |
 | `pnpm format:check`  | Check formatting                             |
