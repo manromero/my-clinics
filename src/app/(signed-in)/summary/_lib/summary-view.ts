@@ -1,4 +1,5 @@
-import { isClinicId } from "@/lib/clinics/clinic";
+import { isClinicId } from "@/lib/identifiers";
+import { hundredths } from "@/lib/decimal";
 import {
   monthlyClinicOptions,
   resolveMonthlyScope,
@@ -32,14 +33,6 @@ const zeroTotals: SummaryTotals = {
   rowCount: 0,
 };
 
-function savedCents(decimal: Json | undefined) {
-  if (typeof decimal !== "string" || !/^-?\d+(?:\.\d{1,2}0*)?$/.test(decimal)) {
-    throw new Error("Invalid saved summary amount");
-  }
-  const [integer, fraction = ""] = decimal.split(".");
-  return BigInt(integer + fraction.slice(0, 2).padEnd(2, "0"));
-}
-
 export function buildSummaryView(
   period: MonthlyPeriod,
   requestedClinic: MonthlyQuery["clinic"],
@@ -67,9 +60,9 @@ export function buildSummaryView(
       throw new Error("Invalid saved summary group");
     }
     totalsByClinic.set(id, {
-      priceCents: savedCents(price),
-      grossCents: savedCents(gross),
-      netCents: savedCents(net),
+      priceCents: hundredths(price),
+      grossCents: hundredths(gross),
+      netCents: hundredths(net),
       rowCount,
     });
   }

@@ -5,10 +5,12 @@ import {
   readMonthlyClinics,
   readMonthlyTotals,
 } from "@/lib/monthly-scope/read-monthly-activity";
-import { isClinicId } from "@/lib/clinics/clinic";
+import { isActivityId, isClinicId } from "@/lib/identifiers";
+import { isCalendarDate } from "@/lib/calendar";
+import { hundredths } from "@/lib/decimal";
+import { percentageBasisPoints } from "@/lib/money";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireSupabaseSession } from "@/lib/supabase/session";
-import { isActivityDate, parseActivityAmount } from "./activity-entry";
 import {
   monthlyClinicOptions,
   resolveMonthlyScope,
@@ -32,19 +34,6 @@ type ActivityRecord = Pick<
 };
 const activityPageSize = 50;
 
-function cents(decimal: string) {
-  // Rates may have trailing fractional zeros beyond their two meaningful digits.
-  const amount = parseActivityAmount(decimal.replace(/(\.\d{2})0+$/, "$1"));
-  if (amount === null) throw new Error("Invalid saved decimal");
-  return amount;
-}
-
-function basisPoints(decimal: string) {
-  const rate = Number(cents(decimal));
-  if (rate < 0 || rate > 10000) throw new Error("Invalid saved rate");
-  return rate;
-}
-
 function mapActivity(record: ActivityRecord): ActivityRow {
   const {
     activity_key: id,
@@ -54,9 +43,9 @@ function mapActivity(record: ActivityRecord): ActivityRow {
     description,
   } = record;
   if (
-    !isClinicId(id) ||
+    !isActivityId(id) ||
     !isClinicId(clinicId) ||
-    !isActivityDate(date) ||
+    !isCalendarDate(date) ||
     (calculationMode !== "percentage" && calculationMode !== "direct") ||
     (description !== null && typeof description !== "string")
   ) {
@@ -68,11 +57,13 @@ function mapActivity(record: ActivityRecord): ActivityRow {
     date,
     description,
     calculationMode,
-    priceCents: cents(record.price),
-    grossCents: cents(record.gross),
-    netCents: cents(record.net),
-    appliedPercentageBasisPoints: basisPoints(record.applied_percentage),
-    appliedIrpfBasisPoints: basisPoints(record.applied_irpf),
+    priceCents: hundredths(record.price),
+    grossCents: hundredths(record.gross),
+    netCents: hundredths(record.net),
+    appliedPercentageBasisPoints: percentageBasisPoints(
+      record.applied_percentage,
+    ),
+    appliedIrpfBasisPoints: percentageBasisPoints(record.applied_irpf),
   };
 }
 
@@ -153,7 +144,7 @@ async function readLastEnteredDate(
     .limit(1);
   if (error || !data) throw new Error("Could not read the last activity date");
   const date = data[0]?.activity_date;
-  if (date !== undefined && !isActivityDate(date)) {
+  if (date !== undefined && !isCalendarDate(date)) {
     throw new Error("Invalid last activity date");
   }
   return date;
@@ -184,10 +175,7 @@ export async function readActivity(
       accountClinics,
       historicalClinics,
       requestedClinic,
-    ).map(({ percentage, ...clinic }) => ({
-      ...clinic,
-      percentageBasisPoints: basisPoints(percentage),
-    }));
+    );
     const scope = resolveMonthlyScope(period, requestedClinic, clinicOptions);
     const savedTotals = scope.clinicId
       ? await readMonthlyTotals(client, range, scope.clinicId)
@@ -217,9 +205,9 @@ export async function readActivity(
       clinicOptions,
       rows,
       totals: {
-        priceCents: cents(savedTotals.price),
-        grossCents: cents(savedTotals.gross),
-        netCents: cents(savedTotals.net),
+        priceCents: hundredths(savedTotals.price),
+        grossCents: hundredths(savedTotals.gross),
+        netCents: hundredths(savedTotals.net),
         rowCount,
       },
       canCreate: accountClinics.some(({ active }) => active),

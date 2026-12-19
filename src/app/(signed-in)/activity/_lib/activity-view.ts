@@ -1,28 +1,27 @@
+import type { ActivityId, ClinicId } from "@/lib/identifiers";
+import { madridDateParts, type CalendarDate } from "@/lib/calendar";
 import {
-  madridDateParts,
   monthlyScopeParams,
   type MonthlyScope,
 } from "@/lib/monthly-scope/monthly-scope";
 
 export type ActivityClinicOption = {
-  id: string;
+  id: ClinicId;
   name: string;
   active: boolean;
   percentageBasisPoints: number;
 };
 
-export type EuroCents = `${bigint}`;
-
 type ActivityAmounts = {
-  priceCents: EuroCents;
-  grossCents: EuroCents;
-  netCents: EuroCents;
+  priceCents: bigint;
+  grossCents: bigint;
+  netCents: bigint;
 };
 
 export type ActivityRow = ActivityAmounts & {
-  id: string;
-  date: `${number}-${number}-${number}`;
-  clinicId: string;
+  id: ActivityId;
+  date: CalendarDate;
+  clinicId: ClinicId;
   description: string | null;
   calculationMode: "percentage" | "direct";
   appliedPercentageBasisPoints: number;

@@ -1,6 +1,6 @@
 # Task 07 — Centralize shared domain primitives
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

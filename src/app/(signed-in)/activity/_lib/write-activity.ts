@@ -1,10 +1,11 @@
 import "server-only";
 
-import { isClinicId } from "@/lib/clinics/clinic";
+import { isActivityId, isClinicId } from "@/lib/identifiers";
+import { isCalendarDate } from "@/lib/calendar";
+import { centsDecimal } from "@/lib/money";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireSupabaseActionSession } from "@/lib/supabase/session";
-import { activityAmountDecimal, isActivityDate } from "./activity-entry";
-import type { EuroCents } from "./activity-view";
+import { deserializeActivityCents } from "./activity-entry";
 
 export type ActivityWriteResult =
   | "saved"
@@ -16,11 +17,6 @@ export type ActivityWriteResult =
   | "failed";
 
 type SaveTarget = { month: string } | { id: string };
-
-function isActivityCents(value: unknown): value is EuroCents {
-  // The database allows up to 131053 integer digits and two decimal places.
-  return typeof value === "string" && /^-?(0|[1-9]\d{0,131054})$/.test(value);
-}
 
 export async function saveActivity(
   target: SaveTarget,
@@ -39,17 +35,18 @@ export async function saveActivity(
     priceCents,
     directCents,
   } = draft as Record<string, unknown>;
+  const price = deserializeActivityCents(priceCents);
+  const direct = deserializeActivityCents(directCents);
   if (
-    typeof date !== "string" ||
-    !isActivityDate(date) ||
+    !isCalendarDate(date) ||
     ("month" in target && !date.startsWith(`${target.month}-`)) ||
-    ("id" in target && !isClinicId(target.id)) ||
+    ("id" in target && !isActivityId(target.id)) ||
     !isClinicId(clinicId) ||
     (description !== null && typeof description !== "string") ||
-    !isActivityCents(priceCents) ||
+    price === null ||
     (calculationMode !== "percentage" && calculationMode !== "direct") ||
     (calculationMode === "percentage" && directCents !== null) ||
-    (calculationMode === "direct" && !isActivityCents(directCents))
+    (calculationMode === "direct" && direct === null)
   ) {
     return "invalid";
   }
@@ -61,11 +58,9 @@ export async function saveActivity(
       p_clinic_id: clinicId,
       p_activity_date: date,
       p_description: description?.trim() || null,
-      p_price: activityAmountDecimal(priceCents),
+      p_price: centsDecimal(price),
       p_calculation_mode: calculationMode,
-      p_direct_amount: isActivityCents(directCents)
-        ? activityAmountDecimal(directCents)
-        : null,
+      p_direct_amount: direct === null ? null : centsDecimal(direct),
     } as Database["public"]["Functions"]["create_activity"]["Args"];
     if ("id" in target) {
       const { data, error } = await client.rpc("update_activity", {
@@ -78,7 +73,7 @@ export async function saveActivity(
 
     const { data, error } = await client.rpc("create_activity", args);
     if (error?.code === "42501") return "clinic-unavailable";
-    return !error && isClinicId(data) ? "saved" : "failed";
+    return !error && isActivityId(data) ? "saved" : "failed";
   } catch {
     return "failed";
   }
@@ -90,7 +85,7 @@ export async function deleteActivity(
 ): Promise<ActivityWriteResult> {
   const { client, user } = await requireSupabaseActionSession();
   if (user.id !== expectedOwnerId) return "session-changed";
-  if (!isClinicId(id)) return "invalid";
+  if (!isActivityId(id)) return "invalid";
 
   try {
     const { data, error } = await client.rpc("delete_activity", { p_id: id });

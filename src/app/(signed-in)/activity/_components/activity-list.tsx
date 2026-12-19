@@ -98,8 +98,7 @@ function activityRowDisplay(
 ) {
   const date = formatActivityDate(row.date);
   const clinicName = clinic?.name ?? row.clinicId;
-  const negative =
-    row.priceCents.startsWith("-") || row.grossCents.startsWith("-");
+  const negative = row.priceCents < BigInt(0) || row.grossCents < BigInt(0);
   const rate =
     row.calculationMode === "percentage"
       ? formatActivityRate(row.appliedPercentageBasisPoints)
@@ -109,12 +108,12 @@ function activityRowDisplay(
       row.priceCents,
       row.grossCents,
       row.netCents,
-      `${BigInt(row.netCents) - BigInt(row.grossCents)}`,
+      row.netCents - row.grossCents,
     ] as const
   ).map((cents) => (
     <span
       key={cents}
-      className={`whitespace-nowrap tabular-nums ${cents.startsWith("-") ? "font-semibold text-on-error-container" : ""}`}
+      className={`whitespace-nowrap tabular-nums ${cents < BigInt(0) ? "font-semibold text-on-error-container" : ""}`}
     >
       {formatEuroCents(cents)}
     </span>

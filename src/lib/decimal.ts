@@ -13,9 +13,12 @@ export type DecimalResult =
     }
   | { status: "valid"; decimal: string };
 
-function scaled(decimal: string): bigint {
+// PostgreSQL numeric text may include redundant trailing zeros.
+export function hundredths(decimal: unknown): bigint {
+  if (typeof decimal !== "string" || !/^-?\d+(?:\.\d{1,2}0*)?$/.test(decimal))
+    throw new Error("Invalid decimal");
   const [integer, fraction = ""] = decimal.split(".");
-  return BigInt(`${integer}${fraction.padEnd(2, "0")}`);
+  return BigInt(`${integer}${fraction.slice(0, 2).padEnd(2, "0")}`);
 }
 
 function bound(value: string | undefined): bigint | undefined {
@@ -25,7 +28,7 @@ function bound(value: string | undefined): bigint | undefined {
       "Decimal limits must be decimal strings with at most two places and a dot separator.",
     );
   }
-  return scaled(value);
+  return hundredths(value);
 }
 
 export function parseDecimal(
@@ -49,7 +52,9 @@ export function parseDecimal(
   if (fraction !== undefined && fraction.length > 2)
     return { status: "invalid", reason: "precision" };
   const decimal = `${raw.startsWith("-") ? "-" : ""}${integer.replace(/^0+(?=\d)/, "") || "0"}${fraction === undefined ? "" : `.${fraction}`}`;
-  const value = scaled(decimal);
+  if (lower === undefined && upper === undefined)
+    return { status: "valid", decimal };
+  const value = hundredths(decimal);
   if (lower !== undefined && value < lower)
     return { status: "invalid", reason: "min" };
   if (upper !== undefined && value > upper)

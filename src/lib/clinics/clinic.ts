@@ -1,23 +1,16 @@
-import { parseDecimal } from "@/lib/components/decimal-input/parse-decimal";
+import type { ClinicId, Revision, TemplateId } from "@/lib/identifiers";
+import { parseDecimal } from "@/lib/decimal";
 
 export type Clinic = {
-  id: string;
+  id: ClinicId;
   name: string;
-  percentage: number;
+  percentageBasisPoints: number;
   active: boolean;
-  revision?: string;
-  template?: { id: string; name: string };
+  revision?: Revision;
+  template?: { id: TemplateId; name: string };
 };
 
 export const CLINIC_NAME_MAX_LENGTH = 200;
-
-export function isClinicId(id: unknown): id is string {
-  return (
-    typeof id === "string" &&
-    /^[1-9][0-9]{0,18}$/.test(id) &&
-    BigInt(id) <= BigInt("9223372036854775807")
-  );
-}
 
 export function countClinicNameCharacters(name: string) {
   return [...name].length;

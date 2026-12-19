@@ -1,8 +1,9 @@
 import "server-only";
 
-import { isClinicId } from "@/lib/clinics/clinic";
+import { isClinicId, type ClinicId } from "@/lib/identifiers";
 import type { requireSupabaseSession } from "@/lib/supabase/session";
-import { monthKey, type MonthlyPeriod } from "./monthly-scope";
+import { monthBounds, type MonthlyPeriod } from "@/lib/calendar";
+import { percentageBasisPoints } from "@/lib/money";
 
 type Client = Awaited<ReturnType<typeof requireSupabaseSession>>["client"];
 type ClinicRecord = {
@@ -13,21 +14,15 @@ type ClinicRecord = {
 };
 
 type MonthlyClinic = {
-  id: string;
+  id: ClinicId;
   name: string;
-  percentage: string;
+  percentageBasisPoints: number;
   active: boolean;
 };
 
 export function monthlyDateRange(period: MonthlyPeriod) {
-  const next =
-    period.month === 12
-      ? { year: period.year + 1, month: 1 }
-      : { year: period.year, month: period.month + 1 };
-  return {
-    p_start: `${monthKey(period)}-01`,
-    p_end: `${monthKey(next)}-01`,
-  };
+  const { start, end } = monthBounds(period);
+  return { p_start: start, p_end: end };
 }
 
 export async function readMonthlyClinics(client: Client) {
@@ -62,7 +57,7 @@ export async function readMonthlyClinics(client: Client) {
         id,
         name,
         active,
-        percentage,
+        percentageBasisPoints: percentageBasisPoints(percentage),
       });
     }
   }

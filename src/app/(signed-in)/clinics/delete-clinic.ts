@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isClinicId } from "@/lib/clinics/clinic";
+import { isClinicId, isTemplateId } from "@/lib/identifiers";
 import { requireSupabaseActionSession } from "@/lib/supabase/session";
 import { createTemplateServer } from "@/lib/templates/server";
 
@@ -36,7 +36,7 @@ export async function deleteClinic(
   // The form-observed UUID is only a cleanup candidate. The existing server
   // guard rejects foreign, current and publishable files. A concurrent unseen
   // replacement can remain private under the established retention policy.
-  if (templateId) {
+  if (isTemplateId(templateId)) {
     try {
       await createTemplateServer(client)?.cleanupAffected(templateId);
     } catch {

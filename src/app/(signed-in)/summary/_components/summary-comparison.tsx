@@ -56,7 +56,7 @@ export function SummaryComparison({
                 <p
                   className={`ml-auto text-right font-semibold tabular-nums [overflow-wrap:anywhere] ${netCents < zero ? "text-error" : "text-primary"}`}
                 >
-                  {formatEuroCents(`${netCents}`)}
+                  {formatEuroCents(netCents)}
                 </p>
               </div>
               <div

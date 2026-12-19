@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   activityEarnings,
-  isActivityDate,
+  deserializeActivityCents,
   newActivityDate,
   parseActivityAmount,
 } from "./activity-entry";
 
 describe("activity entries", () => {
   it.each([
+    // The signed 10% ties, zero and direct entries in supabase/tests/30-activity.sql.
+    ["-5", null, 1000, "-1", "-1"],
+    ["5", null, 1000, "1", "1"],
+    ["-2501", "-10", 1000, "-10", "-9"],
+    ["900719925474099301", "10", 1000, "10", "9"],
+    ["0", "0", 1000, "0", "0"],
     ["1000", null, 2000, "200", "170"],
     ["1000", null, 2500, "250", "213"],
     ["1000", "300", 2000, "300", "255"],
@@ -16,9 +22,16 @@ describe("activity entries", () => {
   ] as const)(
     "previews price %s, direct earnings %s and rate %i basis points at 15% IRPF",
     (price, direct, rate, grossCents, netCents) => {
-      expect(activityEarnings(price, direct, rate, 1500)).toEqual({
-        grossCents,
-        netCents,
+      expect(
+        activityEarnings(
+          BigInt(price),
+          direct === null ? null : BigInt(direct),
+          rate,
+          1500,
+        ),
+      ).toEqual({
+        grossCents: BigInt(grossCents),
+        netCents: BigInt(netCents),
       });
     },
   );
@@ -37,40 +50,43 @@ describe("activity entries", () => {
     );
   });
 
-  it("rejects normalized and unsupported calendar dates", () => {
-    expect(isActivityDate("2024-02-29")).toBe(true);
-    expect(isActivityDate("2026-02-29")).toBe(false);
-    expect(isActivityDate("0001-01-01")).toBe(true);
-    expect(isActivityDate("0000-01-01")).toBe(false);
-    expect(isActivityDate("10000-01-01")).toBe(false);
-  });
-
   it("accepts signed cents and explicit zero without passing through a floating point number", () => {
-    expect(parseActivityAmount("-,05")).toBe("-5");
-    expect(parseActivityAmount("+0.00")).toBe("0");
+    expect(parseActivityAmount("-,05")).toBe(BigInt("-5"));
+    expect(parseActivityAmount("+0.00")).toBe(BigInt("0"));
     expect(parseActivityAmount("1,005")).toBeNull();
     expect(parseActivityAmount("-0,")).toBeNull();
     expect(parseActivityAmount("9007199254740993,57")).toBe(
-      "900719925474099357",
+      BigInt("900719925474099357"),
     );
   });
 
+  it("applies the SQL per-entry limit to signed decimals and serialized cents only", () => {
+    const max = "9".repeat(131053);
+    const cents = BigInt("-" + max + "99");
+    expect(parseActivityAmount("-" + max + ",99")).toBe(cents);
+    expect(deserializeActivityCents(cents.toString())).toBe(cents);
+    expect(parseActivityAmount("1" + max)).toBeNull();
+    expect(deserializeActivityCents("-1" + max + "00")).toBeNull();
+    for (const invalid of ["01", "1.5", "+10", "0x10", 0, " "])
+      expect(deserializeActivityCents(invalid)).toBeNull();
+  });
+
   it("rounds signed gross half-cents before calculating net and rounds negative net half-cents away from zero", () => {
-    expect(activityEarnings("-5", null, 5000, 1500)).toEqual({
-      grossCents: "-3",
-      netCents: "-3",
+    expect(activityEarnings(BigInt(-5), null, 5000, 1500)).toEqual({
+      grossCents: BigInt(-3),
+      netCents: BigInt(-3),
     });
-    expect(activityEarnings("5", null, 5000, 1500)).toEqual({
-      grossCents: "3",
-      netCents: "3",
+    expect(activityEarnings(BigInt(5), null, 5000, 1500)).toEqual({
+      grossCents: BigInt(3),
+      netCents: BigInt(3),
     });
-    expect(activityEarnings("-1000", "-10", 5000, 1500)).toEqual({
-      grossCents: "-10",
-      netCents: "-9",
+    expect(activityEarnings(BigInt(-1000), BigInt("-10"), 5000, 1500)).toEqual({
+      grossCents: BigInt(-10),
+      netCents: BigInt(-9),
     });
-    expect(activityEarnings("-1000", "0", 5000, 1500)).toEqual({
-      grossCents: "0",
-      netCents: "0",
+    expect(activityEarnings(BigInt(-1000), BigInt("0"), 5000, 1500)).toEqual({
+      grossCents: BigInt(0),
+      netCents: BigInt(0),
     });
   });
 });

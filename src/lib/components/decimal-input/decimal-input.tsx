@@ -5,10 +5,10 @@ import {
   parseDecimal,
   type DecimalRestrictions,
   type DecimalResult,
-} from "./parse-decimal";
+} from "@/lib/decimal";
 
-export { parseDecimal } from "./parse-decimal";
-export type { DecimalRestrictions, DecimalResult } from "./parse-decimal";
+export { parseDecimal } from "@/lib/decimal";
+export type { DecimalRestrictions, DecimalResult } from "@/lib/decimal";
 
 export type DecimalInputProps = Omit<
   TextInputProps,
