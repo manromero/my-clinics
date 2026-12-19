@@ -6,7 +6,12 @@ const createClinic = group + "clinics/create-clinic.ts";
 const updateClinic = group + "clinics/update-clinic.ts";
 
 // Keep these paths protected when their last callers disappear.
-export const retired = new Set([createClinic, updateClinic, decimal]);
+export const retired = new Set([
+  createClinic,
+  updateClinic,
+  decimal,
+  group + "clinics/list-clinics.ts",
+]);
 
 export const exceptions = [
   {
@@ -29,13 +34,6 @@ export const exceptions = [
     to: group + "clinics/sign-out.ts",
     reason: "The shell calls the sign-out action owned by Clinics.",
     task: "10",
-  },
-  {
-    rule: "private-route",
-    from: group + "invoices/page.tsx",
-    to: group + "clinics/list-clinics.ts",
-    reason: "Invoice selection reads the Clinics projection.",
-    task: "11",
   },
   {
     rule: "logic-to-ui",

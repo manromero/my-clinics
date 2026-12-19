@@ -5,7 +5,7 @@ import { requireSupabaseSession } from "@/lib/supabase/session";
 import { SignedInPage } from "../_components/signed-in-history-guard";
 import { InvoiceForm } from "./invoice-form";
 import { madridToday } from "./invoice-contracts";
-import { listClinics } from "../clinics/list-clinics";
+import { listClinics } from "@/lib/clinics/list-clinics";
 
 export const metadata: Metadata = { title: "Facturas | MyClinics" };
 
@@ -30,10 +30,10 @@ export default async function InvoicesPage() {
           today={madridToday()}
           dataVersion={renderId}
           state={
-            clinics
+            clinics.ok
               ? {
                   status: "ready",
-                  clinics: clinics.map((clinic) => ({
+                  clinics: clinics.data.map((clinic) => ({
                     id: clinic.id,
                     name: clinic.name,
                     active: clinic.active,

@@ -1,6 +1,7 @@
 import { percentageForWrite } from "@/lib/money";
 import { isTemplateId } from "@/lib/identifiers";
 import { createClient } from "@supabase/supabase-js";
+import { publicSupabaseConfig } from "@/lib/supabase/public-config";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { validateClinicFields, type ClinicSaveResult } from "./clinic-write";
 import type { TemplateIntent } from "./clinic-template-field";
@@ -267,18 +268,15 @@ export async function saveClinicTemplate(
     if (begun.status !== "ready") return begun;
     if (file) {
       const { uploadGrant, uploadPath } = begun.reservation;
-      if (!uploadGrant || !uploadPath) return { status: "failed" };
-      const storage = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-        {
-          auth: {
-            persistSession: false,
-            autoRefreshToken: false,
-            detectSessionInUrl: false,
-          },
+      const config = publicSupabaseConfig();
+      if (!config || !uploadGrant || !uploadPath) return { status: "failed" };
+      const storage = createClient(config.projectUrl, config.publishableKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
         },
-      ).storage;
+      }).storage;
       const uploaded = await storage
         .from("clinic-templates")
         .uploadToSignedUrl(uploadPath, uploadGrant.token, file, {

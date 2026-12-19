@@ -6,12 +6,12 @@ import { afterEach, expect, it, vi } from "vitest";
 import { mockDialog } from "@/testing/dialog";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { deleteClinic } from "./delete-clinic";
-import { listClinics } from "./list-clinics";
+import { listClinics } from "@/lib/clinics/list-clinics";
 import { SavedClinics } from "./saved-clinics";
 import { updateClinic } from "./update-clinic";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
-vi.mock("./list-clinics", () => ({ listClinics: vi.fn() }));
+vi.mock("@/lib/clinics/list-clinics", () => ({ listClinics: vi.fn() }));
 vi.mock("./delete-clinic", () => ({ deleteClinic: vi.fn() }));
 vi.mock("./template-save", () => ({
   saveClinicTemplate: (data: FormData, _intent: unknown, clinic: Clinic) =>
@@ -54,7 +54,7 @@ function prepareClinicList() {
     configurable: true,
     value: vi.fn(),
   });
-  vi.mocked(listClinics).mockResolvedValue([clinic]);
+  vi.mocked(listClinics).mockResolvedValue({ ok: true, data: [clinic] });
   return refresh;
 }
 
@@ -76,7 +76,10 @@ it("confirms an edit when the post-save list read fails and keeps confirmation t
   await user.click(screen.getByRole("button", { name: "Guardar" }));
 
   // The action's refreshed server tree can arrive before its result.
-  vi.mocked(listClinics).mockResolvedValue(null);
+  vi.mocked(listClinics).mockResolvedValue({
+    ok: false,
+    reason: "unavailable",
+  });
   rerender(await savedClinics());
   expect(screen.getByRole("dialog")).toBeVisible();
   expect(screen.queryByText("Cambios guardados")).toBeNull();
@@ -88,9 +91,10 @@ it("confirms an edit when the post-save list read fails and keeps confirmation t
 
   await user.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(refresh).toHaveBeenCalledOnce();
-  vi.mocked(listClinics).mockResolvedValue([
-    { ...clinic, name: "Clínica Actualizada" },
-  ]);
+  vi.mocked(listClinics).mockResolvedValue({
+    ok: true,
+    data: [{ ...clinic, name: "Clínica Actualizada" }],
+  });
   rerender(await savedClinics());
 
   expect(screen.getByText("Cambios guardados")).toBeVisible();
@@ -136,7 +140,7 @@ it("cancels without deleting, then preserves the last clinic after a failed dele
   expect(screen.getByText(/para reintentar/)).toBeVisible();
   expect(screen.getByRole("heading", { name: clinic.name })).toBeVisible();
   await user.click(deleteButton());
-  vi.mocked(listClinics).mockResolvedValue([]);
+  vi.mocked(listClinics).mockResolvedValue({ ok: true, data: [] });
   rerender(await savedClinics());
 
   expect(deleteClinic).toHaveBeenCalledTimes(2);

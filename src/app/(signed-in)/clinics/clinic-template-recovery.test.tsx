@@ -35,6 +35,8 @@ vi.mock("@supabase/supabase-js", () => ({
 mockDialog();
 
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://myclinics.example");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fixture");
   vi.resetAllMocks();
   upload.mockResolvedValue({ error: null });
   vi.stubGlobal("crypto", webcrypto);
@@ -57,6 +59,7 @@ beforeEach(() => {
   }));
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 

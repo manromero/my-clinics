@@ -1,6 +1,6 @@
 # Task 08 — Standardize data access and error handling
 
-Status: `pending`
+Status: `done` — [PR #97](https://github.com/manromero/my-clinics/pull/97)
 
 ## Objective
 

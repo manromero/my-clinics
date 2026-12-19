@@ -1,4 +1,6 @@
 vi.mock("@/lib/templates/server", () => ({ createTemplateServer: vi.fn() }));
+vi.mock("server-only", () => ({}));
+import { deleteOwnedClinic } from "@/lib/clinics/delete-clinic";
 import { revalidatePath } from "next/cache";
 import { beforeEach, expect, it, vi } from "vitest";
 import { dataSession } from "@/testing/data-session";
@@ -30,7 +32,7 @@ it("requires a verified matching session and a valid bigint clinic ID before cal
   expect(revalidatePath).not.toHaveBeenCalled();
 });
 
-it("calls the scoped RPC with the exact ID and invalidates both routes after deletion", async () => {
+it("calls the scoped RPC with the exact ID and invalidates every consumer after deletion", async () => {
   fetch.mockResolvedValue(Response.json(clinicId));
   expect(await deleteClinic(clinicId, owner)).toBe("deleted");
   expect(fetch).toHaveBeenCalledExactlyOnceWith(
@@ -43,7 +45,28 @@ it("calls the scoped RPC with the exact ID and invalidates both routes after del
   expect(revalidatePath).toHaveBeenCalledTimes(4);
   expect(revalidatePath).toHaveBeenCalledWith("/clinics");
   expect(revalidatePath).toHaveBeenCalledWith("/activity");
+  expect(revalidatePath).toHaveBeenCalledWith("/summary");
+  expect(revalidatePath).toHaveBeenCalledWith("/invoices");
 });
+
+it.each([
+  [200, 1, "malformed"],
+  [200, "1", "malformed"],
+  [403, { message: "sensitive permission failure" }, "denied"],
+  [409, { code: "23503", message: "other private reference" }, "conflict"],
+  [503, { message: "private outage" }, "unavailable"],
+] as const)(
+  "classifies a %d reply without exposing details or invalidating",
+  async (status, body, reason) => {
+    fetch.mockImplementation(async () => Response.json(body, { status }));
+    expect(await deleteOwnedClinic(clinicId, owner)).toEqual({
+      ok: false,
+      reason,
+    });
+    expect(await deleteClinic(clinicId, owner)).toBe("failed");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  },
+);
 
 it.each([
   ["23503", "Clinic has saved activity", "linked-activity"],
@@ -56,6 +79,7 @@ it.each([
 });
 
 it("attempts only the affected guarded UUID after successful deletion and preserves deletion on cleanup failure", async () => {
+  const diagnostic = vi.spyOn(console, "error").mockImplementation(() => {});
   const cleanupAffected = vi
     .fn()
     .mockRejectedValue(new Error("private storage unavailable"));
@@ -67,6 +91,11 @@ it("attempts only the affected guarded UUID after successful deletion and preser
   expect(cleanupAffected).toHaveBeenCalledExactlyOnceWith(
     "67fc6b3f-d2ad-4bdb-ae83-18465bc9ab60",
   );
+  expect(diagnostic).toHaveBeenCalledExactlyOnceWith(
+    "Unexpected data operation failure",
+    "cleanupAffected",
+  );
+  diagnostic.mockRestore();
 });
 
 it("does not clean any bytes when activity blocks clinic deletion", async () => {

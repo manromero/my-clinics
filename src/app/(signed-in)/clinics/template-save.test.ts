@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { clinicId, revision } from "@/testing/identifiers";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   beginClinicSave,
   finishClinicSave,
@@ -41,6 +41,8 @@ const file = new File(["synthetic bytes"], "synthetic.pdf", {
   type: "application/pdf",
 });
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://myclinics.example");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fixture");
   vi.resetAllMocks();
   vi.mocked(beginClinicSave).mockImplementation(async (input) => ({
     status: "ready",
@@ -67,6 +69,26 @@ beforeEach(() => {
   });
   upload.mockResolvedValue({ error: null });
 });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+it("keeps a recoverable attempt without uploading or committing when public configuration is missing", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", undefined);
+  const state = attempts();
+  expect(
+    await saveClinicTemplate(
+      data(),
+      { kind: "replace", file },
+      undefined,
+      state,
+    ),
+  ).toEqual({ status: "failed" });
+  expect(upload).not.toHaveBeenCalled();
+  expect(finishClinicSave).not.toHaveBeenCalled();
+  expect(state.current?.phase).toBe("begin");
+});
+
 it("uploads only on Save, sends identity but no File to the action and commits once", async () => {
   const state = attempts();
   expect(
