@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { afterEach, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { deleteClinic } from "./delete-clinic";
 import { listClinics } from "./list-clinics";
@@ -21,11 +22,11 @@ vi.mock("./template-save", () => ({
 }));
 vi.mock("./update-clinic", () => ({ updateClinic: vi.fn() }));
 
+mockDialog();
+
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 
@@ -47,18 +48,6 @@ function prepareClinicList() {
     push: vi.fn(),
     replace: vi.fn(),
     prefetch: vi.fn(),
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    },
   });
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
     configurable: true,

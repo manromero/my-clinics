@@ -59,7 +59,7 @@ relative to `src`. Follow the arrows from importer to dependency.
   A mixed pair counts once as a value dependency.
 - The graph includes JavaScript and TypeScript under `src`, including Proxy,
   catalogue examples and generated database types. Tests (`*.test.*`) and
-  `lib/templates/pdf-fixtures.ts` are outside the graph. They can exercise
+  shared fixtures under `src/testing` are outside the graph. They can exercise
   multiple routes, but application imports of them fail. Keep test doubles
   aligned with the live path during review. Build output and CSS are outside
   the graph.

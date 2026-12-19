@@ -1,6 +1,6 @@
 # Task 06 — Organize tests and shared testing utilities
 
-Status: `pending`
+Status: `done` — [PR #95](https://github.com/manromero/my-clinics/pull/95)
 
 ## Objective
 

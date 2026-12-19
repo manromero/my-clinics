@@ -147,9 +147,10 @@ test("runtime reachability crosses barrels but stops at actions, client componen
 test("production imports cannot pull test fixtures into the graph", (t) => {
   assert.deepEqual(
     check(t, {
-      "lib/a.ts": 'import "./templates/pdf-fixtures";',
-      "lib/templates/pdf-fixtures.ts": "",
+      "lib/a.ts": 'import "@/testing/pdf-fixtures";',
+      "lib/a.test.ts": 'import "@/testing/pdf-fixtures";',
+      "testing/pdf-fixtures.ts": "",
     }),
-    ["outside-application: lib/a.ts -> lib/templates/pdf-fixtures.ts"],
+    ["outside-application: lib/a.ts -> testing/pdf-fixtures.ts"],
   );
 });

@@ -14,7 +14,7 @@ import {
   decodePDFRawStream,
   rgb,
 } from "pdf-lib";
-import { templateFixture, padTemplate } from "@/lib/templates/pdf-fixtures";
+import { templateFixture, padTemplate } from "@/testing/pdf-fixtures";
 import { templateByteLimit } from "@/lib/templates/pdf-contract";
 import { inspectTemplatePdf } from "@/lib/templates/pdf-inspection";
 import { fillInvoicePdf } from "./fill-invoice-pdf";

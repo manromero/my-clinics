@@ -1,6 +1,7 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import { ClinicForm } from "./clinic-form";
 import {
   beginClinicSave,
@@ -18,20 +19,10 @@ vi.mock("./template-actions", () => ({
   finishClinicSave: vi.fn(),
   cancelClinicSave: vi.fn(),
 }));
+mockDialog();
+
 beforeEach(() => {
   vi.resetAllMocks();
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value() {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value() {
-      this.removeAttribute("open");
-    },
-  });
   vi.mocked(beginClinicSave).mockImplementation(async (input) => ({
     status: "ready",
     reservation: {
@@ -43,7 +34,6 @@ beforeEach(() => {
     },
   }));
 });
-afterEach(() => cleanup());
 
 it.each(["success", "failure", "lost-response"])(
   "retries recorded cleanup from disabled form controls: %s",

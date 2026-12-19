@@ -16,12 +16,21 @@ false positives and maintenance cost.
   exercise the production form and action path with controlled storage or
   network responses. Include a lost reply and retry. A mock that redirects
   the save to a retired action cannot verify that path.
-- Keep synthetic helpers local until multiple tests need them. Keep fixtures
-  out of production imports. Reset cookies, timers, mocks and browser state.
+- Keep synthetic helpers local until multiple tests need them. Share them in
+  [src/testing](../src/testing/), outside the application dependency graph.
+  Import `ssr-session` before route modules to exercise real session checks
+  with controlled cookies and HTTP. Use `dataSession` for operations starting
+  with a verified owner. Reset cookies, timers, mocks and browser state.
   When moving tests, compare discovered cases and run them alone and together.
 - Put database assertions under [supabase/tests](../supabase/tests/).
   Compare persisted and preview amounts on the same examples. Test owner
   isolation independently of browser controls.
+
+Until [Task 11](<milestones/milestone-09-architecture-refactoring-maintainability/task 11 - clinic persistence.md>),
+the `saveClinicTemplate` mocks in `clinic-creation.test.tsx` and
+`saved-clinics.test.tsx` redirect to `createClinic` and `updateClinic`
+respectively. They cover form feedback. Use `clinic-save.test.tsx` to
+verify the production save path and migrate both mocks with those actions.
 
 ## Shared controls and screens
 

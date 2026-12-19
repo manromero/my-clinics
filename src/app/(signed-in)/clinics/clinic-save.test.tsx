@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import { revalidatePath } from "next/cache";
 import type { TemplateSaveInput } from "@/lib/templates/infrastructure";
 import { ClinicCreation } from "./clinic-creation";
@@ -31,6 +32,8 @@ const clinic = {
   template: { id: "original", name: "original.pdf" },
 };
 
+mockDialog();
+
 beforeEach(() => {
   vi.resetAllMocks();
   server.begin.mockImplementation(async ({ requestId }: TemplateSaveInput) => ({
@@ -40,20 +43,6 @@ beforeEach(() => {
     uploadPath: null,
     uploadGrant: null,
   }));
-  Object.assign(HTMLDialogElement.prototype, {
-    showModal(this: HTMLDialogElement) {
-      this.open = true;
-    },
-    close(this: HTMLDialogElement) {
-      this.open = false;
-    },
-  });
-});
-
-afterEach(() => {
-  cleanup();
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
 it("keeps the saved template when discarding a rejected replacement and saving a rename", async () => {
