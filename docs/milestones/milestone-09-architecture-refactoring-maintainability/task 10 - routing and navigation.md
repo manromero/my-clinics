@@ -1,6 +1,6 @@
 # Task 10 — Centralize routing and navigation
 
-Status: `in_progress`
+Status: `done` — [PR #99](https://github.com/manromero/my-clinics/pull/99)
 
 ## Objective
 
