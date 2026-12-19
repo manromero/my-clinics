@@ -1,4 +1,5 @@
 vi.mock("./template-actions", () => ({}));
+import { clinicId } from "@/testing/identifiers";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -186,7 +187,12 @@ describe("optional rejected template recovery in the actual clinic form", () => 
         <ClinicForm
           clinic={
             mode !== "create"
-              ? { id: "demo", name: "Original", percentage: 40, active: true }
+              ? {
+                  id: clinicId("1"),
+                  name: "Original",
+                  percentageBasisPoints: 4000,
+                  active: true,
+                }
               : undefined
           }
           save={realSave}

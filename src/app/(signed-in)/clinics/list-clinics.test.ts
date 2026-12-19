@@ -26,7 +26,7 @@ vi.mock("../invoices/use-invoice-pdf", () => ({
 const row: ClinicRow = {
   id: "9007199254740993",
   name: "Dental Sintética",
-  percentage: 27.5,
+  percentage: "27.50",
   active: false,
   template_revision: "1",
 };
@@ -51,7 +51,7 @@ const tables = [
 ] as const;
 type Table = (typeof tables)[number];
 const columns = {
-  clinics: "id::text,name,percentage,active,template_revision::text",
+  clinics: "id::text,name,percentage::text,active,template_revision::text",
   clinic_templates: "clinic_id::text,template_id",
   template_save_requests: "id,original_filename",
 };
@@ -63,7 +63,7 @@ function fixture(count: number, owner: string) {
       id: String(BigInt("9007199254740992") + BigInt(index)),
       name: `${owner} ${n}`,
       active: n !== count,
-      percentage: 27.5,
+      percentageBasisPoints: 2750,
       revision: String(n),
       // UUID order is the reverse of clinic order.
       template:
@@ -79,13 +79,15 @@ function fixture(count: number, owner: string) {
 
 function cappedClient(cap: Table | "all", count = 5, owner = "verified-user") {
   const clinics = fixture(count, owner);
-  const rows = clinics.map(({ id, name, percentage, active, revision }) => ({
-    id,
-    name,
-    percentage,
-    active,
-    template_revision: revision,
-  }));
+  const rows = clinics.map(
+    ({ id, name, percentageBasisPoints, active, revision }) => ({
+      id,
+      name,
+      percentage: String(percentageBasisPoints / 100),
+      active,
+      template_revision: revision,
+    }),
+  );
   const links = clinics.flatMap(({ id, template }) =>
     template ? [{ clinic_id: id, template_id: template.id }] : [],
   );
@@ -272,8 +274,10 @@ describe("Supabase clinic listing", () => {
     { id: 9007199254740992 },
     { id: "9223372036854775808" },
     { name: " " },
-    { percentage: 100.01 },
-    { percentage: 1.001 },
+    { template_revision: "0" },
+    { percentage: 25 },
+    { percentage: "100.01" },
+    { percentage: "1.001" },
     { active: null },
   ])("rejects invalid wire DTO %j without a partial list", async (invalid) => {
     testClient(

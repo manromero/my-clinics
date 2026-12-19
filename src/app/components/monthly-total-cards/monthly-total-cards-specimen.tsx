@@ -8,9 +8,9 @@ const examples = [
     description:
       "100 € brutos y 85 € netos muestran un ajuste de −15 € en rojo.",
     totals: {
-      priceCents: "20000",
-      grossCents: "10000",
-      netCents: "8500",
+      priceCents: BigInt(20000),
+      grossCents: BigInt(10000),
+      netCents: BigInt(8500),
       rowCount: 2,
     },
   },
@@ -20,9 +20,9 @@ const examples = [
     description:
       "−100 € brutos y −85 € netos conservan el ajuste positivo de 15 €.",
     totals: {
-      priceCents: "-20000",
-      grossCents: "-10000",
-      netCents: "-8500",
+      priceCents: BigInt(-20000),
+      grossCents: BigInt(-10000),
+      netCents: BigInt(-8500),
       rowCount: 1,
     },
   },
@@ -32,9 +32,9 @@ const examples = [
     description:
       "Las cinco medidas permanecen visibles con importes y recuento a cero.",
     totals: {
-      priceCents: "0",
-      grossCents: "0",
-      netCents: "0",
+      priceCents: BigInt(0),
+      grossCents: BigInt(0),
+      netCents: BigInt(0),
       rowCount: 0,
     },
   },
@@ -64,9 +64,9 @@ export function MonthlyTotalCardsSpecimen() {
         </div>
       ))}
       <p className="text-sm leading-6 text-on-surface-variant">
-        API: totals recibe priceCents, grossCents y netCents en céntimos (bigint
-        o texto entero), y rowCount como número. headingId identifica el
-        encabezado de cada grupo y debe ser único en la página.
+        API: totals recibe priceCents, grossCents y netCents en céntimos
+        (bigint), y rowCount como número. headingId identifica el encabezado de
+        cada grupo y debe ser único en la página.
       </p>
     </div>
   );

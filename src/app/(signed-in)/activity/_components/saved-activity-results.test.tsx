@@ -1,3 +1,4 @@
+import { clinicId, activityId } from "@/testing/identifiers";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -8,39 +9,44 @@ import { SavedActivityResults } from "./saved-activity-results";
 const data: ActivityViewData = {
   scope: { year: 2026, month: 10, clinicId: null },
   clinicOptions: [
-    { id: "1", name: "Centro", active: true, percentageBasisPoints: 2500 },
+    {
+      id: clinicId("1"),
+      name: "Centro",
+      active: true,
+      percentageBasisPoints: 2500,
+    },
   ],
   canCreate: true,
   rows: [
     {
-      id: "9007199254740992",
+      id: activityId("9007199254740992"),
       date: "2026-10-08",
-      clinicId: "1",
+      clinicId: clinicId("1"),
       description: "Consulta",
       calculationMode: "percentage",
       appliedPercentageBasisPoints: 2000,
       appliedIrpfBasisPoints: 1500,
-      priceCents: "10000",
-      grossCents: "2000",
-      netCents: "1700",
+      priceCents: BigInt("10000"),
+      grossCents: BigInt("2000"),
+      netCents: BigInt("1700"),
     },
     {
-      id: "9007199254740993",
+      id: activityId("9007199254740993"),
       date: "2026-10-08",
-      clinicId: "1",
+      clinicId: clinicId("1"),
       description: "Gasto",
       calculationMode: "percentage",
       appliedPercentageBasisPoints: 2000,
       appliedIrpfBasisPoints: 1500,
-      priceCents: "-1000",
-      grossCents: "-200",
-      netCents: "-170",
+      priceCents: BigInt("-1000"),
+      grossCents: BigInt("-200"),
+      netCents: BigInt("-170"),
     },
   ],
   totals: {
-    priceCents: "9000",
-    grossCents: "1800",
-    netCents: "1530",
+    priceCents: BigInt("9000"),
+    grossCents: BigInt("1800"),
+    netCents: BigInt("1530"),
     rowCount: 2,
   },
 };
@@ -98,7 +104,7 @@ it("edits at the saved rate and retains the exact row and draft through a failed
   expect(save).toHaveBeenCalledExactlyOnceWith(
     {
       date: "2026-10-08",
-      clinicId: "1",
+      clinicId: clinicId("1"),
       description: "Consulta",
       calculationMode: "percentage",
       priceCents: "1000",

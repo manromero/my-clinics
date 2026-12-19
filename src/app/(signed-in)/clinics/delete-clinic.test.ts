@@ -61,11 +61,11 @@ it("attempts only the affected guarded UUID after successful deletion and preser
     .mockRejectedValue(new Error("private storage unavailable"));
   vi.mocked(createTemplateServer).mockReturnValue({ cleanupAffected } as never);
   fetch.mockResolvedValue(Response.json(clinicId));
-  expect(await deleteClinic(clinicId, owner, "affected-template-uuid")).toBe(
-    "deleted",
-  );
+  expect(
+    await deleteClinic(clinicId, owner, "67fc6b3f-d2ad-4bdb-ae83-18465bc9ab60"),
+  ).toBe("deleted");
   expect(cleanupAffected).toHaveBeenCalledExactlyOnceWith(
-    "affected-template-uuid",
+    "67fc6b3f-d2ad-4bdb-ae83-18465bc9ab60",
   );
 });
 
@@ -76,8 +76,8 @@ it("does not clean any bytes when activity blocks clinic deletion", async () => 
       { status: 409 },
     ),
   );
-  expect(await deleteClinic(clinicId, owner, "affected-template-uuid")).toBe(
-    "linked-activity",
-  );
+  expect(
+    await deleteClinic(clinicId, owner, "67fc6b3f-d2ad-4bdb-ae83-18465bc9ab60"),
+  ).toBe("linked-activity");
   expect(createTemplateServer).not.toHaveBeenCalled();
 });

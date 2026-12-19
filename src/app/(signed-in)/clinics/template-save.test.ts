@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { clinicId, revision } from "@/testing/identifiers";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   beginClinicSave,
@@ -58,7 +59,7 @@ beforeEach(() => {
   vi.mocked(finishClinicSave).mockResolvedValue({
     status: "saved",
     cleanupPending: false,
-    target: { id: "101", revision: "3", templateId: null },
+    target: { id: clinicId("101"), revision: revision("3"), templateId: null },
   });
   vi.mocked(cancelClinicSave).mockResolvedValue({
     status: "cancelled",
@@ -113,7 +114,7 @@ it("checks an uncertain earlier result before applying edited retry values", asy
   vi.mocked(cancelClinicSave).mockResolvedValueOnce({
     status: "saved",
     cleanupPending: false,
-    target: { id: "101", revision: "3", templateId: null },
+    target: { id: clinicId("101"), revision: revision("3"), templateId: null },
   });
   expect(
     await saveClinicTemplate(
@@ -125,8 +126,8 @@ it("checks an uncertain earlier result before applying edited retry values", asy
   ).toMatchObject({
     status: "recovered",
     clinic: expect.objectContaining({
-      id: "101",
-      revision: "3",
+      id: clinicId("101"),
+      revision: revision("3"),
       name: "Synthetic clinic",
     }),
   });
@@ -156,7 +157,7 @@ it("keeps a successful operation retryable when only cleanup failed", async () =
   vi.mocked(finishClinicSave).mockResolvedValueOnce({
     status: "saved",
     cleanupPending: true,
-    target: { id: "101", revision: "3", templateId: null },
+    target: { id: clinicId("101"), revision: revision("3"), templateId: null },
   });
   expect(
     await saveClinicTemplate(data(), { kind: "keep" }, undefined, state),

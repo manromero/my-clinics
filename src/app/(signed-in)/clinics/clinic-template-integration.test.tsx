@@ -1,3 +1,4 @@
+import { clinicId, revision, savedTemplateId } from "@/testing/identifiers";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -21,12 +22,12 @@ function form() {
     <ClinicForm
       templatePersistence
       clinic={{
-        id: "1",
+        id: clinicId("1"),
         name: "Synthetic",
-        percentage: 25,
+        percentageBasisPoints: 2500,
         active: true,
-        revision: "2",
-        template: { id: "saved", name: "saved.pdf" },
+        revision: revision("2"),
+        template: { id: savedTemplateId, name: "saved.pdf" },
       }}
       save={vi.fn()}
       onSaved={onSaved}

@@ -1,3 +1,4 @@
+import { clinicId, revision, savedTemplateId } from "@/testing/identifiers";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -43,7 +44,11 @@ it.each(["success", "failure", "lost-response"])(
     vi.mocked(finishClinicSave).mockResolvedValueOnce({
       status: "saved",
       cleanupPending: true,
-      target: { id: "101", revision: "3", templateId: null },
+      target: {
+        id: clinicId("101"),
+        revision: revision("3"),
+        templateId: null,
+      },
     });
     if (mode === "failure")
       vi.mocked(finishClinicSave).mockResolvedValueOnce({
@@ -58,18 +63,22 @@ it.each(["success", "failure", "lost-response"])(
     vi.mocked(finishClinicSave).mockResolvedValue({
       status: "saved",
       cleanupPending: false,
-      target: { id: "101", revision: "3", templateId: null },
+      target: {
+        id: clinicId("101"),
+        revision: revision("3"),
+        templateId: null,
+      },
     });
     render(
       <ClinicForm
         templatePersistence
         clinic={{
-          id: "1",
+          id: clinicId("1"),
           name: "Saved clinic",
-          percentage: 25,
+          percentageBasisPoints: 2500,
           active: true,
-          revision: "2",
-          template: { id: "old-template", name: "saved.pdf" },
+          revision: revision("2"),
+          template: { id: savedTemplateId, name: "saved.pdf" },
         }}
         save={vi.fn()}
         onCancel={vi.fn()}
@@ -113,11 +122,11 @@ function retainedForm(store: DraftStore, onSaved: () => void, visible = true) {
         <ClinicForm
           templatePersistence
           clinic={{
-            id: "1",
+            id: clinicId("1"),
             name: "Committed name",
-            percentage: 25,
+            percentageBasisPoints: 2500,
             active: true,
-            revision: "2",
+            revision: revision("2"),
           }}
           save={vi.fn()}
           onCancel={vi.fn()}
@@ -146,7 +155,11 @@ it.each(["cancel", "reset-recovery"])(
     vi.mocked(cancelClinicSave).mockResolvedValue({
       status: "saved",
       cleanupPending: true,
-      target: { id: "101", revision: "3", templateId: null },
+      target: {
+        id: clinicId("101"),
+        revision: revision("3"),
+        templateId: null,
+      },
     });
     const view = render(retainedForm(new Map(), onSaved));
     await user.click(screen.getByRole("button", { name: "Guardar" }));
@@ -181,7 +194,11 @@ it.each(["cancel", "reset-recovery"])(
     vi.mocked(finishClinicSave).mockResolvedValueOnce({
       status: "saved",
       cleanupPending: false,
-      target: { id: "101", revision: "3", templateId: null },
+      target: {
+        id: clinicId("101"),
+        revision: revision("3"),
+        templateId: null,
+      },
     });
     await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
@@ -204,7 +221,11 @@ it.each(["save", "cancel-discovery"])(
       vi.mocked(finishClinicSave).mockResolvedValueOnce({
         status: "saved",
         cleanupPending: true,
-        target: { id: "101", revision: "3", templateId: null },
+        target: {
+          id: clinicId("101"),
+          revision: revision("3"),
+          templateId: null,
+        },
       });
     else {
       vi.mocked(finishClinicSave).mockRejectedValueOnce(
@@ -213,7 +234,11 @@ it.each(["save", "cancel-discovery"])(
       vi.mocked(cancelClinicSave).mockResolvedValueOnce({
         status: "saved",
         cleanupPending: true,
-        target: { id: "101", revision: "3", templateId: null },
+        target: {
+          id: clinicId("101"),
+          revision: revision("3"),
+          templateId: null,
+        },
       });
     }
     const view = render(retainedForm(store, onSaved));
@@ -244,7 +269,11 @@ it.each(["save", "cancel-discovery"])(
     vi.mocked(finishClinicSave).mockResolvedValueOnce({
       status: "saved",
       cleanupPending: false,
-      target: { id: "101", revision: "3", templateId: null },
+      target: {
+        id: clinicId("101"),
+        revision: revision("3"),
+        templateId: null,
+      },
     });
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());

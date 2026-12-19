@@ -1,7 +1,8 @@
 "use server";
 
+import { percentageForWrite } from "@/lib/money";
 import { revalidatePath } from "next/cache";
-import { isClinicId } from "@/lib/clinics/clinic";
+import { isClinicId } from "@/lib/identifiers";
 import { requireSupabaseActionSession } from "@/lib/supabase/session";
 import {
   clinicWriteError,
@@ -26,7 +27,7 @@ export async function updateClinic(
       .from("clinics")
       .update({
         name: fields.name,
-        percentage: fields.percentage,
+        percentage: percentageForWrite(fields.percentageBasisPoints),
         active: state === "active",
       })
       // Keep bigint IDs as strings on both sides of the PostgREST request.

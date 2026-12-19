@@ -1,5 +1,6 @@
 "use server";
 
+import { percentageForWrite } from "@/lib/money";
 import { revalidatePath } from "next/cache";
 import { requireSupabaseActionSession } from "@/lib/supabase/session";
 import { clinicWriteError, validateClinicFields } from "./clinic-write";
@@ -12,7 +13,7 @@ export async function createClinic(formData: FormData) {
   try {
     const clinic = {
       name: fields.name,
-      percentage: fields.percentage,
+      percentage: percentageForWrite(fields.percentageBasisPoints),
       owner_id: user.id,
     };
     const { error } = await client.from("clinics").insert(clinic);

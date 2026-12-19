@@ -9,7 +9,7 @@ import {
 } from "@/lib/templates/infrastructure";
 import { validateClinicFields } from "./clinic-write";
 import { templateRejection } from "@/lib/templates/rejection";
-import { isClinicId } from "@/lib/clinics/clinic";
+import { isClinicId, isRevision, isTemplateId } from "@/lib/identifiers";
 
 function savedResult(outcome: unknown) {
   if (
@@ -20,8 +20,8 @@ function savedResult(outcome: unknown) {
     !("templateId" in outcome) ||
     !("cleanupPending" in outcome) ||
     !isClinicId(outcome.clinicId) ||
-    !isClinicId(outcome.revision) ||
-    (outcome.templateId !== null && typeof outcome.templateId !== "string") ||
+    !isRevision(outcome.revision) ||
+    (outcome.templateId !== null && !isTemplateId(outcome.templateId)) ||
     typeof outcome.cleanupPending !== "boolean"
   )
     throw new TemplateError("invalid-response");
@@ -65,6 +65,14 @@ export async function beginClinicSave(input: TemplateSaveInput) {
   fields.set("percentage", String(input.percentage));
   const checked = validateClinicFields(fields);
   if (checked.status === "invalid") return checked;
+  if (
+    !isTemplateId(input.requestId) ||
+    (input.clinicId === null
+      ? input.revision !== null
+      : !isClinicId(input.clinicId) || !isRevision(input.revision)) ||
+    typeof input.percentage !== "number"
+  )
+    return failure(null);
   try {
     return { status: "ready" as const, reservation: await server.begin(input) };
   } catch (error) {
@@ -75,7 +83,7 @@ export async function beginClinicSave(input: TemplateSaveInput) {
 export async function finishClinicSave(requestId: string) {
   const { client } = await requireSupabaseActionSession();
   const server = createTemplateServer(client);
-  if (!server) return failure(null);
+  if (!server || !isTemplateId(requestId)) return failure(null);
   try {
     let outcome = await server.outcome(requestId);
     if (!outcome) {
@@ -112,7 +120,7 @@ export async function finishClinicSave(requestId: string) {
 export async function cancelClinicSave(requestId: string) {
   const { client } = await requireSupabaseActionSession();
   const server = createTemplateServer(client);
-  if (!server) return failure(null);
+  if (!server || !isTemplateId(requestId)) return failure(null);
   try {
     const result = await server.cancel(requestId);
     if (result.outcome) {

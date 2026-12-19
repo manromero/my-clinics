@@ -1,14 +1,14 @@
 import { formatEuroCents, recordCount } from "@/lib/format/amounts";
 
 export type MonthlyTotals = {
-  priceCents: bigint | `${bigint}`;
-  grossCents: bigint | `${bigint}`;
-  netCents: bigint | `${bigint}`;
+  priceCents: bigint;
+  grossCents: bigint;
+  netCents: bigint;
   rowCount: number;
 };
 
 export function monthlyMeasures(totals: MonthlyTotals) {
-  const adjustments = BigInt(totals.netCents) - BigInt(totals.grossCents);
+  const adjustments = totals.netCents - totals.grossCents;
   return [
     { label: "Facturación total", amount: totals.priceCents },
     { label: "Ganancia bruta", amount: totals.grossCents },
@@ -17,8 +17,8 @@ export function monthlyMeasures(totals: MonthlyTotals) {
   ]
     .map(({ label, amount, highlighted }) => ({
       label,
-      value: formatEuroCents(`${amount}`),
-      negative: BigInt(amount) < BigInt(0),
+      value: formatEuroCents(amount),
+      negative: amount < BigInt(0),
       highlighted: highlighted ?? false,
     }))
     .concat({

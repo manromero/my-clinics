@@ -14,11 +14,11 @@ import {
   activityAmountInput,
   activityEarnings,
   defaultIrpfBasisPoints,
-  isActivityDate,
   newActivityDate,
   parseActivityAmount,
   type ActivityDraft,
 } from "../_lib/activity-entry";
+import { isCalendarDate } from "@/lib/calendar";
 import { formatEuroCents } from "@/lib/format/amounts";
 import { formatActivityRate } from "../_lib/activity-format";
 import {
@@ -119,7 +119,7 @@ export function ActivityForm({
   const directCents = mode === "direct" ? parseActivityAmount(direct) : null;
   const month = monthKey(scope);
   const monthLabel = `${monthName(scope.month)} de ${scope.year}`;
-  const validDate = isActivityDate(date) ? date : null;
+  const validDate = isCalendarDate(date) ? date : null;
   const dateError = !validDate
     ? "Introduce una fecha válida."
     : !row && !date.startsWith(`${month}-`)
@@ -150,6 +150,7 @@ export function ActivityForm({
       return;
     }
     if (
+      !clinic ||
       !validDate ||
       priceCents === null ||
       percentage === undefined ||
@@ -159,11 +160,11 @@ export function ActivityForm({
 
     onSave({
       date: validDate,
-      clinicId,
+      clinicId: clinic.id,
       description: description.trim() || null,
       calculationMode: mode,
-      priceCents,
-      directCents,
+      priceCents: priceCents.toString(),
+      directCents: directCents?.toString() ?? null,
     });
   }
 

@@ -105,13 +105,13 @@ describe("Activity reads with a verified session", () => {
       {
         id: activeId,
         date: "9999-12-31",
-        priceCents: "900719925474099327",
-        grossCents: "-10",
-        netCents: "-9",
+        priceCents: BigInt("900719925474099327"),
+        grossCents: BigInt("-10"),
+        netCents: BigInt("-9"),
         appliedPercentageBasisPoints: 3050,
       },
     ]);
-    expect(first?.totals.priceCents).toBe("900719925474099327");
+    expect(first?.totals.priceCents).toBe(BigInt("900719925474099327"));
     expect(first?.lastEntered).toBe("9999-12-02");
     session = fixtureSession(7200, "second-account", "second-owner");
     storeSession(session);
@@ -120,7 +120,12 @@ describe("Activity reads with a verified session", () => {
       scope: { clinicId: null },
       rows: [],
       clinicOptions: [],
-      totals: { rowCount: 0, priceCents: "0", grossCents: "0", netCents: "0" },
+      totals: {
+        rowCount: 0,
+        priceCents: BigInt("0"),
+        grossCents: BigInt("0"),
+        netCents: BigInt("0"),
+      },
       lastEntered: undefined,
     });
     expect(calls).toEqual(["all", historicalId, "all"]);
@@ -203,7 +208,7 @@ describe("Activity reads with a verified session", () => {
       scope: { clinicId: "1" },
       page: 3,
       pageCount: 3,
-      totals: { rowCount: 103, priceCents: "10300" },
+      totals: { rowCount: 103, priceCents: BigInt("10300") },
     });
     expect(offsets).toEqual([100, 100, 102]);
     expect(result?.rows.map(({ id }) => id)).toEqual([

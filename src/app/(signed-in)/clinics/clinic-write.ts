@@ -1,3 +1,5 @@
+import { percentageBasisPoints } from "@/lib/money";
+import type { ClinicId, Revision, TemplateId } from "@/lib/identifiers";
 import {
   CLINIC_NAME_MAX_LENGTH,
   countClinicNameCharacters,
@@ -7,9 +9,9 @@ import type { Clinic } from "@/lib/clinics/clinic";
 import type { TemplateIntent } from "./clinic-template-field";
 
 export type ClinicSavedTarget = {
-  id: string;
-  revision: string;
-  templateId: string | null;
+  id: ClinicId;
+  revision: Revision;
+  templateId: TemplateId | null;
 };
 
 type InvalidClinicFields = {
@@ -59,7 +61,9 @@ function percentageMessage(result: ReturnType<typeof parseClinicPercentage>) {
 
 export function validateClinicFields(
   formData: FormData,
-): InvalidClinicFields | { status: "valid"; name: string; percentage: number } {
+):
+  | InvalidClinicFields
+  | { status: "valid"; name: string; percentageBasisPoints: number } {
   const nameField = formData.get("name");
   const rawName = typeof nameField === "string" ? nameField : "";
   const name = rawName.trim();
@@ -81,7 +85,11 @@ export function validateClinicFields(
       percentageError: percentageMessage(percentage),
     };
   }
-  return { status: "valid", name, percentage: Number(percentage.decimal) };
+  return {
+    status: "valid",
+    name,
+    percentageBasisPoints: percentageBasisPoints(percentage.decimal),
+  };
 }
 
 export function clinicWriteError(error: { code: string; message: string }) {

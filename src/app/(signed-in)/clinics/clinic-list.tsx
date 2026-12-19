@@ -151,7 +151,10 @@ function ClinicRows({
                 <p className="font-label text-label text-on-surface-variant">
                   Porcentaje por defecto{" "}
                   <strong className="ml-1 whitespace-nowrap text-on-surface">
-                    {percentageFormat.format(clinic.percentage)} %
+                    {percentageFormat.format(
+                      clinic.percentageBasisPoints / 100,
+                    )}{" "}
+                    %
                   </strong>
                 </p>
               </div>

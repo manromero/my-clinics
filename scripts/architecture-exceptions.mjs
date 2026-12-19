@@ -6,30 +6,9 @@ const createClinic = group + "clinics/create-clinic.ts";
 const updateClinic = group + "clinics/update-clinic.ts";
 
 // Keep these paths protected when their last callers disappear.
-export const retired = new Set([createClinic, updateClinic]);
+export const retired = new Set([createClinic, updateClinic, decimal]);
 
 export const exceptions = [
-  {
-    rule: "logic-to-ui",
-    from: "lib/clinics/clinic.ts",
-    to: decimal,
-    reason: "Clinic percentages still use the input parser.",
-    task: "07",
-  },
-  {
-    rule: "logic-to-ui",
-    from: group + "activity/_lib/activity-entry.ts",
-    to: decimal,
-    reason: "Activity amounts still use the input parser.",
-    task: "07",
-  },
-  {
-    rule: "logic-to-ui",
-    from: group + "invoices/invoice-contracts.ts",
-    to: decimal,
-    reason: "Invoice gross amounts still use the input parser.",
-    task: "07",
-  },
   {
     rule: "private-route",
     from: "app/login/page.tsx",

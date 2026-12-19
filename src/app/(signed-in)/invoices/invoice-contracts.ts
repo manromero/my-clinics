@@ -1,4 +1,7 @@
-import { parseDecimal } from "@/lib/components/decimal-input/parse-decimal";
+import { dayFirst, madridDate, parseDayFirst } from "@/lib/calendar";
+import { parseMoney, roundedRate } from "@/lib/money";
+
+const invoiceIrpfBasisPoints = 1500;
 
 export type InvoiceInputs = { number: string; date: string; gross: string };
 export type InvoiceClinic = {
@@ -23,22 +26,11 @@ export function invoiceFilename(number: string, clinicName: string) {
 }
 
 export function validIssueDate(value: string) {
-  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return false;
-  const [day, month, year] = value.split("/").map(Number);
-  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return (
-    year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1]
-  );
+  return parseDayFirst(value) !== null;
 }
 
 export function madridToday(now = new Date()) {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Madrid",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(now);
+  return dayFirst(madridDate(now));
 }
 
 export function formatInvoiceCents(cents: bigint) {
@@ -50,18 +42,15 @@ export function formatInvoiceCents(cents: bigint) {
 
 // These are the only five fillable fields. Invalid inputs never reach PDF output.
 export function invoiceFields(inputs: InvoiceInputs) {
-  const parsed = parseDecimal(inputs.gross, {
+  const cents = parseMoney(inputs.gross, {
     allowNegative: false,
     min: "0.01",
   });
   let gross = "",
     withholding = "",
     net = "";
-  if (parsed.status === "valid") {
-    const [integer, fraction = ""] = parsed.decimal.split(".");
-    const cents =
-      BigInt(integer) * BigInt(100) + BigInt(fraction.padEnd(2, "0"));
-    const retained = (cents * BigInt(15) + BigInt(50)) / BigInt(100);
+  if (cents !== null) {
+    const retained = roundedRate(cents, invoiceIrpfBasisPoints);
     gross = formatInvoiceCents(cents);
     withholding = formatInvoiceCents(retained);
     net = formatInvoiceCents(cents - retained);

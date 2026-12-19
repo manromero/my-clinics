@@ -1,3 +1,5 @@
+import { percentageForWrite } from "@/lib/money";
+import { isTemplateId } from "@/lib/identifiers";
 import { createClient } from "@supabase/supabase-js";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { validateClinicFields, type ClinicSaveResult } from "./clinic-write";
@@ -15,7 +17,7 @@ export type ClinicSaveAttempt = {
   phase: "begin" | "finish" | "saved" | "draft";
   submitted?: {
     name: string;
-    percentage: number;
+    percentageBasisPoints: number;
     active: boolean;
     mode: TemplateIntent["kind"];
     template?: Clinic["template"];
@@ -76,7 +78,7 @@ function rememberSaved(
           id: target.id,
           revision: target.revision,
           name: snapshot.name,
-          percentage: snapshot.percentage,
+          percentageBasisPoints: snapshot.percentageBasisPoints,
           active: snapshot.active,
           template:
             target.templateId && snapshot.template
@@ -116,7 +118,7 @@ function changedSinceSubmission(
   return (
     fields.status !== "valid" ||
     fields.name !== previous.name ||
-    fields.percentage !== previous.percentage ||
+    fields.percentageBasisPoints !== previous.percentageBasisPoints ||
     (draft.clinic ? draft.data.get("active") === "active" : true) !==
       previous.active ||
     draft.intent.kind !== previous.mode ||
@@ -206,7 +208,7 @@ export async function saveClinicTemplate(
     clinicId: base?.id ?? null,
     revision: base?.revision ?? null,
     name: checked.name,
-    percentage: checked.percentage,
+    percentage: percentageForWrite(checked.percentageBasisPoints),
     active: base ? data.get("active") === "active" : true,
     mode: intent.kind,
     filename: file?.name,
@@ -240,6 +242,7 @@ export async function saveClinicTemplate(
   }
   if (!attempt) {
     const id = crypto.randomUUID();
+    if (!isTemplateId(id)) throw new Error("Invalid request UUID");
     attempt = {
       id,
       signature,
@@ -247,7 +250,7 @@ export async function saveClinicTemplate(
       base,
       submitted: {
         name: input.name,
-        percentage: input.percentage,
+        percentageBasisPoints: checked.percentageBasisPoints,
         active: input.active,
         mode: input.mode,
         template:

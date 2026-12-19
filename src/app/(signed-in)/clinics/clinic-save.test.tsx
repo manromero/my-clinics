@@ -1,3 +1,4 @@
+import { clinicId, revision, savedTemplateId } from "@/testing/identifiers";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -24,12 +25,12 @@ vi.mock("@/lib/templates/server", () => ({
 }));
 
 const clinic = {
-  id: "9007199254740993",
+  id: clinicId("9007199254740993"),
   name: "Centro",
   active: true,
-  percentage: 20,
-  revision: "4",
-  template: { id: "original", name: "original.pdf" },
+  percentageBasisPoints: 2000,
+  revision: revision("4"),
+  template: { id: savedTemplateId, name: "original.pdf" },
 };
 
 mockDialog();
@@ -49,7 +50,7 @@ it("keeps the saved template when discarding a rejected replacement and saving a
   const user = userEvent.setup();
   server.commit.mockResolvedValue({
     clinicId: clinic.id,
-    revision: "5",
+    revision: revision("5"),
     templateId: clinic.template.id,
     cleanupPending: false,
   });

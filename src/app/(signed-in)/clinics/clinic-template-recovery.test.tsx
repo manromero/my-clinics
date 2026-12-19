@@ -1,3 +1,9 @@
+import {
+  clinicId,
+  revision,
+  savedTemplateId,
+  templateId,
+} from "@/testing/identifiers";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { webcrypto } from "node:crypto";
@@ -77,8 +83,8 @@ it.each([
       onCancel = vi.fn();
     const firstFile = await pdf("submitted.pdf"),
       newFile = await pdf("newer.pdf");
-    const targetId = scenario.create ? "101" : "1",
-      committedRevision = scenario.create ? "1" : "3";
+    const targetId = clinicId(scenario.create ? "101" : "1"),
+      committedRevision = revision(scenario.create ? "1" : "3");
     let firstId = "",
       firstResponse = true,
       cleanupCalls = 0;
@@ -88,7 +94,7 @@ it.each([
       target: {
         id: targetId,
         revision: committedRevision,
-        templateId: firstId,
+        templateId: templateId(firstId),
       },
     });
     vi.mocked(finishClinicSave).mockImplementation(async (id) => {
@@ -100,8 +106,8 @@ it.each([
           cleanupPending: false,
           target: {
             id: targetId,
-            revision: String(Number(committedRevision) + 1),
-            templateId: latest.mode === "replace" ? id : firstId,
+            revision: revision(scenario.create ? "2" : "4"),
+            templateId: templateId(latest.mode === "replace" ? id : firstId),
           },
         };
       }
@@ -132,12 +138,12 @@ it.each([
               scenario.create
                 ? undefined
                 : {
-                    id: "1",
+                    id: clinicId("1"),
                     name: "Initial clinic",
-                    percentage: 25,
+                    percentageBasisPoints: 2500,
                     active: true,
-                    revision: "2",
-                    template: { id: "old", name: "old.pdf" },
+                    revision: revision("2"),
+                    template: { id: savedTemplateId, name: "old.pdf" },
                   }
             }
             save={vi.fn()}

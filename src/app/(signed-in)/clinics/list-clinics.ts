@@ -1,20 +1,19 @@
 import "server-only";
 
-import {
-  isClinicId,
-  parseClinicPercentage,
-  type Clinic,
-} from "@/lib/clinics/clinic";
+import { isClinicId, isRevision, isTemplateId } from "@/lib/identifiers";
+import { percentageBasisPoints } from "@/lib/money";
+import type { Clinic } from "@/lib/clinics/clinic";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireSupabaseSession } from "@/lib/supabase/session";
 
 // PostgreSQL casts bigint values to text before transport.
 export type ClinicRow = Pick<
   Database["public"]["Tables"]["clinics"]["Row"],
-  "name" | "percentage" | "active"
+  "name" | "active"
 > & {
   id: string;
   template_revision: string;
+  percentage: string;
 };
 type Client = Awaited<ReturnType<typeof requireSupabaseSession>>["client"];
 type TemplateLink = { clinic_id: string; template_id: string };
@@ -24,16 +23,14 @@ function mapClinic(row: ClinicRow): Clinic {
     !isClinicId(row.id) ||
     typeof row.name !== "string" ||
     !row.name.trim() ||
-    typeof row.percentage !== "number" ||
-    parseClinicPercentage(String(row.percentage)).status !== "valid" ||
     typeof row.active !== "boolean" ||
-    !isClinicId(row.template_revision)
+    !isRevision(row.template_revision)
   )
     throw new Error("Invalid clinic row");
   return {
     id: row.id,
     name: row.name,
-    percentage: row.percentage,
+    percentageBasisPoints: percentageBasisPoints(row.percentage),
     active: row.active,
     revision: row.template_revision,
     template: undefined,
@@ -46,7 +43,7 @@ async function readClinics(client: Client) {
   for (;;) {
     const query = client
       .from("clinics")
-      .select("id::text,name,percentage,active,template_revision::text")
+      .select("id::text,name,percentage::text,active,template_revision::text")
       .order("id")
       .limit(100);
     if (cursor) query.gt("id", cursor);
@@ -114,16 +111,15 @@ export async function listClinics() {
           .overrideTypes<TemplateLink[], { merge: false }>(),
       (link) => link.clinic_id,
     );
-    const templateIds = Array.from(links.values(), (link) => {
-      if (
-        typeof link.template_id !== "string" ||
-        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(link.template_id)
-      )
-        throw new Error("Invalid template ID");
-      return link.template_id;
-    });
+    const templates = new Map(
+      Array.from(links, ([clinicId, link]) => {
+        if (!isTemplateId(link.template_id))
+          throw new Error("Invalid template ID");
+        return [clinicId, link.template_id] as const;
+      }),
+    );
     const names = await readMetadata(
-      templateIds,
+      [...templates.values()],
       (ids) =>
         client
           .from("template_save_requests")
@@ -133,11 +129,11 @@ export async function listClinics() {
       (row) => row.id,
     );
     for (const clinic of clinics) {
-      const link = links.get(clinic.id);
-      if (!link) continue;
-      const name = names.get(link.template_id)?.original_filename;
+      const templateId = templates.get(clinic.id);
+      if (!templateId) continue;
+      const name = names.get(templateId)?.original_filename;
       if (typeof name !== "string" || !name.trim()) return null;
-      clinic.template = { id: link.template_id, name };
+      clinic.template = { id: templateId, name };
     }
     return clinics;
   } catch {

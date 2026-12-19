@@ -1,3 +1,4 @@
+import { clinicId } from "@/testing/identifiers";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
@@ -31,9 +32,9 @@ afterEach(() => {
 });
 
 const clinic: Clinic = {
-  id: "1",
+  id: clinicId("1"),
   name: "Clínica Sintética",
-  percentage: 30,
+  percentageBasisPoints: 3000,
   active: true,
 };
 const ownerId = "verified-owner";

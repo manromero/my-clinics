@@ -97,7 +97,9 @@ export function ClinicForm({
   const [name, setName] = useDraftState(`${draftKey}:name`, clinic?.name ?? "");
   const [percentage, setPercentage] = useDraftState(
     `${draftKey}:percentage`,
-    clinic ? clinic.percentage.toFixed(2).replace(".", ",") : "",
+    clinic
+      ? (clinic.percentageBasisPoints / 100).toFixed(2).replace(".", ",")
+      : "",
   );
   const [result, setResult] = useState<ClinicSaveResult | null>(null);
   // The retained operation survives navigation; transient feedback does not.
