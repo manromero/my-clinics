@@ -1,6 +1,6 @@
 # Task 09 — Refactor shared UI components
 
-Status: `in_progress`
+Status: `done` — [PR #98](https://github.com/manromero/my-clinics/pull/98)
 
 ## Objective
 
