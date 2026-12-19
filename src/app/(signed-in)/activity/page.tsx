@@ -9,7 +9,7 @@ import { PageHeader } from "@/lib/components/page-header/page-header";
 import { requireSupabaseSession } from "@/lib/supabase/session";
 import { SignedInPage } from "../_components/signed-in-history-guard";
 import { MonthlyScopeFilters } from "@/lib/components/monthly-scope-filters/monthly-scope-filters";
-import { ActivityLoadError } from "./_components/activity-load-error";
+import { LoadError } from "../_components/load-error";
 import { ActivityPageLinks } from "./_components/activity-page-links";
 import { SavedActivityResults } from "./_components/saved-activity-results";
 import type { ActivityDraft } from "./_lib/activity-entry";
@@ -44,7 +44,12 @@ async function SavedActivity({
     return (
       <>
         <PageHeader title="Actividad mensual" />
-        <ActivityLoadError />
+        <LoadError
+          title="No se pudo cargar la actividad"
+          pendingLabel="Cargando actividad…"
+        >
+          Vuelve a intentarlo para consultar los registros del periodo.
+        </LoadError>
       </>
     );
   }

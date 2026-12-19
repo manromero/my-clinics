@@ -1,6 +1,6 @@
 # Task 09 — Refactor shared UI components
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

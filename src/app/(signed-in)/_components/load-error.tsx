@@ -4,21 +4,28 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Alert } from "@/lib/components/alert/alert";
 
-export function SummaryLoadError() {
+type LoadErrorProps = {
+  title: string;
+  pendingLabel: string;
+  children: string;
+};
+
+export function LoadError({ title, pendingLabel, children }: LoadErrorProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+
   return (
     <Alert
-      title="No se pudo cargar el resumen"
+      title={title}
       variant="error"
       announcement="assertive"
       action={{
-        label: pending ? "Cargando resumen…" : "Reintentar",
+        label: pending ? pendingLabel : "Reintentar",
         onClick: () => startTransition(() => router.refresh()),
         pending,
       }}
     >
-      Vuelve a intentarlo para consultar los totales del periodo.
+      {children}
     </Alert>
   );
 }

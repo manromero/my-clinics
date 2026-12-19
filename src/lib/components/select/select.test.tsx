@@ -21,6 +21,22 @@ const options: SelectProps["options"] = [
 ];
 
 describe("Select", () => {
+  it("can hide the filter requirement without changing its label or native validity", () => {
+    render(
+      <Select
+        label="Clínica"
+        options={options}
+        placeholder="Elige una clínica"
+        required
+        showRequirement={false}
+      />,
+    );
+    const filter = screen.getByRole("combobox", { name: "Clínica" });
+    expect(filter).toBeRequired();
+    expect(filter).toBeInvalid();
+    expect(screen.queryByText("Obligatorio")).not.toBeInTheDocument();
+  });
+
   it("associates its label, requirement and deduplicated descriptions and removes local descriptions", async () => {
     const user = userEvent.setup();
     const { rerender } = render(

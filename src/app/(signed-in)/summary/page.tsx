@@ -16,7 +16,7 @@ import {
 } from "@/lib/monthly-scope/monthly-scope";
 import { requireSupabaseSession } from "@/lib/supabase/session";
 import { SignedInPage } from "../_components/signed-in-history-guard";
-import { SummaryLoadError } from "./_components/summary-load-error";
+import { LoadError } from "../_components/load-error";
 import { SummaryResults } from "./_components/summary-results";
 import { readSummary } from "./_lib/read-summary";
 
@@ -37,7 +37,12 @@ async function SavedSummary({
     return (
       <>
         <PageHeader title="Resumen mensual" />
-        <SummaryLoadError />
+        <LoadError
+          title="No se pudo cargar el resumen"
+          pendingLabel="Cargando resumen…"
+        >
+          Vuelve a intentarlo para consultar los totales del periodo.
+        </LoadError>
       </>
     );
   }

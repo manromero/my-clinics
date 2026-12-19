@@ -37,8 +37,8 @@ export function ButtonSpecimen() {
   return (
     <div className="space-y-6">
       <p className="text-sm leading-6 text-on-surface-variant">
-        Activa cualquier variante con un clic, Intro o Espacio. Los iconos
-        acompañan siempre a una etiqueta.
+        Activa el botón con un clic, Intro o Espacio. Los iconos son
+        decorativos. Durante la espera, la etiqueta sigue visible.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => setCount(count + 1)} startIcon={<PlusIcon />}>
