@@ -6,9 +6,8 @@ import { Alert } from "@/lib/components/alert/alert";
 import { Button } from "@/lib/components/button/button";
 import { PageHeader } from "@/lib/components/page-header/page-header";
 import { ClinicForm } from "./clinic-form";
-import { createClinic } from "./create-clinic";
 
-export function ClinicCreation() {
+export function ClinicCreation({ ownerId }: { ownerId: string }) {
   const [open, setOpen] = useDraftState("clinic-creation-open", false);
   const [saved, setSaved] = useState(false);
 
@@ -43,8 +42,7 @@ export function ClinicCreation() {
       />
       {open && (
         <ClinicForm
-          templatePersistence
-          save={createClinic}
+          ownerId={ownerId}
           onCancel={() => setOpen(false)}
           onSaved={() => {
             setSaved(true);

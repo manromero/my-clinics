@@ -153,8 +153,12 @@ Spanish feedback and can offer the same retry for several causes. Log only
 fixed operation labels for unexpected exceptions. Never log response bodies,
 exception messages, credentials, PDF data or private records.
 
-1. `SavedClinics` and `InvoicesPage` call [listClinics](../src/lib/clinics/list-clinics.ts).
-   It authorizes the read and uses the same session for all pages. Order by a
+1. [Clinic reads](../src/lib/clinics/list-clinics.ts) share a cursor and
+   row validation. `SavedClinics` uses `listClinics` for editing, and
+   `InvoicesPage` uses `listInvoiceClinics` for selection and template identity.
+   Activity and Summary pass their verified client to `readMonthlyClinics`
+   to skip template queries and apply monthly eligibility separately.
+   Use the same session for all pages. Order by a
    unique key, advance the cursor using the exact last ID and continue until
    an empty page, even after a short one. For bounded metadata filters, remove
    each returned key from the requested set until exhausted or an empty page.
@@ -211,12 +215,14 @@ and signs. It cannot verify layout.
 
 Follow `clinics/clinic-form.tsx` through `template-save.ts` to the begin,
 finish and cancel actions in `template-actions.ts`, even for a save without
-a PDF. Each action verifies its session. Follow field validation in
-`clinic-write.ts` and `src/lib/clinics/clinic.ts`, then the authorized
-template operation through `src/lib/templates/server.ts` and
-`infrastructure.ts`. Keep one save operation under `src/lib/clinics` as
-persistence migrates. Keep form interaction and route invalidation at the
-route. Do not extend the legacy create/update callbacks.
+a PDF. The route adapts form fields and Spanish validation feedback
+in `clinic-write.ts`. The [pure clinic rules](../src/lib/clinics/clinic.ts)
+check the submitted length before trimming and parse percentages in basis
+points. The [save operation](../src/lib/clinics/save-clinic.ts) checks the
+current session against the draft owner at every step. It delegates to
+`src/lib/templates/server.ts` and `infrastructure.ts`, checking for a recorded
+outcome before committing. After a confirmed write the route invalidates
+Clinics, Activity, Summary and Invoices.
 
 Exercise `clinics/template-actions.test.ts` for redirects, conflicts and
 lost responses, `clinics/template-save.test.ts` for retries and

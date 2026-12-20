@@ -20,7 +20,7 @@ function form() {
     onCancel = vi.fn();
   render(
     <ClinicForm
-      templatePersistence
+      ownerId="owner"
       clinic={{
         id: clinicId("1"),
         name: "Synthetic",
@@ -29,7 +29,6 @@ function form() {
         revision: revision("2"),
         template: { id: savedTemplateId, name: "saved.pdf" },
       }}
-      save={vi.fn()}
       onSaved={onSaved}
       onCancel={onCancel}
     />,

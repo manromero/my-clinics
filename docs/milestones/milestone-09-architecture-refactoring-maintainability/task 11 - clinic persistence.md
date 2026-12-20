@@ -1,6 +1,6 @@
 # Task 11 — Consolidate clinic persistence
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

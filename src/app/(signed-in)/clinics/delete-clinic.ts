@@ -1,7 +1,6 @@
 "use server";
 
-import { destinations } from "@/lib/navigation";
-import { revalidatePath } from "next/cache";
+import { invalidateClinicViews } from "./invalidate-clinic-views";
 import { deleteOwnedClinic } from "@/lib/clinics/delete-clinic";
 
 export type ClinicDeleteResult =
@@ -15,9 +14,6 @@ export async function deleteClinic(
   const result = await deleteOwnedClinic(id, expectedOwnerId, templateId);
   if (!result.ok) return "detail" in result ? result.detail : "failed";
 
-  revalidatePath(destinations.clinics.href);
-  revalidatePath(destinations.summary.href);
-  revalidatePath(destinations.activity.href);
-  revalidatePath(destinations.invoices.href);
+  invalidateClinicViews();
   return "deleted";
 }

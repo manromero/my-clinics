@@ -21,7 +21,7 @@ export default async function ClinicsPage() {
       renderId={crypto.randomUUID()}
     >
       <PageContainer as="main" className="flex-1 space-y-8">
-        <ClinicCreation />
+        <ClinicCreation ownerId={user.id} />
         <Suspense fallback={<DestinationLoading label="Cargando clínicas…" />}>
           <SavedClinics ownerId={user.id} />
         </Suspense>

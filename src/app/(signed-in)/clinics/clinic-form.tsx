@@ -35,9 +35,7 @@ import {
 import {
   ClinicTemplateField,
   initialTemplateDraft,
-  type StoredTemplate,
   type TemplateDraft,
-  type TemplateIntent,
 } from "./clinic-template-field";
 
 const stateOptions = [
@@ -47,26 +45,19 @@ const stateOptions = [
 
 export function ClinicForm({
   clinic: initialClinic,
-  save,
+  ownerId,
   deletion,
   onCancel,
   onSaved,
-  templateDemo,
-  templatePersistence = false,
 }: {
   clinic?: Clinic;
-  save: (data: FormData) => Promise<ClinicSaveResult>;
+  ownerId: string;
   deletion?: {
     remove: () => Promise<ClinicDeleteResult>;
     onDeleted: () => void;
   };
   onCancel: (result: ClinicSaveResult | null) => void;
   onSaved: () => void;
-  templateDemo?: {
-    stored?: StoredTemplate;
-    save: (data: FormData, intent: TemplateIntent) => Promise<ClinicSaveResult>;
-  };
-  templatePersistence?: boolean;
 }) {
   const conceal = useContext(ConcealSignedInContent);
   const draftKey = `clinic-form:${initialClinic?.id ?? "new"}`;
@@ -83,6 +74,7 @@ export function ClinicForm({
     null,
   );
   const attempts = {
+    ownerId,
     current: attempt,
     set: (value: ClinicSaveAttempt | null) => {
       attempts.current = value;
@@ -179,7 +171,6 @@ export function ClinicForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     if (saving.current || deleteStage === "confirm") return;
     if (
-      (templateDemo || templatePersistence) &&
       !savedCleanupPending &&
       (templateDraft.pending ||
         templateDraft.rejection ||
@@ -191,11 +182,12 @@ export function ClinicForm({
     setResult(null);
     setPending(true);
     try {
-      const response = await (templatePersistence
-        ? saveClinicTemplate(formData, templateDraft.intent, clinic, attempts)
-        : templateDemo
-          ? templateDemo.save(formData, templateDraft.intent)
-          : save(formData));
+      const response = await saveClinicTemplate(
+        formData,
+        templateDraft.intent,
+        clinic,
+        attempts,
+      );
       if (response.status === "recovered") {
         retainRecoveredDraft(response);
       } else if (response.status === "saved") {
@@ -226,44 +218,42 @@ export function ClinicForm({
     saving.current = true;
     setPending(true);
     try {
-      if (templatePersistence) {
-        const cancelled = await cancelTemplateAttempt(
-          attempts,
-          nameInput.current?.form
-            ? {
-                data: new FormData(nameInput.current.form),
-                intent: templateDraft.intent,
-                clinic,
-              }
-            : undefined,
-        );
-        if (cancelled.status === "recovered") {
-          retainRecoveredDraft(cancelled);
-          return;
-        }
-        if (cancelled.status === "invalid" || cancelled.status === "missing") {
-          setResult(cancelled);
-          return;
-        }
-        if (cancelled.status === "saved" && cancelled.cleanupPending) {
-          notifyDataChanged();
-          setResult(cancelled);
-          return;
-        }
-        if (cancelled.status === "failed" || cancelled.cleanupPending) {
-          setResult({
-            status: "failed",
-            message:
-              "No se pudo completar la limpieza de este intento. Reintenta Cancelar; tus datos guardados se conservan.",
-          });
-          return;
-        }
-        if (cancelled.status === "saved") {
-          clearDraft(draftKey);
-          notifyDataChanged();
-          onSaved();
-          return;
-        }
+      const cancelled = await cancelTemplateAttempt(
+        attempts,
+        nameInput.current?.form
+          ? {
+              data: new FormData(nameInput.current.form),
+              intent: templateDraft.intent,
+              clinic,
+            }
+          : undefined,
+      );
+      if (cancelled.status === "recovered") {
+        retainRecoveredDraft(cancelled);
+        return;
+      }
+      if (cancelled.status === "invalid" || cancelled.status === "missing") {
+        setResult(cancelled);
+        return;
+      }
+      if (cancelled.status === "saved" && cancelled.cleanupPending) {
+        notifyDataChanged();
+        setResult(cancelled);
+        return;
+      }
+      if (cancelled.status === "failed" || cancelled.cleanupPending) {
+        setResult({
+          status: "failed",
+          message:
+            "No se pudo completar la limpieza de este intento. Reintenta Cancelar; tus datos guardados se conservan.",
+        });
+        return;
+      }
+      if (cancelled.status === "saved") {
+        clearDraft(draftKey);
+        notifyDataChanged();
+        onSaved();
+        return;
       }
       clearDraft(draftKey);
       onCancel(result);
@@ -404,15 +394,8 @@ export function ClinicForm({
             required
             error={fieldErrors?.percentageError}
           />
-          {templateDemo && (
-            <p className="rounded-lg bg-surface-container-low p-3 text-sm">
-              Demostración local: Guardar simula el resultado. No se guarda ni
-              sube la plantilla.
-            </p>
-          )}
           <ClinicTemplateField
-            stored={templateDemo?.stored ?? clinic?.template}
-            enabled={!!templateDemo || templatePersistence}
+            stored={clinic?.template}
             draft={templateDraft}
             onChange={setTemplateDraft}
           />

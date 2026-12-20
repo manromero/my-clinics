@@ -71,7 +71,7 @@ it.each(["success", "failure", "lost-response"])(
     });
     render(
       <ClinicForm
-        templatePersistence
+        ownerId="owner"
         clinic={{
           id: clinicId("1"),
           name: "Saved clinic",
@@ -80,7 +80,6 @@ it.each(["success", "failure", "lost-response"])(
           revision: revision("2"),
           template: { id: savedTemplateId, name: "saved.pdf" },
         }}
-        save={vi.fn()}
         onCancel={vi.fn()}
         onSaved={onSaved}
       />,
@@ -120,7 +119,7 @@ function retainedForm(store: DraftStore, onSaved: () => void, visible = true) {
     <ContinuityDrafts.Provider value={{ store, scope: "clinic-test-session" }}>
       {visible && (
         <ClinicForm
-          templatePersistence
+          ownerId="owner"
           clinic={{
             id: clinicId("1"),
             name: "Committed name",
@@ -128,7 +127,6 @@ function retainedForm(store: DraftStore, onSaved: () => void, visible = true) {
             active: true,
             revision: revision("2"),
           }}
-          save={vi.fn()}
           onCancel={vi.fn()}
           onSaved={onSaved}
         />
@@ -204,7 +202,7 @@ it.each(["cancel", "reset-recovery"])(
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
     const id = vi.mocked(beginClinicSave).mock.calls[0][0].requestId;
     expect(beginClinicSave).toHaveBeenCalledTimes(1);
-    expect(cancelClinicSave).toHaveBeenCalledExactlyOnceWith(id);
+    expect(cancelClinicSave).toHaveBeenCalledExactlyOnceWith(id, "owner");
     for (const [requestId] of vi.mocked(finishClinicSave).mock.calls)
       expect(requestId).toBe(id);
     view.unmount();

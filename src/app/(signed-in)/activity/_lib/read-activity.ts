@@ -1,8 +1,8 @@
 import "server-only";
 
+import { readMonthlyClinics } from "@/lib/clinics/list-clinics";
 import {
   monthlyDateRange,
-  readMonthlyClinics,
   readMonthlyTotals,
 } from "@/lib/monthly-scope/read-monthly-activity";
 import { isActivityId, isClinicId } from "@/lib/identifiers";
@@ -165,11 +165,13 @@ export async function readActivity(
   const { client } = await requireSupabaseSession();
   try {
     const range = monthlyDateRange(period);
-    const [accountClinics, monthlyTotals, lastEntered] = await Promise.all([
+    const [clinics, monthlyTotals, lastEntered] = await Promise.all([
       readMonthlyClinics(client),
       readMonthlyTotals(client, range, null),
       readLastEnteredDate(client, range),
     ]);
+    if (!clinics.ok) return null;
+    const accountClinics = clinics.data;
     const historicalClinics = clinicIdsWithActivity(monthlyTotals.clinics);
     const clinicOptions = monthlyClinicOptions(
       accountClinics,
