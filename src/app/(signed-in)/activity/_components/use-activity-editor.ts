@@ -33,15 +33,25 @@ function savedNotice(scope: ActivityViewData["scope"], draft: ActivityDraft) {
   const changedClinic =
     scope.clinicId !== null && scope.clinicId !== draft.clinicId;
   if (changedMonth && changedClinic) {
-    return `Actividad guardada con fecha ${formatActivityDate(draft.date)} en otra clínica. Cambia el periodo y el filtro para verla.`;
+    return {
+      message: `Actividad guardada con fecha ${formatActivityDate(draft.date)} en otra clínica. Cambia el periodo y el filtro para verla.`,
+      leavesScope: true,
+    };
   }
   if (changedMonth) {
-    return `Actividad guardada con fecha ${formatActivityDate(draft.date)}. Cambia el periodo para verla.`;
+    return {
+      message: `Actividad guardada con fecha ${formatActivityDate(draft.date)}. Cambia el periodo para verla.`,
+      leavesScope: true,
+    };
   }
   if (changedClinic) {
-    return "Actividad guardada en otra clínica. Cambia el filtro para verla.";
+    return {
+      message:
+        "Actividad guardada en otra clínica. Cambia el filtro para verla.",
+      leavesScope: true,
+    };
   }
-  return "Actividad guardada.";
+  return { message: "Actividad guardada.", leavesScope: false };
 }
 
 type ActivityOutcome = "saved" | "session-changed" | keyof typeof writeErrors;
@@ -69,15 +79,15 @@ export function useActivityEditor(
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState("");
   const inFlight = useRef(false);
-  const opener = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const row = operation && "row" in operation ? operation.row : undefined;
   const deleting = operation?.kind === "delete";
 
   useEffect(() => {
-    if (operation || !opener.current) return;
-    const trigger = opener.current;
-    opener.current = null;
+    if (operation || !returnFocus.current) return;
+    const trigger = returnFocus.current;
+    returnFocus.current = null;
     if (trigger.isConnected && trigger.getClientRects().length) {
       trigger.focus();
     } else {
@@ -86,7 +96,7 @@ export function useActivityEditor(
   }, [operation]);
 
   function openOperation(next: Operation, trigger: HTMLButtonElement) {
-    opener.current = trigger;
+    returnFocus.current = trigger;
     setNotice("");
     setError(undefined);
     setOperation(next);
@@ -105,7 +115,7 @@ export function useActivityEditor(
 
   async function write(
     action: () => Promise<ActivityOutcome>,
-    success: string,
+    success: { message: string; leavesScope: boolean },
     failure: string,
     onSaved?: () => void,
   ) {
@@ -132,7 +142,9 @@ export function useActivityEditor(
       clearDraft("activity-form:");
       notifyDataChanged();
       onSaved?.();
-      setNotice(success);
+      // The old row can remain mounted until the refreshed list streams in.
+      if (row && success.leavesScope) returnFocus.current = listHeading.current;
+      setNotice(success.message);
       setOperation(null);
     } catch {
       setError(failure);
@@ -158,7 +170,7 @@ export function useActivityEditor(
     if (!deleting || !row) return;
     return write(
       () => deleteActivityAction(row.id),
-      "Actividad eliminada.",
+      { message: "Actividad eliminada.", leavesScope: true },
       "Vuelve a intentarlo para eliminar el registro.",
     );
   }

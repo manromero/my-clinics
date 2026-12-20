@@ -71,6 +71,14 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 
+// A confirmed write can resolve before the refreshed list removes the opener.
+function visibleTrigger(trigger: HTMLElement) {
+  Object.defineProperty(trigger, "getClientRects", {
+    value: () => [new DOMRect(0, 0, 40, 40)],
+  });
+  return trigger;
+}
+
 function openResults(view = data) {
   const save = vi.fn();
   const remove = vi.fn();
@@ -145,8 +153,9 @@ it("marks the negative entry in both layouts and only deletes that row after con
   const trigger = cards.getByRole("button", {
     name: /Eliminar actividad.*Gasto/,
   });
-  await user.click(trigger);
+  await user.click(visibleTrigger(trigger));
   await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(trigger).toHaveFocus();
   expect(remove).not.toHaveBeenCalled();
   await user.click(trigger);
   await user.click(screen.getByRole("button", { name: "Eliminar" }));
@@ -156,6 +165,9 @@ it("marks the negative entry in both layouts and only deletes that row after con
   expect(remove).toHaveBeenCalledExactlyOnceWith("9007199254740993");
   await user.click(screen.getByRole("button", { name: "Eliminar" }));
   expect(await screen.findByText("Actividad eliminada.")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Registros de actividad" }),
+  ).toHaveFocus();
   expect(remove.mock.calls).toEqual([
     ["9007199254740993"],
     ["9007199254740993"],
@@ -215,7 +227,9 @@ it.each(["table", "list"] as const)(
     expect(layout.getByText("0,30 €")).toBeInTheDocument();
     expect(layout.getByText("-3,00 €")).toBeInTheDocument();
     await user.click(
-      layout.getByRole("button", { name: /Editar actividad.*Gasto/ }),
+      visibleTrigger(
+        layout.getByRole("button", { name: /Editar actividad.*Gasto/ }),
+      ),
     );
     fireEvent.change(screen.getByLabelText("Fecha"), {
       target: { value: "2026-11-01" },
