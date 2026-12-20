@@ -2,7 +2,18 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { fixtureSession, storeSession } from "@/testing/ssr-session";
+import { deleteActivity } from "./write-activity";
 import { readActivity } from "./read-activity";
+
+async function loadPage(
+  period: { year: number; month: number },
+  clinic: string,
+  page: number,
+) {
+  const result = await readActivity(period, { clinic, page });
+  if (!result.ok) throw new Error(result.reason);
+  return result.data;
+}
 
 describe("Activity reads with a verified session", () => {
   it("reads exact scoped activity using the current owner after an account change", async () => {
@@ -95,7 +106,7 @@ describe("Activity reads with a verified session", () => {
     vi.stubGlobal("fetch", fetch);
 
     const period = { year: 9999, month: 12 };
-    const first = await readActivity(period, historicalId, undefined);
+    const first = await loadPage(period, historicalId, 1);
     expect(first?.scope.clinicId).toBe(historicalId);
     expect(first?.clinicOptions.map(({ id }) => id)).toEqual([
       activeId,
@@ -115,7 +126,7 @@ describe("Activity reads with a verified session", () => {
     expect(first?.lastEntered).toBe("9999-12-02");
     session = fixtureSession(7200, "second-account", "second-owner");
     storeSession(session);
-    const second = await readActivity(period, historicalId, undefined);
+    const second = await loadPage(period, historicalId, 1);
     expect(second).toMatchObject({
       scope: { clinicId: null },
       rows: [],
@@ -136,6 +147,8 @@ describe("Activity reads with a verified session", () => {
     storeSession(session);
     const offsets: number[] = [];
     let fail = true;
+    let count = 103;
+    let repeated = false;
     vi.stubGlobal(
       "fetch",
       vi
@@ -162,12 +175,18 @@ describe("Activity reads with a verified session", () => {
             );
           if (url.pathname.endsWith("/activity_period_totals"))
             return Response.json({
-              price: "103.00",
+              price: count + ".00",
               gross: "0",
               net: "0",
-              row_count: "103",
+              row_count: String(count),
               clinics: [{ clinic_id: "1" }],
             });
+          if (url.pathname.endsWith("/delete_activity")) {
+            const { p_id } = JSON.parse(String(init?.body));
+            expect(p_id).toBe("9007199254741093");
+            count--;
+            return Response.json(p_id);
+          }
           expect(url.pathname).toBe("/rest/v1/activity");
           if (url.searchParams.get("select") === "activity_date")
             return Response.json([{ activity_date: "2026-12-01" }]);
@@ -181,10 +200,11 @@ describe("Activity reads with a verified session", () => {
             );
           return Response.json(
             Array.from(
-              { length: Math.min(limit, 2, 103 - offset) },
+              { length: Math.min(limit, 2, count - offset) },
               (_, index) => ({
                 activity_key: String(
-                  BigInt("9007199254740993") + BigInt(offset + index),
+                  BigInt("9007199254740993") +
+                    BigInt(repeated ? index : offset + index),
                 ),
                 clinic_key: "1",
                 activity_date: "2026-12-31",
@@ -201,9 +221,11 @@ describe("Activity reads with a verified session", () => {
         }),
     );
     const period = { year: 2026, month: 12 };
-    await expect(readActivity(period, "1", "3")).resolves.toBeNull();
+    await expect(
+      readActivity(period, { clinic: "1", page: 3 }),
+    ).resolves.toEqual({ ok: false, reason: "unavailable" });
     fail = false;
-    const result = await readActivity(period, "1", "3");
+    const result = await loadPage(period, "1", 3);
     expect(result).toMatchObject({
       scope: { clinicId: "1" },
       page: 3,
@@ -216,5 +238,29 @@ describe("Activity reads with a verified session", () => {
       "9007199254741094",
       "9007199254741095",
     ]);
+    // Removing the only record on the last page must select the previous full page.
+    count = 101;
+    const last = await loadPage(period, "1", 3);
+    expect(last.rows).toHaveLength(1);
+    expect(await deleteActivity(last.rows[0].id, session.user.id)).toEqual({
+      ok: true,
+      data: last.rows[0].id,
+    });
+    const corrected = await loadPage(period, "1", 3);
+    const first = await loadPage(period, "1", 1);
+    expect(corrected).toMatchObject({
+      page: 2,
+      pageCount: 2,
+      totals: { rowCount: 100, priceCents: BigInt(10000) },
+    });
+    expect([...first.rows, ...corrected.rows].map((row) => row.id)).toEqual(
+      Array.from({ length: 100 }, (_, i) =>
+        String(BigInt("9007199254740993") + BigInt(i)),
+      ),
+    );
+    repeated = true;
+    await expect(
+      readActivity(period, { clinic: "1", page: 2 }),
+    ).resolves.toEqual({ ok: false, reason: "malformed" });
   });
 });

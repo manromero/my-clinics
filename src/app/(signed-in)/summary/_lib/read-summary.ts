@@ -22,12 +22,12 @@ export async function readSummary(
       readMonthlyClinics(client),
       readMonthlyTotals(client, monthlyDateRange(period)),
     ]);
-    if (!clinics.ok) return null;
+    if (!clinics.ok || !totals.ok) return null;
     return buildSummaryView(
       period,
       requestedClinic,
       clinics.data,
-      totals.clinics,
+      totals.data.clinics,
     );
   } catch {
     return null;

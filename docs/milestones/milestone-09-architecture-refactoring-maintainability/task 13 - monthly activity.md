@@ -1,6 +1,6 @@
 # Task 13 — Refactor monthly activity
 
-Status: `pending`
+Status: `done` — [PR #102](https://github.com/manromero/my-clinics/pull/102)
 
 ## Objective
 

@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { fixtureSession, storeSession } from "@/testing/ssr-session";
-import { readActivity } from "@/app/(signed-in)/activity/_lib/read-activity";
+import { readActivity } from "@/lib/activity/read-activity";
 import {
   beginClinicSave,
   finishClinicSave,
@@ -45,7 +45,7 @@ describe("Protected data entry points", () => {
         "redirect: /login",
       );
       await expect(
-        readActivity({ year: 2026, month: 12 }, undefined, undefined),
+        readActivity({ year: 2026, month: 12 }, { page: 1 }),
       ).rejects.toThrow("redirect: /login");
       await expect(beginClinicSave(draft, "fixture-user")).rejects.toThrow(
         "redirect: /login",
