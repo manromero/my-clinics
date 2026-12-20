@@ -1,6 +1,6 @@
 # Task 11 — Consolidate clinic persistence
 
-Status: `in_progress`
+Status: `done` — [PR #100](https://github.com/manromero/my-clinics/pull/100)
 
 ## Objective
 
