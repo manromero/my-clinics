@@ -5,6 +5,10 @@ const decimal = "lib/components/decimal-input/parse-decimal.ts";
 export const retired = new Set([
   group + "clinics/create-clinic.ts",
   group + "clinics/update-clinic.ts",
+  group + "activity/_lib/activity-entry.ts",
+  group + "activity/_lib/activity-view.ts",
+  group + "activity/_lib/read-activity.ts",
+  group + "activity/_lib/write-activity.ts",
   decimal,
   group + "clinics/sign-out.ts",
   group + "clinics/list-clinics.ts",

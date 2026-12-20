@@ -188,16 +188,15 @@ The named files are present today.
 
 Start with [rounding](requirements.md#currency-and-rounding). The Activity
 feature owns the pure preview, currently `activityEarnings` in
-`activity/_lib/activity-entry.ts`, called by `activity/_components/activity-form.tsx`.
-Put new domain logic in `src/lib/activity`. Share exact arithmetic there
-through the money module as it becomes available. For a persisted rule,
-trace `activity/_lib/write-activity.ts` to the RPCs and generated gross and
+`src/lib/activity/activity-entry.ts`, called by `activity/_components/activity-form.tsx`.
+The preview uses exact arithmetic from `src/lib/money.ts`. For a persisted rule,
+trace `src/lib/activity/write-activity.ts` to the RPCs and generated gross and
 net columns in [30-activity.sql](../supabase/schemas/30-activity.sql).
 PostgreSQL computes saved figures. Summary consumes rounded rows, and
 invoices have an independent withholding policy.
 
 Compare the same signed half-cent and direct-entry examples in
-`activity/_lib/activity-entry.test.ts` and
+`src/lib/activity/activity-entry.test.ts` and
 [SQL tests](../supabase/tests/30-activity.sql). Check the roll-up in
 `summary/_lib/summary-view.test.ts`. A preview-only change cannot change saved totals.
 

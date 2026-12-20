@@ -1,6 +1,6 @@
 import { madridDate, monthKey, type MonthlyPeriod } from "@/lib/calendar";
 import { centsDecimal, parseMoney, roundedRate } from "@/lib/money";
-import type { ActivityRow } from "./activity-view";
+import type { ActivityRow } from "./activity";
 
 export const defaultIrpfBasisPoints = 1500;
 

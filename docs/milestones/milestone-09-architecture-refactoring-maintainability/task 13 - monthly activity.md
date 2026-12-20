@@ -1,6 +1,6 @@
 # Task 13 — Refactor monthly activity
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

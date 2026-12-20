@@ -9,7 +9,7 @@ import type {
   ActivityClinicOption,
   ActivityRow,
   ActivityViewData,
-} from "../_lib/activity-view";
+} from "@/lib/activity/activity";
 
 export type ActivityRowAction = (
   kind: "edit" | "delete",

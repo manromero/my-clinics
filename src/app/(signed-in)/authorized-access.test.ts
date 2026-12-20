@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { fixtureSession, storeSession } from "@/testing/ssr-session";
-import { readActivity } from "@/app/(signed-in)/activity/_lib/read-activity";
+import { readActivity } from "@/lib/activity/read-activity";
 import {
   beginClinicSave,
   finishClinicSave,

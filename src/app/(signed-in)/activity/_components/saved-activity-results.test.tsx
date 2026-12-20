@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { mockDialog } from "@/testing/dialog";
-import type { ActivityViewData } from "../_lib/activity-view";
+import type { ActivityViewData } from "@/lib/activity/activity";
 import { SavedActivityResults } from "./saved-activity-results";
 
 const data: ActivityViewData = {

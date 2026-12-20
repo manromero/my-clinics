@@ -17,7 +17,7 @@ import {
   type MonthlyPeriod,
   type MonthlyQuery,
 } from "@/lib/monthly-scope/monthly-scope";
-import { type ActivityRow, type ActivityViewData } from "./activity-view";
+import { type ActivityRow, type ActivityViewData } from "./activity";
 
 type Client = Awaited<ReturnType<typeof requireSupabaseSession>>["client"];
 type ActivityRecord = Pick<

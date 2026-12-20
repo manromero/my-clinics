@@ -17,7 +17,7 @@ import {
   newActivityDate,
   parseActivityAmount,
   type ActivityDraft,
-} from "../_lib/activity-entry";
+} from "@/lib/activity/activity-entry";
 import { isCalendarDate } from "@/lib/calendar";
 import { formatEuroCents } from "@/lib/format/amounts";
 import { formatActivityRate } from "../_lib/activity-format";
@@ -29,7 +29,7 @@ import {
 import {
   type ActivityClinicOption,
   type ActivityRow,
-} from "../_lib/activity-view";
+} from "@/lib/activity/activity";
 
 const modeOptions = [
   { value: "percentage", label: "Porcentaje" },

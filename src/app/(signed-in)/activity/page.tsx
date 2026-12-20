@@ -14,7 +14,7 @@ import { MonthlyScopeFilters } from "@/lib/components/monthly-scope-filters/mont
 import { LoadError } from "../_components/load-error";
 import { ActivityPageLinks } from "./_components/activity-page-links";
 import { SavedActivityResults } from "./_components/saved-activity-results";
-import type { ActivityDraft } from "./_lib/activity-entry";
+import type { ActivityDraft } from "@/lib/activity/activity-entry";
 import {
   monthKey,
   monthName,
@@ -23,8 +23,8 @@ import {
   type MonthlyPeriod,
   type MonthlyQuery,
 } from "@/lib/monthly-scope/monthly-scope";
-import { readActivity } from "./_lib/read-activity";
-import { deleteActivity, saveActivity } from "./_lib/write-activity";
+import { readActivity } from "@/lib/activity/read-activity";
+import { deleteActivity, saveActivity } from "@/lib/activity/write-activity";
 
 export const metadata: Metadata = {
   title: "Actividad mensual | MyClinics",
