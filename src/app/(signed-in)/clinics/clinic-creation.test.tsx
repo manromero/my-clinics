@@ -4,29 +4,14 @@ import {
 } from "../_components/continuity-drafts";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mockDialog } from "@/testing/dialog";
 import { ClinicCreation } from "./clinic-creation";
-import { createClinic } from "./create-clinic";
-
-vi.mock("./template-save", () => ({
-  saveClinicTemplate: (data: FormData) => createClinic(data),
-  cancelTemplateAttempt: async () => ({
-    status: "cancelled",
-    cleanupPending: false,
-  }),
-}));
-vi.mock("./create-clinic", () => ({ createClinic: vi.fn() }));
-
+vi.mock("./template-actions", () => ({}));
 mockDialog();
-
-beforeEach(() => {
-  vi.mocked(createClinic).mockReset();
-});
-
 async function openForm() {
   const user = userEvent.setup();
-  render(<ClinicCreation />);
+  render(<ClinicCreation ownerId="owner" />);
   await user.click(screen.getByRole("button", { name: "Nueva clínica" }));
   return {
     user,
@@ -54,11 +39,6 @@ describe("Clinic creation form", () => {
   });
 
   it("clears only the edited field error and keeps the user's focus", async () => {
-    vi.mocked(createClinic).mockResolvedValue({
-      status: "invalid",
-      nameError: "Introduce el nombre de la clínica.",
-      percentageError: "Introduce el porcentaje por defecto.",
-    });
     const { user, name, percentage } = await openForm();
     await user.click(screen.getByRole("button", { name: "Guardar" }));
     expect(
@@ -82,7 +62,7 @@ it("restores an unmounted creation draft in its scope and clears it on cancel or
   const store: DraftStore = new Map();
   const view = (shown: boolean, drafts = store, scope = "/clinics") => (
     <ContinuityDrafts value={{ store: drafts, scope }}>
-      {shown ? <ClinicCreation /> : null}
+      {shown ? <ClinicCreation ownerId="owner" /> : null}
     </ContinuityDrafts>
   );
   const { rerender } = render(view(true));

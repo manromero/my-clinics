@@ -1,8 +1,8 @@
 import "server-only";
 
+import { readMonthlyClinics } from "@/lib/clinics/list-clinics";
 import {
   monthlyDateRange,
-  readMonthlyClinics,
   readMonthlyTotals,
 } from "@/lib/monthly-scope/read-monthly-activity";
 import type {
@@ -22,7 +22,13 @@ export async function readSummary(
       readMonthlyClinics(client),
       readMonthlyTotals(client, monthlyDateRange(period)),
     ]);
-    return buildSummaryView(period, requestedClinic, clinics, totals.clinics);
+    if (!clinics.ok) return null;
+    return buildSummaryView(
+      period,
+      requestedClinic,
+      clinics.data,
+      totals.clinics,
+    );
   } catch {
     return null;
   }

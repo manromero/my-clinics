@@ -3,10 +3,23 @@
 import { describe, expect, it, vi } from "vitest";
 import { fixtureSession, storeSession } from "@/testing/ssr-session";
 import { readActivity } from "@/app/(signed-in)/activity/_lib/read-activity";
-import { createClinic } from "@/app/(signed-in)/clinics/create-clinic";
+import {
+  beginClinicSave,
+  finishClinicSave,
+  cancelClinicSave,
+} from "./clinics/template-actions";
 import { listClinics } from "@/lib/clinics/list-clinics";
 import { deleteClinic } from "@/app/(signed-in)/clinics/delete-clinic";
-import { updateClinic } from "@/app/(signed-in)/clinics/update-clinic";
+
+const draft = {
+  requestId: "696b0b35-8ff0-4042-8b0b-f494f695b165",
+  name: " Fixture ",
+  percentage: 27,
+  active: true,
+  clinicId: null,
+  revision: null,
+  mode: "keep",
+} as const;
 
 describe("Protected data entry points", () => {
   it.each(["missing", "expired", "rejected"])(
@@ -34,12 +47,15 @@ describe("Protected data entry points", () => {
       await expect(
         readActivity({ year: 2026, month: 12 }, undefined, undefined),
       ).rejects.toThrow("redirect: /login");
-      await expect(createClinic(new FormData())).rejects.toThrow(
+      await expect(beginClinicSave(draft, "fixture-user")).rejects.toThrow(
         "redirect: /login",
       );
-      await expect(updateClinic("1", new FormData())).rejects.toThrow(
-        "redirect: /login",
-      );
+      await expect(
+        finishClinicSave(draft.requestId, "fixture-user"),
+      ).rejects.toThrow("redirect: /login");
+      await expect(
+        cancelClinicSave(draft.requestId, "fixture-user"),
+      ).rejects.toThrow("redirect: /login");
       expect(
         fetch.mock.calls.some(([url]) => String(url).includes("/rest/v1/")),
       ).toBe(false);
@@ -49,6 +65,7 @@ describe("Protected data entry points", () => {
   );
 
   it("forwards the verified session token and ignores caller-supplied and cookie user IDs", async () => {
+    vi.stubEnv("SUPABASE_SECRET_API_KEY", "sb_secret_test");
     const session = fixtureSession(3600, "fixture-refresh");
     storeSession({
       ...session,
@@ -58,6 +75,21 @@ describe("Protected data entry points", () => {
       .fn<typeof globalThis.fetch>()
       .mockImplementation(async (input, init) => {
         const url = new URL(String(input));
+        if (url.pathname === "/rest/v1/rpc/begin_template_save") {
+          expect(JSON.parse(String(init?.body))).toMatchObject({
+            p_name: "Fixture",
+            p_percentage: 27,
+            p_owner: session.user.id,
+            p_id: draft.requestId,
+          });
+          return Response.json({
+            owner_id: session.user.id,
+            id: draft.requestId,
+            state: "ready",
+            mode: "keep",
+            outcome: null,
+          });
+        }
         expect(new Headers(init?.headers).get("authorization")).toBe(
           `Bearer ${session.access_token}`,
         );
@@ -71,29 +103,19 @@ describe("Protected data entry points", () => {
           return Response.json("9007199254740993");
         }
         expect(url.pathname).toBe("/rest/v1/clinics");
-        if (init?.method === "GET") return Response.json([]);
-        if (init?.method === "PATCH") {
-          expect(JSON.parse(String(init.body))).not.toHaveProperty("owner_id");
-          return Response.json([{ id: "1" }]);
-        }
-        expect(init?.method).toBe("POST");
-        expect(JSON.parse(String(init?.body))).toEqual({
-          name: "Fixture",
-          percentage: 27,
-          owner_id: session.user.id,
-        });
-        return new Response(null, { status: 201 });
+        expect(init?.method).toBe("GET");
+        return Response.json([]);
       });
     vi.stubGlobal("fetch", fetch);
 
-    const form = new FormData();
-    form.set("name", "Fixture");
-    form.set("percentage", "27");
-    form.set("active", "inactive");
-    form.set("owner_id", "forged-user");
     await expect(listClinics()).resolves.toEqual({ ok: true, data: [] });
-    await expect(createClinic(form)).resolves.toEqual({ status: "saved" });
-    await expect(updateClinic("1", form)).resolves.toEqual({ status: "saved" });
+    const untrusted = { ...draft, owner_id: "forged-user" };
+    await expect(
+      beginClinicSave(untrusted, "forged-user"),
+    ).resolves.toMatchObject({ status: "failed" });
+    await expect(
+      beginClinicSave(untrusted, session.user.id),
+    ).resolves.toMatchObject({ status: "ready" });
     await expect(
       deleteClinic("9007199254740993", session.user.id),
     ).resolves.toBe("deleted");
@@ -103,9 +125,9 @@ describe("Protected data entry points", () => {
       "/auth/v1/user",
       "/rest/v1/clinics",
       "/auth/v1/user",
-      "/rest/v1/clinics",
       "/auth/v1/user",
-      "/rest/v1/clinics",
+      "/auth/v1/user",
+      "/rest/v1/rpc/begin_template_save",
       "/auth/v1/user",
       "/rest/v1/rpc/delete_clinic",
     ]);

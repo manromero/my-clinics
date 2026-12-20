@@ -6,7 +6,11 @@ import { requireSupabaseSession } from "@/lib/supabase/session";
 import InvoicesPage from "../invoices/page";
 import { useInvoicePdf } from "../invoices/use-invoice-pdf";
 import { ClinicForm } from "./clinic-form";
-import { listClinics } from "@/lib/clinics/list-clinics";
+import {
+  listClinics,
+  listInvoiceClinics,
+  readMonthlyClinics,
+} from "@/lib/clinics/list-clinics";
 import { SavedClinics } from "./saved-clinics";
 
 vi.mock("server-only", () => ({}));
@@ -16,7 +20,6 @@ vi.mock("../_components/signed-in-history-guard", () => ({
   SignedInPage: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("./clinic-form", () => ({ ClinicForm: vi.fn(() => null) }));
-vi.mock("./update-clinic", () => ({}));
 vi.mock("./delete-clinic", () => ({}));
 vi.mock("../invoices/invoice-preview", () => ({}));
 vi.mock("../invoices/use-invoice-pdf", () => ({
@@ -111,7 +114,11 @@ function cappedClient(cap: Table | "all", count = 5, owner = "verified-user") {
     const headers = new Headers(init?.headers);
     if (
       !tables.includes(table) ||
-      params.get("select") !== columns[table] ||
+      (params.get("select") !== columns[table] &&
+        !(
+          table === "clinics" &&
+          params.get("select") === "id::text,name,percentage::text,active"
+        )) ||
       params.get("order") !== key + ".asc" ||
       (table !== "clinics" && !ids) ||
       init?.method !== "GET" ||
@@ -146,10 +153,58 @@ function cappedClient(cap: Table | "all", count = 5, owner = "verified-user") {
     return page(names, (item) => item.id);
   };
   testClient(fetch, owner);
-  return { clinics, requests, faults, names };
+  return {
+    clinics,
+    requests,
+    faults,
+    names,
+    client: dataSession(fetch, owner).client,
+  };
 }
 
 describe("Supabase clinic listing", () => {
+  it.each([0, 5, 6, 105])(
+    "returns only monthly fields and invoice options for all %i clinics",
+    async (count) => {
+      const { clinics, requests, client } = cappedClient("all", count);
+      expect(await readMonthlyClinics(client)).toEqual({
+        ok: true,
+        data: clinics.map(({ id, name, active, percentageBasisPoints }) => ({
+          id,
+          name,
+          active,
+          percentageBasisPoints,
+        })),
+      });
+      expect(requests.every(({ table }) => table === "clinics")).toBe(true);
+      expect(await listInvoiceClinics()).toEqual({
+        ok: true,
+        data: clinics.map(({ id, name, active, revision, template }) => ({
+          id,
+          name,
+          active,
+          revision,
+          templateId: template?.id,
+          templateName: template?.name ?? null,
+        })),
+      });
+    },
+  );
+  it("rejects partial monthly and invoice projections", async () => {
+    const monthly = cappedClient("all");
+    monthly.faults.set("clinics", "repeat");
+    expect(await readMonthlyClinics(monthly.client)).toEqual({
+      ok: false,
+      reason: "malformed",
+    });
+    const invoice = cappedClient("all");
+    invoice.names.shift();
+    expect(await listInvoiceClinics()).toEqual({
+      ok: false,
+      reason: "malformed",
+    });
+  });
+
   it("preserves numeric order across decimal lengths", async () => {
     testClient(
       vi

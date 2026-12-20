@@ -8,9 +8,9 @@ describe("Activity reads with a verified session", () => {
   it("reads exact scoped activity using the current owner after an account change", async () => {
     const activeId = "9007199254740993";
     const historicalId = "9007199254740995";
-    const clinic = (clinic_key: string, active: boolean) => ({
-      clinic_key,
-      name: clinic_key,
+    const clinic = (id: string, active: boolean) => ({
+      id,
+      name: id,
       percentage: "30.5000",
       active,
     });
@@ -153,7 +153,7 @@ describe("Activity reads with a verified session", () => {
                 ? []
                 : [
                     {
-                      clinic_key: "1",
+                      id: "1",
                       name: "Test clinic",
                       active: true,
                       percentage: "0",

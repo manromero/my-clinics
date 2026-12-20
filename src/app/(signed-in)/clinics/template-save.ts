@@ -3,8 +3,11 @@ import { isTemplateId } from "@/lib/identifiers";
 import { createClient } from "@supabase/supabase-js";
 import { publicSupabaseConfig } from "@/lib/supabase/public-config";
 import type { Clinic } from "@/lib/clinics/clinic";
-import { validateClinicFields, type ClinicSaveResult } from "./clinic-write";
-import type { TemplateIntent } from "./clinic-template-field";
+import {
+  readClinicFields,
+  type TemplateIntent,
+  type ClinicSaveResult,
+} from "./clinic-write";
 import {
   beginClinicSave,
   cancelClinicSave,
@@ -34,7 +37,7 @@ async function retrySavedCleanup(
 ): Promise<ClinicSaveResult> {
   const attempt = attempts.current!;
   try {
-    const result = await finishClinicSave(attempt.id);
+    const result = await finishClinicSave(attempt.id, attempts.ownerId);
     if (result.status === "saved") {
       const saved = rememberSaved(attempts, result);
       if (!result.cleanupPending && saved.status === "saved")
@@ -48,6 +51,7 @@ async function retrySavedCleanup(
   return pendingResult(attempts);
 }
 type Attempts = {
+  ownerId: string;
   current: ClinicSaveAttempt | null;
   set: (value: ClinicSaveAttempt | null) => void;
 };
@@ -114,7 +118,7 @@ function changedSinceSubmission(
   draft: CurrentDraft,
 ) {
   if (!attempt.submitted) return false;
-  const fields = validateClinicFields(draft.data),
+  const fields = readClinicFields(draft.data),
     previous = attempt.submitted;
   return (
     fields.status !== "valid" ||
@@ -171,7 +175,7 @@ export async function cancelTemplateAttempt(
   const previous = attempts.current;
   if (draft && changedSinceSubmission(previous, draft))
     attempts.set({ ...previous, newerDraft: true });
-  const result = await cancelClinicSave(previous.id);
+  const result = await cancelClinicSave(previous.id, attempts.ownerId);
   // Cancel can discover a committed Save whose response was lost. That outcome
   // has the same retained state as a successful response received by Guardar.
   if (result.status === "saved")
@@ -194,8 +198,10 @@ export async function saveClinicTemplate(
     attempts.current?.phase === "draft"
       ? (attempts.current.committed ?? clinic)
       : clinic;
-  const checked = validateClinicFields(data);
+  const checked = readClinicFields(data);
   if (checked.status === "invalid") return checked;
+  const state = base ? data.get("active") : "active";
+  if (state !== "active" && state !== "inactive") return { status: "failed" };
   const file = intent.kind === "replace" ? intent.file : undefined;
   const sha256 = file
     ? Array.from(
@@ -210,7 +216,7 @@ export async function saveClinicTemplate(
     revision: base?.revision ?? null,
     name: checked.name,
     percentage: percentageForWrite(checked.percentageBasisPoints),
-    active: base ? data.get("active") === "active" : true,
+    active: state === "active",
     mode: intent.kind,
     filename: file?.name,
     bytes: file?.size,
@@ -264,7 +270,10 @@ export async function saveClinicTemplate(
       submittedFile: file,
     };
     attempts.set(attempt);
-    const begun = await beginClinicSave({ ...input, requestId: attempt.id });
+    const begun = await beginClinicSave(
+      { ...input, requestId: attempt.id },
+      attempts.ownerId,
+    );
     if (begun.status !== "ready") return begun;
     if (file) {
       const { uploadGrant, uploadPath } = begun.reservation;
@@ -293,7 +302,7 @@ export async function saveClinicTemplate(
     attempt = { ...attempt, phase: "finish" };
     attempts.set(attempt);
   }
-  const result = await finishClinicSave(attempt.id);
+  const result = await finishClinicSave(attempt.id, attempts.ownerId);
   if (result.status === "saved") {
     const saved = rememberSaved(attempts, result);
     if (!result.cleanupPending && saved.status === "saved") attempts.set(null);

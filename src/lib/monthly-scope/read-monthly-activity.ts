@@ -1,66 +1,12 @@
 import "server-only";
 
-import { isClinicId, type ClinicId } from "@/lib/identifiers";
 import type { requireSupabaseSession } from "@/lib/supabase/session";
 import { monthBounds, type MonthlyPeriod } from "@/lib/calendar";
-import { percentageBasisPoints } from "@/lib/money";
 
 type Client = Awaited<ReturnType<typeof requireSupabaseSession>>["client"];
-type ClinicRecord = {
-  clinic_key: string;
-  name: string;
-  percentage: string;
-  active: boolean;
-};
-
-type MonthlyClinic = {
-  id: ClinicId;
-  name: string;
-  percentageBasisPoints: number;
-  active: boolean;
-};
-
 export function monthlyDateRange(period: MonthlyPeriod) {
   const { start, end } = monthBounds(period);
   return { p_start: start, p_end: end };
-}
-
-export async function readMonthlyClinics(client: Client) {
-  const clinics: MonthlyClinic[] = [];
-  for (;;) {
-    const query = client
-      .from("clinics")
-      .select("clinic_key:id::text,name,percentage::text,active")
-      .order("id")
-      .limit(100);
-    const last = clinics.at(-1);
-    if (last) query.gt("id", last.id);
-    const { data, error } = await query.overrideTypes<
-      ClinicRecord[],
-      { merge: false }
-    >();
-    if (error || !data) throw new Error("Could not read monthly clinics");
-    if (data.length === 0) return clinics;
-
-    for (const { clinic_key: id, name, percentage, active } of data) {
-      const previous = clinics.at(-1);
-      if (
-        !isClinicId(id) ||
-        (previous && BigInt(id) <= BigInt(previous.id)) ||
-        typeof name !== "string" ||
-        !name.trim() ||
-        typeof active !== "boolean"
-      ) {
-        throw new Error("Invalid monthly clinic");
-      }
-      clinics.push({
-        id,
-        name,
-        active,
-        percentageBasisPoints: percentageBasisPoints(percentage),
-      });
-    }
-  }
 }
 
 export async function readMonthlyTotals(

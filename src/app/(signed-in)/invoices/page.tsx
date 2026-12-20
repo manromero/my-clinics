@@ -5,13 +5,13 @@ import { requireSupabaseSession } from "@/lib/supabase/session";
 import { SignedInPage } from "../_components/signed-in-history-guard";
 import { InvoiceForm } from "./invoice-form";
 import { madridToday } from "./invoice-contracts";
-import { listClinics } from "@/lib/clinics/list-clinics";
+import { listInvoiceClinics } from "@/lib/clinics/list-clinics";
 
 export const metadata: Metadata = { title: "Facturas | MyClinics" };
 
 export default async function InvoicesPage() {
   const { user, context } = await requireSupabaseSession();
-  const clinics = await listClinics();
+  const clinics = await listInvoiceClinics();
   const renderId = crypto.randomUUID();
   return (
     <SignedInPage
@@ -33,14 +33,7 @@ export default async function InvoicesPage() {
             clinics.ok
               ? {
                   status: "ready",
-                  clinics: clinics.data.map((clinic) => ({
-                    id: clinic.id,
-                    name: clinic.name,
-                    active: clinic.active,
-                    revision: clinic.revision,
-                    templateId: clinic.template?.id,
-                    templateName: clinic.template?.name ?? null,
-                  })),
+                  clinics: clinics.data,
                 }
               : { status: "failure" }
           }

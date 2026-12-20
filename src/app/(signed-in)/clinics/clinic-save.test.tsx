@@ -1,3 +1,6 @@
+import { webcrypto } from "node:crypto";
+import { templateFixture } from "@/testing/pdf-fixtures";
+import { TemplateError } from "@/lib/templates/infrastructure";
 import { clinicId, revision, savedTemplateId } from "@/testing/identifiers";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,13 +17,17 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/session", () => ({
-  requireSupabaseActionSession: vi.fn(async () => ({ client: {} })),
+  requireSupabaseActionSession: vi.fn(async () => ({
+    client: {},
+    user: { id: "owner" },
+  })),
 }));
 const server = vi.hoisted(() => ({
   begin: vi.fn(),
   validate: vi.fn(),
   outcome: vi.fn(),
   commit: vi.fn(),
+  cancel: vi.fn(),
 }));
 vi.mock("@/lib/templates/server", () => ({
   createTemplateServer: () => server,
@@ -39,6 +46,7 @@ mockDialog();
 
 beforeEach(() => {
   vi.resetAllMocks();
+  server.cancel.mockResolvedValue({ outcome: null, cleanupPending: false });
   server.begin.mockImplementation(async ({ requestId }: TemplateSaveInput) => ({
     requestId,
     state: "ready",
@@ -186,7 +194,7 @@ it.each(["create", "edit"])(
       editing ? (
         <ClinicList clinics={[clinic]} ownerId="owner" />
       ) : (
-        <ClinicCreation />
+        <ClinicCreation ownerId="owner" />
       ),
     );
     await user.click(
@@ -231,6 +239,144 @@ it.each(["create", "edit"])(
     expect(server.outcome.mock.calls).toEqual([[requestId], [requestId]]);
     expect(server.begin).toHaveBeenCalledOnce();
     expect(server.commit).toHaveBeenCalledOnce();
-    expect(revalidatePath).toHaveBeenCalledWith("/clinics");
+    for (const route of ["/clinics", "/invoices", "/activity", "/summary"])
+      expect(revalidatePath).toHaveBeenCalledWith(route);
+  },
+);
+
+it.each(["create", "edit"])(
+  "keeps the %s draft on a normalized name conflict and retries after a correction",
+  async (operation) => {
+    const editing = operation === "edit";
+    const user = userEvent.setup();
+    server.commit
+      .mockRejectedValueOnce(new TemplateError("23505"))
+      .mockResolvedValueOnce({
+        clinicId: clinic.id,
+        revision: "5",
+        templateId: null,
+        cleanupPending: false,
+      });
+    render(
+      editing ? (
+        <ClinicList clinics={[clinic]} ownerId="owner" />
+      ) : (
+        <ClinicCreation ownerId="owner" />
+      ),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: editing ? "Editar Centro" : "Nueva clínica",
+      }),
+    );
+    const name = screen.getByLabelText("Nombre de la clínica");
+    await user.clear(name);
+    await user.type(name, "   cEnTrO   ");
+    if (!editing)
+      await user.type(screen.getByLabelText("Porcentaje por defecto"), "20");
+    const save = screen.getByRole("button", { name: "Guardar" });
+    await user.click(save);
+    expect(
+      await screen.findByText("Ya existe una clínica con ese nombre."),
+    ).toBeVisible();
+    expect(server.begin.mock.calls[0][0].name).toBe("cEnTrO");
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(name).toHaveValue("   cEnTrO   ");
+    await user.clear(name);
+    await user.type(name, "Centro Norte");
+    await user.click(save);
+    expect(
+      await screen.findByText(
+        editing ? "Cambios guardados" : "Clínica guardada",
+      ),
+    ).toBeVisible();
+    expect(server.begin.mock.calls[1][0].requestId).not.toBe(
+      server.begin.mock.calls[0][0].requestId,
+    );
+  },
+);
+it.for(["create", "edit", "remove"])(
+  "uses the same atomic form path to %s a PDF",
+  async (operation, { onTestFinished }) => {
+    const user = userEvent.setup();
+    const creating = operation === "create";
+    const replace = operation !== "remove";
+    vi.stubGlobal("crypto", webcrypto);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://myclinics.example");
+    vi.stubEnv(
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+      "sb_publishable_fixture",
+    );
+    const upload = vi
+      .fn()
+      .mockResolvedValue(Response.json({ Key: "owned/test.pdf" }));
+    vi.stubGlobal("fetch", upload);
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+    server.begin.mockImplementation(async ({ requestId }) => ({
+      requestId,
+      uploadPath: replace ? "owned/test.pdf" : null,
+      uploadGrant: replace ? { token: "file-only" } : null,
+    }));
+    server.commit.mockImplementation(async (requestId) => ({
+      clinicId: clinic.id,
+      revision: "5",
+      templateId: replace ? requestId : null,
+      cleanupPending: false,
+    }));
+    render(
+      creating ? (
+        <ClinicCreation ownerId="owner" />
+      ) : (
+        <ClinicList clinics={[clinic]} ownerId="owner" />
+      ),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: creating ? "Nueva clínica" : "Editar Centro",
+      }),
+    );
+    if (creating) {
+      await user.type(
+        screen.getByLabelText("Nombre de la clínica"),
+        "Centro Norte",
+      );
+      await user.type(screen.getByLabelText("Porcentaje por defecto"), "25");
+    }
+    if (replace) {
+      const bytes = await templateFixture();
+      const file = new File([new Uint8Array(bytes)], "replacement.pdf", {
+        type: "application/pdf",
+      });
+      Object.defineProperty(file, "arrayBuffer", {
+        value: async () => bytes.slice().buffer,
+      });
+      await user.upload(
+        screen.getByLabelText("Plantilla de factura (PDF)"),
+        file,
+      );
+      await screen.findByText(/Plantilla validada/);
+    } else
+      await user.click(screen.getByRole("button", { name: /Quitar archivo/ }));
+    expect(upload).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(
+      await screen.findByText(
+        creating ? "Clínica guardada" : "Cambios guardados",
+      ),
+    ).toBeVisible();
+    const input = server.begin.mock.calls[0][0];
+    expect(input).toMatchObject({
+      clinicId: creating ? null : clinic.id,
+      revision: creating ? null : clinic.revision,
+      mode: replace ? "replace" : "remove",
+    });
+    expect(upload).toHaveBeenCalledTimes(replace ? 1 : 0);
+    expect(server.validate).toHaveBeenCalledExactlyOnceWith(input.requestId);
+    expect(server.commit).toHaveBeenCalledExactlyOnceWith(input.requestId);
+    for (const route of ["/clinics", "/invoices", "/activity", "/summary"])
+      expect(revalidatePath).toHaveBeenCalledWith(route);
   },
 );

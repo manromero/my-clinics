@@ -25,6 +25,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 function attempts() {
   return {
+    ownerId: "owner",
     current: null as ClinicSaveAttempt | null,
     set(value: ClinicSaveAttempt | null) {
       this.current = value;
@@ -106,6 +107,7 @@ it("uploads only on Save, sends identity but no File to the action and commits o
       mode: "replace",
       sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
     }),
+    "owner",
   );
   expect(upload).toHaveBeenCalledWith(
     "owned/request.pdf",
@@ -123,7 +125,7 @@ it("retries an uncertain commit with the same UUID without another upload or new
   ).rejects.toThrow("reply lost");
   const id = state.current!.id;
   await saveClinicTemplate(data(), { kind: "replace", file }, undefined, state);
-  expect(finishClinicSave).toHaveBeenNthCalledWith(2, id);
+  expect(finishClinicSave).toHaveBeenNthCalledWith(2, id, "owner");
   expect(beginClinicSave).toHaveBeenCalledTimes(1);
   expect(upload).toHaveBeenCalledTimes(1);
 });
@@ -171,7 +173,7 @@ it("cancels an uncertain upload before retrying with a fresh immutable UUID", as
   ).toBe("failed");
   const oldId = state.current!.id;
   await saveClinicTemplate(data(), { kind: "replace", file }, undefined, state);
-  expect(cancelClinicSave).toHaveBeenCalledWith(oldId);
+  expect(cancelClinicSave).toHaveBeenCalledWith(oldId, "owner");
   expect(vi.mocked(beginClinicSave).mock.calls[1][0].requestId).not.toBe(oldId);
 });
 it("keeps a successful operation retryable when only cleanup failed", async () => {
@@ -186,7 +188,7 @@ it("keeps a successful operation retryable when only cleanup failed", async () =
   ).toMatchObject({ status: "saved", cleanupPending: true });
   const id = state.current!.id;
   await saveClinicTemplate(data(), { kind: "keep" }, undefined, state);
-  expect(finishClinicSave).toHaveBeenNthCalledWith(2, id);
+  expect(finishClinicSave).toHaveBeenNthCalledWith(2, id, "owner");
   expect(beginClinicSave).toHaveBeenCalledTimes(1);
 });
 it("keeps cancellation retry identity until affected-object cleanup succeeds", async () => {
@@ -216,4 +218,22 @@ it("rejects invalid clinic input before reserving or uploading", async () => {
   ).toBe("invalid");
   expect(beginClinicSave).not.toHaveBeenCalled();
   expect(upload).not.toHaveBeenCalled();
+});
+
+it("does not interpret missing or malformed edit state as deactivation", async () => {
+  const clinic = {
+    id: clinicId("1"),
+    name: "Synthetic clinic",
+    revision: revision("1"),
+    percentageBasisPoints: 2550,
+    active: true,
+  };
+  const form = data();
+  for (const state of [null, "unknown"]) {
+    if (state) form.set("active", state);
+    expect(
+      await saveClinicTemplate(form, { kind: "keep" }, clinic, attempts()),
+    ).toEqual({ status: "failed" });
+  }
+  expect(beginClinicSave).not.toHaveBeenCalled();
 });

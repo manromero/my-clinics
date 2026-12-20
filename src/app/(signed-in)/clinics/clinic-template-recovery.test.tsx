@@ -136,7 +136,7 @@ it.each([
       <ContinuityDrafts.Provider value={{ store, scope: "recovery-owner" }}>
         {visible && (
           <ClinicForm
-            templatePersistence
+            ownerId="owner"
             clinic={
               scenario.create
                 ? undefined
@@ -149,7 +149,6 @@ it.each([
                     template: { id: savedTemplateId, name: "old.pdf" },
                   }
             }
-            save={vi.fn()}
             onSaved={onSaved}
             onCancel={onCancel}
           />

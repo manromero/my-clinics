@@ -12,7 +12,6 @@ import { Surface } from "@/lib/components/surface/surface";
 import { ClinicForm } from "./clinic-form";
 import { LoadError } from "../_components/load-error";
 import { deleteClinic } from "./delete-clinic";
-import { updateClinic } from "./update-clinic";
 
 const percentageFormat = new Intl.NumberFormat("es-ES", {
   minimumFractionDigits: 2,
@@ -78,9 +77,8 @@ export function ClinicList({
       )}
       {editing && (
         <ClinicForm
-          templatePersistence
+          ownerId={ownerId}
           clinic={editing}
-          save={(formData) => updateClinic(editing.id, formData)}
           deletion={{
             remove: () =>
               deleteClinic(editing.id, ownerId, editing.template?.id),

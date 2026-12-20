@@ -1,4 +1,4 @@
-import { clinicId } from "@/testing/identifiers";
+import { clinicId, revision } from "@/testing/identifiers";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
@@ -8,20 +8,18 @@ import type { Clinic } from "@/lib/clinics/clinic";
 import { deleteClinic } from "./delete-clinic";
 import { listClinics } from "@/lib/clinics/list-clinics";
 import { SavedClinics } from "./saved-clinics";
-import { updateClinic } from "./update-clinic";
+import { saveClinicTemplate } from "./template-save";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
 vi.mock("@/lib/clinics/list-clinics", () => ({ listClinics: vi.fn() }));
 vi.mock("./delete-clinic", () => ({ deleteClinic: vi.fn() }));
 vi.mock("./template-save", () => ({
-  saveClinicTemplate: (data: FormData, _intent: unknown, clinic: Clinic) =>
-    updateClinic(clinic.id, data),
+  saveClinicTemplate: vi.fn(),
   cancelTemplateAttempt: async () => ({
     status: "cancelled",
     cleanupPending: false,
   }),
 }));
-vi.mock("./update-clinic", () => ({ updateClinic: vi.fn() }));
 
 mockDialog();
 
@@ -33,6 +31,7 @@ afterEach(() => {
 
 const clinic: Clinic = {
   id: clinicId("1"),
+  revision: revision("1"),
   name: "Clínica Sintética",
   percentageBasisPoints: 3000,
   active: true,
@@ -65,8 +64,8 @@ function savedClinics() {
 it("confirms an edit when the post-save list read fails and keeps confirmation through retry", async () => {
   const refresh = prepareClinicList();
   const update =
-    Promise.withResolvers<Awaited<ReturnType<typeof updateClinic>>>();
-  vi.mocked(updateClinic).mockReturnValue(update.promise);
+    Promise.withResolvers<Awaited<ReturnType<typeof saveClinicTemplate>>>();
+  vi.mocked(saveClinicTemplate).mockReturnValue(update.promise);
 
   const user = userEvent.setup();
   const { rerender } = render(await savedClinics());

@@ -1,5 +1,6 @@
-vi.mock("./template-actions", () => ({}));
-import { clinicId } from "@/testing/identifiers";
+vi.mock("./template-save", () => ({ saveClinicTemplate: vi.fn() }));
+import { saveClinicTemplate } from "./template-save";
+import { clinicId, revision, savedTemplateId } from "@/testing/identifiers";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -9,7 +10,6 @@ import {
   initialTemplateDraft,
   type StoredTemplate,
   type TemplateDraft,
-  type TemplateIntent,
 } from "./clinic-template-field";
 import { ClinicForm } from "./clinic-form";
 import { templateFixture } from "@/testing/pdf-fixtures";
@@ -33,7 +33,6 @@ function Harness({
   });
   return (
     <ClinicTemplateField
-      enabled
       stored={stored ?? undefined}
       draft={draft}
       onChange={setDraft}
@@ -174,35 +173,25 @@ describe("optional rejected template recovery in the actual clinic form", () => 
     "preserves populated inputs and %s intent through discard and save",
     async (mode) => {
       const save = vi
-        .fn<
-          (
-            data: FormData,
-            intent: TemplateIntent,
-          ) => Promise<{ status: "saved" }>
-        >()
+        .mocked(saveClinicTemplate)
+        .mockReset()
         .mockResolvedValue({ status: "saved" });
       const onSaved = vi.fn();
-      const realSave = vi.fn();
       render(
         <ClinicForm
           clinic={
             mode !== "create"
               ? {
                   id: clinicId("1"),
+                  revision: revision("1"),
+                  template: { id: savedTemplateId, name: "original.pdf" },
                   name: "Original",
                   percentageBasisPoints: 4000,
                   active: true,
                 }
               : undefined
           }
-          save={realSave}
-          templateDemo={{
-            stored:
-              mode !== "create"
-                ? { id: "saved", name: "original.pdf" }
-                : undefined,
-            save,
-          }}
+          ownerId="owner"
           onSaved={onSaved}
           onCancel={() => {}}
         />,
@@ -270,7 +259,6 @@ describe("optional rejected template recovery in the actual clinic form", () => 
       } else {
         expect(intent).toEqual({ kind: mode === "create" ? "keep" : "remove" });
       }
-      expect(realSave).not.toHaveBeenCalled();
     },
   );
 });

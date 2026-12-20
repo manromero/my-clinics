@@ -26,11 +26,12 @@ false positives and maintenance cost.
   Compare persisted and preview amounts on the same examples. Test owner
   isolation independently of browser controls.
 
-Until [Task 11](<milestones/milestone-09-architecture-refactoring-maintainability/task 11 - clinic persistence.md>),
-the `saveClinicTemplate` mocks in `clinic-creation.test.tsx` and
-`saved-clinics.test.tsx` redirect to `createClinic` and `updateClinic`
-respectively. They cover form feedback. Use `clinic-save.test.tsx` to
-verify the production save path and migrate both mocks with those actions.
+Run `pnpm test clinic-save.test.tsx` to exercise creation and editing through
+the production form, Server Actions and clinic save operation. The tests
+control the private template service and upload response. They cover plain
+saves, replacement, removal, duplicate names and lost replies. Use
+`authorized-access.test.ts` for cookie and verified-owner checks and
+`list-clinics.test.ts` for capped reads across clinic consumers.
 
 ## Shared controls and screens
 
