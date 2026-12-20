@@ -6,6 +6,10 @@ import {
 import type { MonthlyClinic } from "@/lib/clinics/clinic";
 import { formatEuroCents } from "@/lib/format/amounts";
 import {
+  earningsLabels,
+  irpfAdjustmentCents,
+} from "@/lib/monthly-measures/monthly-measures";
+import {
   formatActivityDate,
   formatActivityRate,
 } from "../_lib/activity-format";
@@ -17,9 +21,13 @@ const columns = [
   { key: "concept", label: "Concepto", alignment: "text-left" },
   { key: "price", label: "Importe", alignment: "text-right" },
   { key: "calculation", label: "Cálculo", alignment: "text-left" },
-  { key: "gross", label: "Ganancia bruta", alignment: "text-right" },
-  { key: "adjustment", label: "Ajuste IRPF (15%)", alignment: "text-right" },
-  { key: "net", label: "Ganancia tras IRPF", alignment: "text-right" },
+  { key: "gross", label: earningsLabels.gross, alignment: "text-right" },
+  {
+    key: "adjustment",
+    label: earningsLabels.adjustment,
+    alignment: "text-right",
+  },
+  { key: "net", label: earningsLabels.net, alignment: "text-right" },
   { key: "actions", label: "Acciones", alignment: "text-right" },
 ] as const;
 
@@ -58,7 +66,7 @@ function activityRowDisplay(
     price: amount(row.priceCents),
     gross: amount(row.grossCents),
     net: <strong>{amount(row.netCents)}</strong>,
-    adjustment: amount(row.netCents - row.grossCents),
+    adjustment: amount(irpfAdjustmentCents(row)),
     calculation: (
       <div>
         <span>{mode}</span>
@@ -210,7 +218,7 @@ export function ActivityList({
                     )}
                     <div>
                       <dt className="text-caption text-on-surface-variant">
-                        Ajuste IRPF (15%)
+                        {earningsLabels.adjustment}
                       </dt>
                       <dd>{adjustment}</dd>
                     </div>

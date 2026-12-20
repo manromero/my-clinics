@@ -4,23 +4,14 @@ import {
   monthName,
   monthlyPeriodParams,
 } from "@/lib/monthly-scope/monthly-scope";
-import type { SummaryViewData } from "../_lib/summary-view";
-
-const zero = BigInt(0);
-
-function barWidth(netCents: bigint, totalNetCents: bigint) {
-  if (netCents <= zero || totalNetCents <= zero) return 0;
-  if (netCents >= totalNetCents) return 100;
-
-  // Scale before converting to a number so large saved amounts stay finite.
-  return Number((netCents * BigInt(1_000_000)) / totalNetCents) / 10_000;
-}
+import type { MonthlyActivity } from "@/lib/monthly-scope/monthly-activity";
+import { barWidth } from "../_lib/bar-width";
 
 export function SummaryComparison({
   clinics,
   scope,
   totals: { netCents: totalNetCents },
-}: Pick<SummaryViewData, "clinics" | "scope" | "totals">) {
+}: Pick<MonthlyActivity, "clinics" | "scope" | "totals">) {
   return (
     <Surface
       as="section"
@@ -54,7 +45,7 @@ export function SummaryComparison({
                   )}
                 </p>
                 <p
-                  className={`ml-auto text-right font-semibold tabular-nums [overflow-wrap:anywhere] ${netCents < zero ? "text-error" : "text-primary"}`}
+                  className={`ml-auto text-right font-semibold tabular-nums [overflow-wrap:anywhere] ${netCents < BigInt(0) ? "text-error" : "text-primary"}`}
                 >
                   {formatEuroCents(netCents)}
                 </p>

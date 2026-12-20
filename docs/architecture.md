@@ -199,12 +199,14 @@ invoices have an independent withholding policy.
 Compare the same signed half-cent and direct-entry examples in
 `src/lib/activity/activity-entry.test.ts` and
 [SQL tests](../supabase/tests/30-activity.sql). Check the roll-up in
-`summary/_lib/summary-view.test.ts`. A preview-only change cannot change saved totals.
+`src/lib/monthly-scope/read-monthly-activity.test.ts`. A preview-only change cannot change saved totals.
 
 ### Adjust a table's presentation
 
 For column alignment in Summary, edit `summary/_components/summary-breakdown.tsx`.
-It receives the view from `summary-results.tsx` and uses
+It uses the same entries for table rows and mobile cards. Both Activity and
+Summary read validated groups from `src/lib/monthly-scope/read-monthly-activity.ts`.
+Only Activity pages the individual rows. The breakdown uses
 `src/lib/monthly-measures/monthly-measures.ts` for values and labels.
 Leave aggregation and the authorized query untouched. Check header and cell
 alignment, long clinic names and the transition to mobile cards live.

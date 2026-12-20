@@ -1,11 +1,11 @@
 import { destinations } from "@/lib/navigation";
 import { EmptyState } from "@/lib/components/empty-state/empty-state";
 import { MonthlyTotalCards } from "@/lib/components/monthly-total-cards/monthly-total-cards";
-import type { SummaryViewData } from "../_lib/summary-view";
+import type { MonthlyActivity } from "@/lib/monthly-scope/monthly-activity";
 import { SummaryBreakdown } from "./summary-breakdown";
 import { SummaryComparison } from "./summary-comparison";
 
-export function SummaryResults({ data }: { data: SummaryViewData }) {
+export function SummaryResults({ data }: { data: MonthlyActivity }) {
   const { clinics, scope, totals } = data;
 
   return (

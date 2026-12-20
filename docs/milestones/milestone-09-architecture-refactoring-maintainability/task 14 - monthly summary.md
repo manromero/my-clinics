@@ -1,6 +1,6 @@
 # Task 14 — Refactor monthly summary
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

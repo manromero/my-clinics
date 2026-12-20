@@ -1,14 +1,14 @@
 import { ActionLink } from "@/lib/components/action-link/action-link";
 import { Badge } from "@/lib/components/badge/badge";
 import { destinations, monthlyHref } from "@/lib/navigation";
-import type { SummaryViewData } from "../_lib/summary-view";
+import type { MonthlyActivity } from "@/lib/monthly-scope/monthly-activity";
 import { monthlyMeasures } from "@/lib/monthly-measures/monthly-measures";
 
 export function SummaryBreakdown({
   clinics,
   scope,
   totals,
-}: Pick<SummaryViewData, "clinics" | "scope" | "totals">) {
+}: Pick<MonthlyActivity, "clinics" | "scope" | "totals">) {
   const totalMeasures = monthlyMeasures(totals);
   const entries = [
     ...clinics.map(({ clinic, totals }) => ({
