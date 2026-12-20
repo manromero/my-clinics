@@ -2,7 +2,7 @@
 
 import { useDraftState } from "../_components/continuity-drafts";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { Alert } from "@/lib/components/alert/alert";
 import { Badge } from "@/lib/components/badge/badge";
@@ -49,6 +49,10 @@ export function ClinicList({
     null,
   );
   const [notice, setNotice] = useState<"saved" | "deleted" | null>(null);
+  const confirmation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (notice === "deleted") confirmation.current?.focus();
+  }, [notice]);
   const hasClinics = clinics !== null && clinics.length > 0;
 
   return (
@@ -68,6 +72,8 @@ export function ClinicList({
       )}
       {notice && (
         <Alert
+          ref={confirmation}
+          tabIndex={-1}
           title={notice === "saved" ? "Cambios guardados" : "Clínica eliminada"}
           variant="success"
           announcement="polite"
@@ -80,8 +86,8 @@ export function ClinicList({
           ownerId={ownerId}
           clinic={editing}
           deletion={{
-            remove: () =>
-              deleteClinic(editing.id, ownerId, editing.template?.id),
+            remove: (clinic) =>
+              deleteClinic(clinic.id, ownerId, clinic.template?.id),
             onDeleted: () => {
               setEditing(null);
               setNotice("deleted");

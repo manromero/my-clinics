@@ -213,7 +213,11 @@ and signs. It cannot verify layout.
 
 ### Change an authenticated clinic save
 
-Follow `clinics/clinic-form.tsx` through `template-save.ts` to the begin,
+Start at `clinics/clinic-form.tsx`. The form shares one create/edit flow.
+`_components/use-clinic-save.ts` retains drafts and coordinates feedback.
+`clinic-save-state.ts` decides whether a committed operation closes the form,
+needs cleanup or leaves newer edits for explicit submission. Follow
+`template-save.ts` to the begin,
 finish and cancel actions in `template-actions.ts`, even for a save without
 a PDF. The route adapts form fields and Spanish validation feedback
 in `clinic-write.ts`. The [pure clinic rules](../src/lib/clinics/clinic.ts)

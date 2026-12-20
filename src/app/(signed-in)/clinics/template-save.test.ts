@@ -6,12 +6,9 @@ import {
   finishClinicSave,
   cancelClinicSave,
 } from "./template-actions";
-import {
-  saveClinicTemplate,
-  cancelTemplateAttempt,
-  type ClinicSaveAttempt,
-} from "./template-save";
+import { saveClinicTemplate, cancelTemplateAttempt } from "./template-save";
 
+import type { ClinicSaveAttempt } from "./clinic-save-state";
 const upload = vi.hoisted(() => vi.fn());
 vi.mock("./template-actions", () => ({
   beginClinicSave: vi.fn(),
@@ -99,7 +96,7 @@ it("uploads only on Save, sends identity but no File to the action and commits o
       undefined,
       state,
     ),
-  ).toMatchObject({ status: "saved", cleanupPending: false });
+  ).toMatchObject({ status: "saved" });
   expect(beginClinicSave).toHaveBeenCalledWith(
     expect.objectContaining({
       bytes: file.size,
@@ -123,7 +120,7 @@ it("retries an uncertain commit with the same UUID without another upload or new
   await expect(
     saveClinicTemplate(data(), { kind: "replace", file }, undefined, state),
   ).rejects.toThrow("reply lost");
-  const id = state.current!.id;
+  const id = vi.mocked(beginClinicSave).mock.calls[0][0].requestId;
   await saveClinicTemplate(data(), { kind: "replace", file }, undefined, state);
   expect(finishClinicSave).toHaveBeenNthCalledWith(2, id, "owner");
   expect(beginClinicSave).toHaveBeenCalledTimes(1);
@@ -171,7 +168,7 @@ it("cancels an uncertain upload before retrying with a fresh immutable UUID", as
       )
     ).status,
   ).toBe("failed");
-  const oldId = state.current!.id;
+  const oldId = vi.mocked(beginClinicSave).mock.calls[0][0].requestId;
   await saveClinicTemplate(data(), { kind: "replace", file }, undefined, state);
   expect(cancelClinicSave).toHaveBeenCalledWith(oldId, "owner");
   expect(vi.mocked(beginClinicSave).mock.calls[1][0].requestId).not.toBe(oldId);
@@ -185,24 +182,41 @@ it("keeps a successful operation retryable when only cleanup failed", async () =
   });
   expect(
     await saveClinicTemplate(data(), { kind: "keep" }, undefined, state),
-  ).toMatchObject({ status: "saved", cleanupPending: true });
-  const id = state.current!.id;
+  ).toMatchObject({ status: "retained" });
+  const id = vi.mocked(beginClinicSave).mock.calls[0][0].requestId;
   await saveClinicTemplate(data(), { kind: "keep" }, undefined, state);
   expect(finishClinicSave).toHaveBeenNthCalledWith(2, id, "owner");
   expect(beginClinicSave).toHaveBeenCalledTimes(1);
 });
 it("keeps cancellation retry identity until affected-object cleanup succeeds", async () => {
   const state = attempts();
-  state.set({ id: "request", signature: "draft", phase: "begin" });
+  state.set({
+    id: "request",
+    submitted: {
+      name: "Synthetic clinic",
+      percentageBasisPoints: 2550,
+      active: true,
+      intent: { kind: "keep" },
+    },
+    phase: "begin",
+  });
   vi.mocked(cancelClinicSave).mockResolvedValueOnce({
     status: "cancelled",
     cleanupPending: true,
   });
-  expect(await cancelTemplateAttempt(state)).toMatchObject({
-    cleanupPending: true,
+  expect(
+    await cancelTemplateAttempt(state, {
+      data: data(),
+      intent: { kind: "keep" },
+    }),
+  ).toMatchObject({
+    status: "failed",
   });
-  expect(state.current?.id).toBe("request");
-  await cancelTemplateAttempt(state);
+  expect(state.current).toMatchObject({ id: "request" });
+  await cancelTemplateAttempt(state, {
+    data: data(),
+    intent: { kind: "keep" },
+  });
   expect(state.current).toBeNull();
 });
 it("rejects invalid clinic input before reserving or uploading", async () => {
