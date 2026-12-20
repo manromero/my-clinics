@@ -42,19 +42,21 @@ describe("Activity writes with a verified session", () => {
     };
     await expect(
       saveActivity(target, owner, { ...draft, date: "2027-01-01" }),
-    ).resolves.toBe("invalid");
+    ).resolves.toMatchObject({ ok: false, detail: "invalid" });
     await expect(
       saveActivity(target, owner, { ...draft, directCents: "0" }),
-    ).resolves.toBe("invalid");
+    ).resolves.toMatchObject({ ok: false, detail: "invalid" });
     await expect(
       saveActivity(target, owner, { ...draft, clinicId: null }),
-    ).resolves.toBe("invalid");
-    await expect(saveActivity(target, "previous-owner", draft)).resolves.toBe(
-      "session-changed",
-    );
+    ).resolves.toMatchObject({ ok: false, detail: "invalid" });
+    await expect(
+      saveActivity(target, "previous-owner", draft),
+    ).resolves.toMatchObject({ ok: false, detail: "session-changed" });
     expect(payloads).toEqual([]);
 
-    await expect(saveActivity(target, owner, draft)).resolves.toBe("saved");
+    await expect(saveActivity(target, owner, draft)).resolves.toMatchObject({
+      ok: true,
+    });
     await expect(
       saveActivity(target, owner, {
         ...draft,
@@ -62,10 +64,10 @@ describe("Activity writes with a verified session", () => {
         priceCents: "0",
         directCents: "0",
       }),
-    ).resolves.toBe("saved");
+    ).resolves.toMatchObject({ ok: true });
     await expect(
       saveActivity(target, owner, { ...draft, clinicId: "22" }),
-    ).resolves.toBe("clinic-unavailable");
+    ).resolves.toMatchObject({ ok: false, detail: "clinic-unavailable" });
     expect(payloads).toEqual([
       {
         p_clinic_id: clinicId,
@@ -127,19 +129,24 @@ describe("Activity writes with a verified session", () => {
       appliedPercentageBasisPoints: 9999,
       appliedIrpfBasisPoints: 9999,
     };
-    await expect(saveActivity({ id }, "previous-owner", draft)).resolves.toBe(
-      "session-changed",
-    );
-    await expect(deleteActivity(id, "previous-owner")).resolves.toBe(
-      "session-changed",
-    );
-    await expect(deleteActivity("9223372036854775808", owner)).resolves.toBe(
-      "invalid",
-    );
+    await expect(
+      saveActivity({ id }, "previous-owner", draft),
+    ).resolves.toMatchObject({ ok: false, detail: "session-changed" });
+    await expect(deleteActivity(id, "previous-owner")).resolves.toMatchObject({
+      ok: false,
+      detail: "session-changed",
+    });
+    await expect(
+      deleteActivity("9223372036854775808", owner),
+    ).resolves.toMatchObject({ ok: false, detail: "invalid" });
     expect(calls).toEqual([]);
 
-    await expect(saveActivity({ id }, owner, draft)).resolves.toBe("saved");
-    await expect(deleteActivity(id, owner)).resolves.toBe("saved");
+    await expect(saveActivity({ id }, owner, draft)).resolves.toMatchObject({
+      ok: true,
+    });
+    await expect(deleteActivity(id, owner)).resolves.toMatchObject({
+      ok: true,
+    });
     expect(calls).toEqual([
       [
         "/rest/v1/rpc/update_activity",
@@ -155,11 +162,12 @@ describe("Activity writes with a verified session", () => {
       ],
       ["/rest/v1/rpc/delete_activity", { p_id: id }],
     ]);
-    await expect(saveActivity({ id: "7" }, owner, draft)).resolves.toBe(
-      "edit-unavailable",
-    );
-    await expect(deleteActivity("7", owner)).resolves.toBe(
-      "activity-unavailable",
-    );
+    await expect(
+      saveActivity({ id: "7" }, owner, draft),
+    ).resolves.toMatchObject({ ok: false, detail: "edit-unavailable" });
+    await expect(deleteActivity("7", owner)).resolves.toMatchObject({
+      ok: false,
+      detail: "activity-unavailable",
+    });
   });
 });

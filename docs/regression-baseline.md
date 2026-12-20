@@ -43,7 +43,7 @@ contract import fails with `ERR_MODULE_NOT_FOUND`. No client or validation
 project is created.
 
 To check sensitivity in a disposable working copy, run
-`pnpm test saved-activity-results.test.tsx`. In `activity-form.tsx` temporarily
+`pnpm test saved-activity-results.test.tsx`. In `src/lib/activity/activity-entry.ts` temporarily
 substitute the current clinic percentage for the stored row percentage on
 same-clinic edits. The edit test must fail because 10 now previews 2.50
 instead of 2. Undo only that substitution and repeat for a pass.

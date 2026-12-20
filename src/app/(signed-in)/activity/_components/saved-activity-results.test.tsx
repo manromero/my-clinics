@@ -1,5 +1,13 @@
 import { clinicId, activityId } from "@/testing/identifiers";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { ActivityVisit } from "./activity-visit";
+import {
+  act,
+  fireEvent,
+  cleanup,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { mockDialog } from "@/testing/dialog";
@@ -63,16 +71,19 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 
-function openResults() {
+function openResults(view = data) {
   const save = vi.fn();
   const remove = vi.fn();
   render(
-    <SavedActivityResults
-      data={data}
-      ownerId="owner"
-      saveActivityAction={save}
-      deleteActivityAction={remove}
-    />,
+    <ActivityVisit>
+      <SavedActivityResults
+        data={view}
+        lastEntered="2026-10-08"
+        ownerId="owner"
+        saveActivityAction={save}
+        deleteActivityAction={remove}
+      />
+    </ActivityVisit>,
   );
   return { user: userEvent.setup(), save, remove };
 }
@@ -151,3 +162,74 @@ it("marks the negative entry in both layouts and only deletes that row after con
   ]);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+const filtered = {
+  ...data,
+  scope: { ...data.scope, clinicId: "1" },
+  clinicOptions: [
+    ...data.clinicOptions,
+    {
+      id: clinicId("2"),
+      name: "Norte",
+      active: true,
+      percentageBasisPoints: 3000,
+    },
+  ],
+};
+
+it("remembers a clinic only after creating successfully and retains failed input", async () => {
+  const { user, save } = openResults(filtered);
+  save
+    .mockResolvedValueOnce("clinic-unavailable")
+    .mockResolvedValueOnce("saved");
+  const create = screen.getByRole("button", { name: "Nueva actividad" });
+  await user.click(create);
+  const clinic = () => screen.getByRole("combobox", { name: "Clínica" });
+  expect(screen.getByLabelText("Fecha")).toHaveValue("2026-10-08");
+  expect(clinic()).toHaveValue("1");
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  expect(screen.getByRole("textbox", { name: "Importe" })).toHaveFocus();
+  expect(save).not.toHaveBeenCalled();
+  await user.selectOptions(clinic(), "2");
+  await user.type(screen.getByRole("textbox", { name: "Importe" }), "0");
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  expect(await screen.findByText(/Esta clínica ya no/)).toBeVisible();
+  expect(clinic()).toHaveValue("2");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  await user.click(create);
+  expect(clinic()).toHaveValue("1");
+  await user.selectOptions(clinic(), "2");
+  await user.type(screen.getByRole("textbox", { name: "Importe" }), "0");
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  expect(await screen.findByText(/Cambia el filtro para verla/)).toBeVisible();
+  await user.click(create);
+  expect(clinic()).toHaveValue("2");
+});
+
+it.each(["table", "list"] as const)(
+  "shows signed adjustments and explains moves outside both filters from the %s",
+  async (role) => {
+    const { user, save } = openResults(filtered);
+    save.mockResolvedValue("saved");
+    const layout = within(screen.getByRole(role));
+    expect(layout.getByText("0,30 €")).toBeInTheDocument();
+    expect(layout.getByText("-3,00 €")).toBeInTheDocument();
+    await user.click(
+      layout.getByRole("button", { name: /Editar actividad.*Gasto/ }),
+    );
+    fireEvent.change(screen.getByLabelText("Fecha"), {
+      target: { value: "2026-11-01" },
+    });
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Clínica" }),
+      "2",
+    );
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(
+      await screen.findByText(/Cambia el periodo y el filtro/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Registros de actividad" }),
+    ).toHaveFocus();
+  },
+);

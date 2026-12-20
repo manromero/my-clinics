@@ -188,7 +188,8 @@ The named files are present today.
 
 Start with [rounding](requirements.md#currency-and-rounding). The Activity
 feature owns the pure preview, currently `activityEarnings` in
-`src/lib/activity/activity-entry.ts`, called by `activity/_components/activity-form.tsx`.
+`src/lib/activity/activity-entry.ts`, called by `evaluateActivity` in the same file.
+The `activity/_components/use-activity-form.ts` hook connects the result to the form.
 The preview uses exact arithmetic from `src/lib/money.ts`. For a persisted rule,
 trace `src/lib/activity/write-activity.ts` to the RPCs and generated gross and
 net columns in [30-activity.sql](../supabase/schemas/30-activity.sql).

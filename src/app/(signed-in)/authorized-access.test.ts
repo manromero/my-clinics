@@ -45,7 +45,7 @@ describe("Protected data entry points", () => {
         "redirect: /login",
       );
       await expect(
-        readActivity({ year: 2026, month: 12 }, undefined, undefined),
+        readActivity({ year: 2026, month: 12 }, { page: 1 }),
       ).rejects.toThrow("redirect: /login");
       await expect(beginClinicSave(draft, "fixture-user")).rejects.toThrow(
         "redirect: /login",

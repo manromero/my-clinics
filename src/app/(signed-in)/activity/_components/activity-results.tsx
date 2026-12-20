@@ -3,7 +3,8 @@ import { EmptyState } from "@/lib/components/empty-state/empty-state";
 import { Surface } from "@/lib/components/surface/surface";
 import { MonthlyTotalCards } from "@/lib/components/monthly-total-cards/monthly-total-cards";
 import type { ActivityViewData } from "@/lib/activity/activity";
-import { ActivityList, type ActivityRowAction } from "./activity-list";
+import { ActivityList } from "./activity-list";
+import type { ActivityRowAction } from "./activity-row-actions";
 
 export function ActivityResults({
   data: { scope, clinicOptions, rows, totals },

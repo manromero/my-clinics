@@ -1,6 +1,13 @@
+// @vitest-environment node
+
+import { clinicId, activityId } from "@/testing/identifiers";
+import type { ActivityRow } from "./activity";
 import { describe, expect, it } from "vitest";
 import {
   activityEarnings,
+  initialActivityFields,
+  evaluateActivity,
+  parseActivityDraft,
   deserializeActivityCents,
   newActivityDate,
   parseActivityAmount,
@@ -88,5 +95,124 @@ describe("activity entries", () => {
       grossCents: BigInt(0),
       netCents: BigInt(0),
     });
+  });
+});
+
+describe("draft defaults and historical rates", () => {
+  const clinics = [
+    {
+      id: clinicId("1"),
+      name: "Centro",
+      active: true,
+      percentageBasisPoints: 2500,
+    },
+    {
+      id: clinicId("2"),
+      name: "Norte",
+      active: true,
+      percentageBasisPoints: 3000,
+    },
+    {
+      id: clinicId("3"),
+      name: "Sur",
+      active: false,
+      percentageBasisPoints: 4000,
+    },
+  ];
+  const context = {
+    clinics,
+    scope: { year: 2026, month: 12, clinicId: "1" },
+    lastEntered: "2026-12-03" as const,
+  };
+  const row: ActivityRow = {
+    id: activityId("1"),
+    clinicId: clinicId("1"),
+    date: "2026-12-01",
+    description: null,
+    priceCents: BigInt(1000),
+    grossCents: BigInt(200),
+    netCents: BigInt(180),
+    calculationMode: "percentage",
+    appliedPercentageBasisPoints: 2000,
+    appliedIrpfBasisPoints: 1000,
+  };
+
+  it("uses the last active choice before the filter and only applies the initial IRPF to new rows", () => {
+    const fields = initialActivityFields({
+      ...context,
+      lastCreatedClinicId: "2",
+    });
+    expect(fields).toMatchObject({ date: "2026-12-03", clinicId: "2" });
+    expect(
+      initialActivityFields({ ...context, lastCreatedClinicId: "3" }).clinicId,
+    ).toBe("1");
+    const created = evaluateActivity({ ...fields, price: "10" }, context);
+    expect(created).toMatchObject({
+      percentage: 3000,
+      irpf: 1500,
+      earnings: { grossCents: BigInt(300), netCents: BigInt(255) },
+    });
+    expect(parseActivityDraft(created.draft, "2026-12")).toMatchObject({
+      price: BigInt(1000),
+      direct: null,
+    });
+    expect(
+      evaluateActivity({ ...fields, date: "2027-01-01", price: "0" }, context)
+        .draft,
+    ).toBeNull();
+  });
+
+  it("keeps historical rates on ordinary edits, switching only the percentage on reassignment", () => {
+    const editing = { ...context, row };
+    const fields = {
+      ...initialActivityFields(editing),
+      date: "2027-01-02",
+      description: "  Test  ",
+      price: "-10",
+    };
+    expect(evaluateActivity(fields, editing)).toMatchObject({
+      percentage: 2000,
+      irpf: 1000,
+      draft: { date: "2027-01-02", description: "Test" },
+      earnings: { grossCents: BigInt(-200), netCents: BigInt(-180) },
+    });
+    expect(
+      evaluateActivity({ ...fields, clinicId: "2" }, editing),
+    ).toMatchObject({
+      percentage: 3000,
+      irpf: 1000,
+      earnings: { grossCents: BigInt(-300), netCents: BigInt(-270) },
+    });
+    const direct = {
+      ...editing,
+      row: { ...row, calculationMode: "direct" as const },
+    };
+    expect(
+      evaluateActivity(
+        { ...initialActivityFields(direct), clinicId: "2" },
+        direct,
+      ),
+    ).toMatchObject({
+      percentage: 3000,
+      irpf: 1000,
+      draft: { directCents: "200" },
+      earnings: { netCents: BigInt(180) },
+    });
+  });
+
+  it("allows an inactive clinic only on its own historical rows", () => {
+    const fields = {
+      ...initialActivityFields(context),
+      price: "1",
+      clinicId: "3",
+    };
+    expect(evaluateActivity(fields, context).draft).toBeNull();
+    expect(evaluateActivity(fields, { ...context, row }).draft).toBeNull();
+    expect(
+      evaluateActivity(fields, {
+        ...context,
+        row: { ...row, clinicId: clinicId("3") },
+      }).draft?.clinicId,
+    ).toBe("3");
   });
 });

@@ -1,7 +1,7 @@
 import { destinations, monthlyHref } from "@/lib/navigation";
 import { activityPageHref } from "./_lib/activity-page-href";
 import type { Metadata } from "next";
-import { revalidatePath } from "next/cache";
+import { finishActivityWrite } from "./_lib/finish-activity-write";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActionLink } from "@/lib/components/action-link/action-link";
@@ -40,8 +40,14 @@ async function SavedActivity({
   period: MonthlyPeriod;
   ownerId: string;
 }) {
-  const data = await readActivity(period, query.clinic, query.page);
-  if (!data) {
+  const result = await readActivity(period, {
+    clinic: typeof query.clinic === "string" ? query.clinic : undefined,
+    page:
+      typeof query.page === "string" && /^[1-9]\d*$/.test(query.page)
+        ? Number(query.page)
+        : 1,
+  });
+  if (!result.ok) {
     return (
       <>
         <PageHeader title="Actividad mensual" />
@@ -55,6 +61,7 @@ async function SavedActivity({
     );
   }
 
+  const data = result.data;
   const { scope, clinicOptions, page, pageCount, lastEntered } = data;
   const pageParam = page === 1 ? undefined : String(page);
   if (
@@ -73,21 +80,13 @@ async function SavedActivity({
       ownerId,
       draft,
     );
-    if (result === "saved") {
-      revalidatePath(destinations.activity.href);
-      revalidatePath(destinations.summary.href);
-    }
-    return result;
+    return finishActivityWrite(result);
   }
 
   async function deleteActivityAction(id: string) {
     "use server";
     const result = await deleteActivity(id, ownerId);
-    if (result === "saved") {
-      revalidatePath(destinations.activity.href);
-      revalidatePath(destinations.summary.href);
-    }
-    return result;
+    return finishActivityWrite(result);
   }
 
   const clinic = clinicOptions.find(({ id }) => id === scope.clinicId);

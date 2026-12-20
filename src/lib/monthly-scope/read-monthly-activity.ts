@@ -1,4 +1,5 @@
 import "server-only";
+import { malformed, requestFailure } from "@/lib/supabase/data-result";
 
 import type { requireSupabaseSession } from "@/lib/supabase/session";
 import { monthBounds, type MonthlyPeriod } from "@/lib/calendar";
@@ -14,12 +15,13 @@ export async function readMonthlyTotals(
   range: ReturnType<typeof monthlyDateRange>,
   clinicId: string | null = null,
 ) {
-  const { data, error } = await client
+  const { data, error, status } = await client
     .rpc("activity_period_totals", {
       ...range,
       ...(clinicId === null ? {} : { p_clinic_id: clinicId }),
     })
     .single();
-  if (error || !data) throw new Error("Could not read monthly totals");
-  return data;
+  if (error) return requestFailure(status, error.code);
+  if (!data) return malformed;
+  return { ok: true, data } as const;
 }
