@@ -1,6 +1,6 @@
 # Task 12 — Refactor clinic forms and state management
 
-Status: `in_progress`
+Status: `done` — [PR #101](https://github.com/manromero/my-clinics/pull/101)
 
 ## Objective
 
