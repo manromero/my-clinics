@@ -17,7 +17,6 @@ vi.mock("./template-save", () => ({
   saveClinicTemplate: vi.fn(),
   cancelTemplateAttempt: async () => ({
     status: "cancelled",
-    cleanupPending: false,
   }),
 }));
 
@@ -124,6 +123,7 @@ it("cancels without deleting, then preserves the last clinic after a failed dele
   await user.click(screen.getByRole("button", { name: "Cancelar" }));
   expect(screen.getByRole("dialog", { name: "Editar clínica" })).toBeVisible();
   expect(deleteClinic).not.toHaveBeenCalled();
+  expect(deleteButton()).toHaveFocus();
 
   await user.click(deleteButton());
   await user.click(deleteButton());
@@ -144,7 +144,9 @@ it("cancels without deleting, then preserves the last clinic after a failed dele
 
   expect(deleteClinic).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Clínica eliminada")).toBeVisible();
+  expect(
+    screen.getByRole("group", { name: "Clínica eliminada" }),
+  ).toHaveFocus();
   expect(screen.getByText("Aún no hay clínicas")).toBeVisible();
 });
 
@@ -169,6 +171,7 @@ it("returns to the current edit draft and allows deactivation when activity bloc
   expect(
     screen.getByRole("textbox", { name: "Nombre de la clínica" }),
   ).toHaveValue(`${clinic.name} revisada`);
+  expect(screen.getByText(/tiene actividad registrada/)).toHaveFocus();
   expect(screen.getByRole("radio", { name: "Inactiva" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "Eliminar clínica" })).toBeNull();
 });

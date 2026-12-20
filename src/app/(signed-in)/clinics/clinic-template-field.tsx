@@ -25,6 +25,7 @@ export const initialTemplateDraft: TemplateDraft = {
 export function ClinicTemplateField({
   stored,
   draft,
+  disabled = false,
   onChange,
   validate = async (file) => {
     const { inspectTemplatePdf } =
@@ -34,6 +35,7 @@ export function ClinicTemplateField({
 }: {
   stored?: StoredTemplate;
   draft: TemplateDraft;
+  disabled?: boolean;
   onChange: (draft: TemplateDraft) => void;
   validate?: (file: File) => Promise<LocalPdfValidation>;
 }) {
@@ -104,6 +106,7 @@ export function ClinicTemplateField({
       <FileInput
         label="Plantilla de factura (PDF)"
         value={value}
+        disabled={disabled}
         onChange={select}
         accept=".pdf"
         maxBytes={templateByteLimit}

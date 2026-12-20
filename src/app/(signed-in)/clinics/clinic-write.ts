@@ -3,7 +3,6 @@ import {
   CLINIC_NAME_MAX_LENGTH,
   validateClinicFields,
   type parseClinicPercentage,
-  type Clinic,
 } from "@/lib/clinics/clinic";
 
 export type TemplateIntent =
@@ -15,27 +14,11 @@ export type ClinicSavedTarget = {
   templateId: TemplateId | null;
 };
 
-type InvalidClinicFields = {
+export type InvalidClinicFields = {
   status: "invalid";
   nameError?: string;
   percentageError?: string;
 };
-
-export type ClinicSaveResult =
-  | {
-      status: "saved" | "failed" | "missing";
-      message?: string;
-      cleanupPending?: boolean;
-      target?: ClinicSavedTarget;
-    }
-  | {
-      status: "recovered";
-      clinic: Clinic;
-      cleanupPending: boolean;
-      intent?: TemplateIntent;
-      templateError?: string;
-    }
-  | InvalidClinicFields;
 
 const nameLengthError = `El nombre de la clínica debe tener como máximo ${CLINIC_NAME_MAX_LENGTH} caracteres.`;
 
