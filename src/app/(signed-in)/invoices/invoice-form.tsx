@@ -13,12 +13,14 @@ import { Select } from "@/lib/components/select/select";
 import { Surface } from "@/lib/components/surface/surface";
 import { LoadingState } from "@/lib/components/loading-state/loading-state";
 import { Alert } from "@/lib/components/alert/alert";
-import { invoiceFields } from "@/lib/invoices/invoice";
+import { invoiceFields, type InvoiceInputs } from "@/lib/invoices/invoice";
 import type { InvoiceClinic } from "@/lib/invoices/invoice-template";
-import { useDraftState } from "../_components/continuity-drafts";
+import { defineDraft, useDraft } from "../_components/continuity-drafts";
 import { dataRevisionKey } from "../_components/data-invalidation";
 import { useInvoicePdf } from "./use-invoice-pdf";
 import { InvoicePreview } from "./invoice-preview";
+
+const invoiceDraft = defineDraft<InvoiceInputs & { clinicId: string }>();
 
 type InvoiceClinicState =
   | { status: "loading" }
@@ -34,10 +36,18 @@ export function InvoiceForm({
   state: InvoiceClinicState;
   dataVersion?: string;
 }) {
-  const [number, setNumber] = useDraftState("invoice:number", "");
-  const [date, setDate] = useDraftState("invoice:date", today);
-  const [gross, setGross] = useDraftState("invoice:gross", "");
-  const [clinicId, setClinicId] = useDraftState("invoice:clinic", "");
+  const {
+    value: { number, date, gross, clinicId },
+    update,
+  } = useDraft(invoiceDraft, () => ({
+    number: "",
+    date: today,
+    gross: "",
+    clinicId: "",
+  }));
+  function change(field: keyof InvoiceInputs | "clinicId", value: string) {
+    update((previous) => ({ ...previous, [field]: value }));
+  }
   const [touched, setTouched] = useState({
     number: false,
     date: false,
@@ -52,7 +62,7 @@ export function InvoiceForm({
   );
   const pdf = useInvoicePdf(clinic, fields, dataVersion);
   const invalidate = useEffectEvent(() => {
-    flushSync(() => setClinicId(""));
+    flushSync(() => change("clinicId", ""));
     // Separate sign-ins also need fresh metadata.
     router.refresh();
   });
@@ -114,7 +124,7 @@ export function InvoiceForm({
               value: item.id,
               label: `${item.name}${item.active ? "" : " · Inactiva"}`,
             }))}
-            onChange={(event) => setClinicId(event.currentTarget.value)}
+            onChange={(event) => change("clinicId", event.currentTarget.value)}
           />
           {state.status === "ready" && clinics.length === 0 && (
             <p className="text-on-surface-variant">
@@ -159,7 +169,7 @@ export function InvoiceForm({
                   : undefined
               }
               onChange={(event) => {
-                setNumber(event.currentTarget.value);
+                change("number", event.currentTarget.value);
                 setTouched((old) => ({ ...old, number: false }));
               }}
               onBlur={() => setTouched((old) => ({ ...old, number: true }))}
@@ -176,7 +186,7 @@ export function InvoiceForm({
                   : undefined
               }
               onChange={(event) => {
-                setDate(event.currentTarget.value);
+                change("date", event.currentTarget.value);
                 setTouched((old) => ({ ...old, date: false }));
               }}
               onBlur={() => setTouched((old) => ({ ...old, date: true }))}
@@ -196,7 +206,7 @@ export function InvoiceForm({
                 : undefined
             }
             onValueChange={(value) => {
-              setGross(value);
+              change("gross", value);
               setTouched((old) => ({ ...old, gross: false }));
             }}
             onBlur={() => setTouched((old) => ({ ...old, gross: true }))}

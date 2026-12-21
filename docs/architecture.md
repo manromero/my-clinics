@@ -284,6 +284,21 @@ can supply the preview bytes and the download shared by both buttons.
 A rendering failure invalidates that result. Test late completions and
 raw draft restoration with `pnpm test invoice-form.test.tsx`.
 
+## Signed-in form drafts
+
+The history guard owns one [draft store](<../src/app/(signed-in)/_components/continuity-drafts.tsx>)
+per sign-in. It keeps up to 32 URL scopes in memory, including the monthly
+filters and page. Define a typed draft beside the editor. Pass an exact target
+ID for independent edits and a form input ref to remember focus. Clear the
+draft on success or explicit discard. Failed writes leave the input in place.
+Updates from a closed editor or retired session cannot restore it.
+
+Activity keeps the open operation and its fields together. Clinics keeps
+the original revision, intended template change, local File and recovery
+checkpoint with the fields. An interrupted file check requires reselection.
+Validation messages, upload grants and pending indicators stay local to the
+current interaction. Invoices restores raw inputs and reads the template again.
+
 ## Component reuse
 
 Consult the [visual references](screens.md#visual-design-references),

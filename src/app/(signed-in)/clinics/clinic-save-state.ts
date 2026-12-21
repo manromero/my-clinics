@@ -118,6 +118,9 @@ export function matchesSubmission(
   );
 }
 
+export const previousTemplateUnavailable =
+  "Para volver a usar la plantilla anterior, selecciona de nuevo su PDF.";
+
 function recoverDraft(
   previous: Submission,
   target: ClinicSavedTarget,
@@ -158,8 +161,7 @@ function recoverDraft(
     return {
       ...recovered,
       intent,
-      templateError:
-        "Para volver a usar la plantilla anterior, selecciona de nuevo su PDF.",
+      templateError: previousTemplateUnavailable,
     };
   return { ...recovered, intent };
 }

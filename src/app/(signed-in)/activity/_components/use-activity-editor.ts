@@ -1,11 +1,15 @@
-import {
-  useDraftState,
-  useClearDraft,
-} from "../../_components/continuity-drafts";
-import { notifyDataChanged } from "../../_components/data-invalidation";
+import { defineDraft, useDraft } from "../../_components/continuity-drafts";
+
 import { useContext, useEffect, useRef, useState } from "react";
-import { ConcealSignedInContent } from "../../_components/signed-in-history-guard";
-import type { ActivityDraft } from "@/lib/activity/activity-entry";
+import {
+  ConcealSignedInContent,
+  useNotifyDataChanged,
+} from "../../_components/signed-in-history-guard";
+import {
+  initialActivityFields,
+  type ActivityFields,
+  type ActivityDraft,
+} from "@/lib/activity/activity-entry";
 import { formatActivityDate } from "../_lib/activity-format";
 import { monthKey } from "@/lib/monthly-scope/monthly-scope";
 import type { ActivityRow, ActivityViewData } from "@/lib/activity/activity";
@@ -14,6 +18,11 @@ import { LastCreatedClinic } from "./activity-visit";
 
 type Operation =
   { kind: "create" } | { kind: "edit" | "delete"; row: ActivityRow };
+
+const activityDraft = defineDraft<{
+  operation: Operation;
+  fields: ActivityFields;
+} | null>();
 
 const writeErrors = {
   invalid:
@@ -64,17 +73,17 @@ export type ActivityActions = {
 };
 
 export function useActivityEditor(
-  scope: ActivityViewData["scope"],
+  { scope, clinicOptions }: ActivityViewData,
+  lastEntered: ActivityRow["date"] | undefined,
   ownerId: string,
   { saveActivityAction, deleteActivityAction }: ActivityActions,
 ) {
+  const notifyDataChanged = useNotifyDataChanged();
   const conceal = useContext(ConcealSignedInContent);
   const { lastCreatedClinic, rememberClinic } = useContext(LastCreatedClinic);
-  const [operation, setOperation] = useDraftState<Operation | null>(
-    "activity-operation",
-    null,
-  );
-  const clearDraft = useClearDraft();
+  const dateInput = useRef<HTMLInputElement>(null);
+  const draft = useDraft(activityDraft, () => null, { input: dateInput });
+  const operation = draft.value?.operation;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState("");
@@ -99,7 +108,17 @@ export function useActivityEditor(
     returnFocus.current = trigger;
     setNotice("");
     setError(undefined);
-    setOperation(next);
+    const fields = initialActivityFields({
+      scope,
+      clinics: clinicOptions,
+      lastEntered,
+      row: "row" in next ? next.row : undefined,
+      lastCreatedClinicId:
+        lastCreatedClinic?.ownerId === ownerId
+          ? lastCreatedClinic.clinicId
+          : undefined,
+    });
+    draft.update(() => ({ operation: next, fields }));
   }
 
   const openRowAction: ActivityRowAction = (kind, row, trigger) => {
@@ -108,8 +127,7 @@ export function useActivityEditor(
 
   function closeOperation() {
     if (!inFlight.current) {
-      clearDraft("activity-form:");
-      setOperation(null);
+      draft.clear();
     }
   }
 
@@ -125,6 +143,8 @@ export function useActivityEditor(
     setError(undefined);
     try {
       const result = await action();
+      if (result === "saved") notifyDataChanged();
+      if (!draft.isCurrent()) return;
       if (result === "session-changed") {
         conceal();
         window.location.reload();
@@ -139,13 +159,12 @@ export function useActivityEditor(
         return;
       }
 
-      clearDraft("activity-form:");
-      notifyDataChanged();
+      draft.clear();
+
       onSaved?.();
       // The old row can remain mounted until the refreshed list streams in.
       if (row && success.leavesScope) returnFocus.current = listHeading.current;
       setNotice(success.message);
-      setOperation(null);
     } catch {
       setError(failure);
     } finally {
@@ -188,9 +207,23 @@ export function useActivityEditor(
     closeOperation,
     save,
     confirmDelete,
-    lastCreatedClinicId:
-      lastCreatedClinic?.ownerId === ownerId
-        ? lastCreatedClinic.clinicId
-        : undefined,
+    form: draft.value
+      ? {
+          fields: draft.value.fields,
+          dateInput,
+          change<K extends keyof ActivityFields>(
+            field: K,
+            value: ActivityFields[K],
+          ) {
+            draft.update(
+              (current) =>
+                current && {
+                  ...current,
+                  fields: { ...current.fields, [field]: value },
+                },
+            );
+          },
+        }
+      : undefined,
   };
 }

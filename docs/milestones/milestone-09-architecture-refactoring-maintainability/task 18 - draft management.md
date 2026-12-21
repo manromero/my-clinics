@@ -1,6 +1,6 @@
 # Task 18 — Refactor draft management
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

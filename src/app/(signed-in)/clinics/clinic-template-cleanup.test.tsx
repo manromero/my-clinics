@@ -1,5 +1,5 @@
 import { clinicId, revision, savedTemplateId } from "@/testing/identifiers";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { mockDialog } from "@/testing/dialog";
@@ -9,10 +9,7 @@ import {
   finishClinicSave,
   cancelClinicSave,
 } from "./template-actions";
-import {
-  ContinuityDrafts,
-  type DraftStore,
-} from "../_components/continuity-drafts";
+import { ContinuityDrafts, DraftStore } from "../_components/continuity-drafts";
 
 // Keep the real form and save helper together. Mock only their server boundary.
 vi.mock("./template-actions", () => ({
@@ -159,7 +156,7 @@ it.each(["cancel", "reset-recovery"])(
         templateId: null,
       },
     });
-    const view = render(retainedForm(new Map(), onSaved));
+    const view = render(retainedForm(new DraftStore(), onSaved));
     await user.click(screen.getByRole("button", { name: "Guardar" }));
     if (discovery === "cancel") {
       expect(await screen.findByText("No se pudo guardar")).toBeVisible();
@@ -213,7 +210,7 @@ it.each(["save", "cancel-discovery"])(
   "restores the retained %s outcome after route unmount without allowing silently ignored edits",
   async (entry) => {
     const user = userEvent.setup(),
-      store: DraftStore = new Map(),
+      store = new DraftStore(),
       onSaved = vi.fn();
     if (entry === "save")
       vi.mocked(finishClinicSave).mockResolvedValueOnce({
@@ -281,3 +278,36 @@ it.each(["save", "cancel-discovery"])(
       expect(requestId).toBe(id);
   },
 );
+
+it("recovers the original request when finish resolves after a newer edit was restored", async () => {
+  const store = new DraftStore();
+  const user = userEvent.setup();
+  const onSaved = vi.fn();
+  const receipt = {
+    status: "saved" as const,
+    cleanupPending: false,
+    target: { id: clinicId("1"), revision: revision("3"), templateId: null },
+  };
+  let release!: () => void;
+  vi.mocked(finishClinicSave).mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = () => resolve(receipt);
+    }),
+  );
+  vi.mocked(cancelClinicSave).mockResolvedValueOnce(receipt);
+  const view = render(retainedForm(store, onSaved));
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await waitFor(() => expect(finishClinicSave).toHaveBeenCalledOnce());
+  const id = vi.mocked(finishClinicSave).mock.calls[0][0];
+  view.rerender(retainedForm(store, onSaved, false));
+  view.rerender(retainedForm(store, onSaved));
+  const name = screen.getByRole("textbox", { name: /Nombre de la clínica/ });
+  await user.type(name, " updated");
+  await act(async () => release());
+  expect(onSaved).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await screen.findByRole("button", { name: "Guardar cambios pendientes" });
+  expect(cancelClinicSave).toHaveBeenCalledWith(id, "owner");
+  expect(beginClinicSave).toHaveBeenCalledOnce();
+  expect(name).toHaveValue("Committed name updated");
+});

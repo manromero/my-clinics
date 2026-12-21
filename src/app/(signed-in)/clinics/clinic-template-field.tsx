@@ -42,15 +42,6 @@ export function ClinicTemplateField({
   const revision = useRef(0);
   const field = useRef<HTMLDivElement>(null);
   const [candidate, setCandidate] = useState<File>();
-  const restored = useRef(draft);
-  useEffect(() => {
-    if (restored.current.pending)
-      onChange({
-        ...restored.current,
-        pending: false,
-        rejection: "Vuelve a seleccionar el PDF para completar su validación.",
-      });
-  }, [onChange]);
   useEffect(
     () => () => {
       revision.current += 1;

@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Clinic } from "@/lib/clinics/clinic";
+import { defineDraft, useDraft } from "../../_components/continuity-drafts";
+import type { TemplateIntent } from "../clinic-write";
+import { useNotifyDataChanged } from "../../_components/signed-in-history-guard";
+import type { TemplateDraft } from "../clinic-template-field";
 import {
-  useClearDraft,
-  useDraftState,
-} from "../../_components/continuity-drafts";
-import { notifyDataChanged } from "../../_components/data-invalidation";
-import {
-  initialTemplateDraft,
-  type TemplateDraft,
-} from "../clinic-template-field";
-import {
+  previousTemplateUnavailable,
   startAction,
   saveNotice,
   settleAction,
@@ -20,33 +16,83 @@ import {
 } from "../clinic-save-state";
 import { saveClinicTemplate, cancelTemplateAttempt } from "../template-save";
 
+type ClinicFormDraft = {
+  clinic?: Clinic;
+  name: string;
+  percentage: string;
+  active: string;
+  intent: TemplateIntent;
+  needsSelection: boolean;
+  previousUnavailable: boolean;
+  attempt: ClinicSaveAttempt | null;
+};
+const clinicDraft = defineDraft<ClinicFormDraft>();
+
 export function useClinicSave({
-  draftKey,
   initialClinic,
   ownerId,
   onCancel,
   onSaved,
 }: {
-  draftKey: string;
   initialClinic?: Clinic;
   ownerId: string;
   onCancel: (error?: SaveError) => void;
   onSaved: () => void;
 }) {
-  const clearDraft = useClearDraft();
-  const [clinic, setClinic] = useDraftState(`${draftKey}:base`, initialClinic);
-  const [active, setActive] = useDraftState(
-    `${draftKey}:active`,
-    clinic?.active === false ? "inactive" : "active",
+  const notifyDataChanged = useNotifyDataChanged();
+  const nameInput = useRef<HTMLInputElement>(null);
+  const draft = useDraft(
+    clinicDraft,
+    (): ClinicFormDraft => ({
+      clinic: initialClinic,
+      name: initialClinic?.name ?? "",
+      percentage: initialClinic
+        ? (initialClinic.percentageBasisPoints / 100)
+            .toFixed(2)
+            .replace(".", ",")
+        : "",
+      active: initialClinic?.active === false ? "inactive" : "active",
+      intent: { kind: "keep" },
+      needsSelection: false,
+      previousUnavailable: false,
+      attempt: null,
+    }),
+    { target: initialClinic?.id, input: nameInput },
   );
-  const [templateDraft, setTemplateDraft] = useDraftState<TemplateDraft>(
-    `${draftKey}:template`,
-    initialTemplateDraft,
+  const {
+    clinic,
+    active,
+    attempt,
+    intent,
+    needsSelection,
+    previousUnavailable,
+  } = draft.value;
+  function change(values: Partial<ClinicFormDraft>) {
+    draft.update((current) => ({ ...current, ...values }));
+  }
+  // Persist the selection and unresolved choices. Validation progress and
+  // messages belong only to the mounted editor.
+  const [feedback, setFeedback] = useState<Omit<TemplateDraft, "intent">>(
+    () => ({
+      pending: false,
+      rejection: needsSelection
+        ? "Vuelve a seleccionar el PDF para completar su validación."
+        : undefined,
+      recoveryError: previousUnavailable
+        ? previousTemplateUnavailable
+        : undefined,
+    }),
   );
-  const [attempt, setAttempt] = useDraftState<ClinicSaveAttempt | null>(
-    `${draftKey}:attempt`,
-    null,
-  );
+  const templateDraft = { intent, ...feedback };
+  function setTemplateDraft({ intent, ...feedback }: TemplateDraft) {
+    if (!draft.isCurrent()) return;
+    setFeedback(feedback);
+    change({
+      intent,
+      needsSelection: feedback.pending || !!feedback.rejection,
+      previousUnavailable: !!feedback.recoveryError,
+    });
+  }
   const [state, setState] = useState<SaveState>({ phase: "editing" });
   // Block a second activation even before the pending controls render.
   const current = useRef(state);
@@ -54,7 +100,6 @@ export function useClinicSave({
   const notice = saveNotice(attempt);
   const cleanup = attempt?.phase === "cleanup";
   const error = state.phase === "editing" ? state.error : undefined;
-  const nameInput = useRef<HTMLInputElement>(null);
   const percentageInput = useRef<HTMLInputElement>(null);
   const focusError = useRef<"name" | "percentage" | null>(null);
 
@@ -77,7 +122,7 @@ export function useClinicSave({
   }
 
   function close(saved: boolean) {
-    clearDraft(draftKey);
+    draft.clear();
     if (saved) onSaved();
     else onCancel(error);
   }
@@ -96,7 +141,12 @@ export function useClinicSave({
     const next = startAction(current.current, action);
     if (!next) return;
     const data = new FormData(form);
-    const attempts = { ownerId, current: attempt, set: setAttempt };
+    const attempts = {
+      ownerId,
+      current: attempt,
+      isCurrent: draft.isCurrent,
+      set: (attempt: ClinicSaveAttempt | null) => change({ attempt }),
+    };
     update(next);
     let result: SaveResult;
     try {
@@ -122,22 +172,24 @@ export function useClinicSave({
             : undefined,
       };
     }
+    if (
+      result.status === "recovered" ||
+      result.status === "retained" ||
+      result.status === "saved"
+    )
+      notifyDataChanged();
+    if (!draft.isCurrent()) return;
     update(settleAction(result));
     switch (result.status) {
       case "recovered":
-        setClinic(result.clinic);
+        change({ clinic: result.clinic });
         setTemplateDraft({
           intent: result.intent,
           pending: false,
           recoveryError: result.templateError,
         });
-        notifyDataChanged();
-        break;
-      case "retained":
-        notifyDataChanged();
         break;
       case "saved":
-        notifyDataChanged();
         close(true);
         break;
       case "cancelled":
@@ -151,7 +203,10 @@ export function useClinicSave({
   return {
     clinic,
     active,
-    setActive,
+    name: draft.value.name,
+    percentage: draft.value.percentage,
+    change,
+    clear: draft.clear,
     templateDraft,
     setTemplateDraft,
     nameInput,

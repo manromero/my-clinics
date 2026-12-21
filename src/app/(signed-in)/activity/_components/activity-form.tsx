@@ -5,7 +5,7 @@ import { SegmentedControl } from "@/lib/components/segmented-control/segmented-c
 import { Select } from "@/lib/components/select/select";
 import { Surface } from "@/lib/components/surface/surface";
 import { TextInput } from "@/lib/components/text-input/text-input";
-import { useActivityForm } from "./use-activity-form";
+import { useActivityForm, type ActivityFormState } from "./use-activity-form";
 import type {
   ActivityDraft,
   ActivityEntryContext,
@@ -25,8 +25,10 @@ export function ActivityForm({
   error,
   onSave,
   onCancel,
+  form,
   ...context
 }: ActivityEntryContext & {
+  form: ActivityFormState;
   pending: boolean;
   error?: string;
   onSave: (entry: ActivityDraft) => void;
@@ -43,7 +45,7 @@ export function ActivityForm({
     irpf,
     earnings,
     availableClinics,
-  } = useActivityForm(context, onSave, error);
+  } = useActivityForm(form, context, onSave, error);
   const { date, clinicId, description, price, mode, direct } = fields;
   const monthLabel = `${monthName(scope.month)} de ${scope.year}`;
   const dateError =
