@@ -16,7 +16,7 @@ import {
   type MonthlyQuery,
 } from "@/lib/monthly-scope/monthly-scope";
 import { requireSupabaseSession } from "@/lib/supabase/session";
-import { SignedInPage } from "../_components/signed-in-history-guard";
+import { SignedInPage } from "../_components/signed-in-page";
 import { LoadError } from "../_components/load-error";
 import { SummaryResults } from "./_components/summary-results";
 import { readMonthlyActivity } from "@/lib/monthly-scope/read-monthly-activity";

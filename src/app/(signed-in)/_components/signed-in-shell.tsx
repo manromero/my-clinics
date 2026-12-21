@@ -15,12 +15,12 @@ import {
 } from "@/lib/navigation";
 import { AppFooter } from "@/lib/components/app-footer/app-footer";
 import { AppHeader } from "@/lib/components/app-header/app-header";
+import { notifySignedOut } from "./session-monitor";
 import { signOut } from "../sign-out";
 import {
   ConcealSignedInContent,
-  notifySignedOut,
   PrefetchSignedInDestinations,
-} from "./signed-in-history-guard";
+} from "./signed-in-context";
 
 export function SignedInShell({
   displayName,

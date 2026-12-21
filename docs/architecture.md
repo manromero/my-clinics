@@ -295,6 +295,16 @@ and discards stale responses. The history guard presents recovery, retains
 drafts across retryable failures and retires them on sign-out, session
 replacement or loss of the fence. Authorization stays on the server.
 
+[History navigation](<../src/app/(signed-in)/_components/history-navigation.ts>)
+tracks up to 32 visited URLs and render identities. It coordinates local
+recovery and [scroll and focus](<../src/app/(signed-in)/_components/history-scroll.ts>)
+for same-document traversal. The shell enables native link prefetch for
+alternate destinations when the session is visible. Next owns the payloads.
+[Data invalidation](<../src/app/(signed-in)/_components/data-invalidation.ts>)
+leaves local writes to Server Action revalidation and schedules one follow-up
+for changes observed during refresh. Invoice changes revoke the selection
+and generated PDF synchronously before that shared refresh.
+
 ## Signed-in form drafts
 
 The history guard owns one [draft store](<../src/app/(signed-in)/_components/continuity-drafts.tsx>)

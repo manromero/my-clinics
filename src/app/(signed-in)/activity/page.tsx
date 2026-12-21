@@ -9,7 +9,7 @@ import { DestinationLoading } from "../_components/destination-loading";
 import { PageContainer } from "@/lib/components/page-container/page-container";
 import { PageHeader } from "@/lib/components/page-header/page-header";
 import { requireSupabaseSession } from "@/lib/supabase/session";
-import { SignedInPage } from "../_components/signed-in-history-guard";
+import { SignedInPage } from "../_components/signed-in-page";
 import { MonthlyScopeFilters } from "@/lib/components/monthly-scope-filters/monthly-scope-filters";
 import { LoadError } from "../_components/load-error";
 import { ActivityPageLinks } from "./_components/activity-page-links";

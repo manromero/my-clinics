@@ -10,7 +10,11 @@ import { flushSync } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvoiceForm } from "./invoice-form";
 import { ContinuityDrafts, DraftStore } from "../_components/continuity-drafts";
-import { dataRevisionKey } from "../_components/data-invalidation";
+import {
+  createDataRefresh,
+  dataRevisionKey,
+  invalidateInvoice,
+} from "../_components/data-invalidation";
 import { invoiceFilename } from "@/lib/invoices/invoice";
 import type { InvoiceClinic } from "@/lib/invoices/invoice-template";
 
@@ -215,7 +219,7 @@ describe("private live invoice integration", () => {
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
     downloads().forEach((button) => expect(button).toBeDisabled());
     const signal = mocks.fetch.mock.lastCall?.[1].signal as AbortSignal;
-    fireEvent(window, new Event(dataRevisionKey));
+    fireEvent(window, new Event(invalidateInvoice));
     expect(signal.aborted).toBe(true);
     view.rerender(
       <InvoiceForm
@@ -234,9 +238,9 @@ describe("private live invoice integration", () => {
     expect(screen.queryByText(/^PDF /)).toBeNull();
     downloads().forEach((button) => expect(button).toBeDisabled());
     view.unmount();
-    fireEvent(window, new Event(dataRevisionKey));
+    fireEvent(window, new Event(invalidateInvoice));
     fireEvent(window, new StorageEvent("storage", { key: dataRevisionKey }));
-    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
   it.each([true, false])(
     "invalidates bytes synchronously and ignores superseded generation (success=%s)",
@@ -416,28 +420,28 @@ describe("private live invoice integration", () => {
     const whenRefreshStarts = vi.fn(() =>
       downloads().every((button) => button.hasAttribute("disabled")),
     );
-    window.addEventListener("storage", whenRefreshStarts, { once: true });
+    window.history.replaceState({}, "", "/invoices");
+    const queue = createDataRefresh(() => true, whenRefreshStarts);
+    const stop = queue.start(() => {});
     const view = render(form());
     fireEvent.change(screen.getByLabelText("Clínica"), {
       target: { value: "1" },
     });
     await complete();
-    fireEvent(
-      window,
-      new StorageEvent("storage", {
-        key: dataRevisionKey,
-        newValue: JSON.stringify({
-          generation: "another-session",
-          revision: "2",
-        }),
-      }),
+    localStorage.setItem(
+      dataRevisionKey,
+      JSON.stringify({ generation: "another-session", revision: "2" }),
     );
+    fireEvent(window, new StorageEvent("storage", { key: dataRevisionKey }));
+    stop();
+    localStorage.removeItem(dataRevisionKey);
     expect(whenRefreshStarts).toHaveReturnedWith(true);
     expect(screen.getByLabelText("Clínica")).toHaveValue("");
     expect(screen.queryByText("PDF 1")).toBeNull();
     expect(screen.getByLabelText("Número de factura")).toHaveValue("0016");
     downloads().forEach((button) => expect(button).toBeDisabled());
-    expect(mocks.refresh).toHaveBeenCalled();
+    expect(whenRefreshStarts).toHaveBeenCalledTimes(1);
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
   it("restores only raw drafts and refetches the current template revision", async () => {
     const store = new DraftStore();

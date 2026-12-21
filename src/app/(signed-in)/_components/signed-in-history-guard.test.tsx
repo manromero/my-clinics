@@ -20,7 +20,8 @@ import {
   sessionFenceKey,
 } from "./session-fence";
 import { defineDraft, useDraft } from "./continuity-drafts";
-import { SignedInHistoryGuard, SignedInPage } from "./signed-in-history-guard";
+import { SignedInPage } from "./signed-in-page";
+import { SignedInHistoryGuard } from "./signed-in-history-guard";
 import { dataRevisionKey, notifyDataChanged } from "./data-invalidation";
 const router = vi.hoisted(() => ({
   refresh: vi.fn(),
@@ -541,6 +542,7 @@ it("ignores a superseded check during document restoration and retries without l
     window.dispatchEvent(
       new PageTransitionEvent("pageshow", { persisted: true }),
     );
+    window.dispatchEvent(new PopStateEvent("popstate"));
     document.dispatchEvent(new Event("visibilitychange"));
   });
   expect(fetch).toHaveBeenCalledTimes(2);
@@ -554,6 +556,7 @@ it("ignores a superseded check during document restoration and retries without l
   );
   expect(draft).toBeVisible();
   expect(draft).toHaveValue("still editing");
+  expect(router.refresh).not.toHaveBeenCalled();
 });
 
 it.each(["owner", "another owner"])(

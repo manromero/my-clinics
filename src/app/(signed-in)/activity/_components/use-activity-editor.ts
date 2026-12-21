@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import {
   ConcealSignedInContent,
   useNotifyDataChanged,
-} from "../../_components/signed-in-history-guard";
+} from "../../_components/signed-in-context";
 import {
   initialActivityFields,
   type ActivityFields,

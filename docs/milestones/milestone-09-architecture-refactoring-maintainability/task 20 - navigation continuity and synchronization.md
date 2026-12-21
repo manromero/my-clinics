@@ -1,6 +1,6 @@
 # Task 20 — Refactor navigation continuity and synchronization
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
