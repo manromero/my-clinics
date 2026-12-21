@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { flushSync } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvoiceForm } from "./invoice-form";
-import { ContinuityDrafts } from "../_components/continuity-drafts";
+import { ContinuityDrafts, DraftStore } from "../_components/continuity-drafts";
 import { dataRevisionKey } from "../_components/data-invalidation";
 import { invoiceFilename } from "@/lib/invoices/invoice";
 import type { InvoiceClinic } from "@/lib/invoices/invoice-template";
@@ -402,7 +402,7 @@ describe("private live invoice integration", () => {
   });
   it("clears selection and bytes on other-session template changes, retaining raw inputs", async () => {
     // Reproduce the shell replacing the draft context during this same event.
-    const store = new Map();
+    const store = new DraftStore();
     const form = () => (
       <ContinuityDrafts value={{ store, scope: "/invoices" }}>
         <InvoiceForm today="26/11/2026" state={state} />
@@ -440,7 +440,7 @@ describe("private live invoice integration", () => {
     expect(mocks.refresh).toHaveBeenCalled();
   });
   it("restores only raw drafts and refetches the current template revision", async () => {
-    const store = new Map();
+    const store = new DraftStore();
     const view = render(
       <ContinuityDrafts value={{ store, scope: "/invoices" }}>
         <InvoiceForm today="26/11/2026" state={state} />
@@ -470,18 +470,7 @@ describe("private live invoice integration", () => {
     await act(async () => pending.resolve(response(4)));
     await screen.findByText("PDF 4");
     expect(mocks.fetch.mock.lastCall?.[0]).toBe("/api/clinic-templates/1/new");
-    expect([...store.get("/invoices").keys()]).toEqual(
-      expect.arrayContaining([
-        "invoice:number",
-        "invoice:gross",
-        "invoice:clinic",
-      ]),
-    );
-    expect(
-      [...store.get("/invoices").values()].every(
-        (value) => typeof value === "string",
-      ),
-    ).toBe(true);
+    expect(screen.getByLabelText("Importe bruto")).toHaveValue("0,10");
   });
   it.each(["loading", "failure"] as const)(
     "handles clinic %s without bytes",

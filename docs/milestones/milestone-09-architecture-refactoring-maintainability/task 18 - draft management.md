@@ -1,6 +1,6 @@
 # Task 18 — Refactor draft management
 
-Status: `pending`
+Status: `done` — [PR #107](https://github.com/manromero/my-clinics/pull/107)
 
 ## Objective
 

@@ -1,9 +1,4 @@
-import {
-  useClearDraft,
-  useDraftState,
-  useDraftFocus,
-} from "../_components/continuity-drafts";
-import { notifyDataChanged } from "../_components/data-invalidation";
+import { useNotifyDataChanged } from "../_components/signed-in-history-guard";
 import { useState, useRef, type ChangeEvent } from "react";
 import {
   CLINIC_NAME_MAX_LENGTH,
@@ -42,6 +37,7 @@ export function ClinicForm({
   deletion,
   onCancel,
   onSaved,
+  onCompletedAway,
 }: {
   clinic?: Clinic;
   ownerId: string;
@@ -51,16 +47,15 @@ export function ClinicForm({
   };
   onCancel: (error?: SaveError) => void;
   onSaved: () => void;
+  onCompletedAway?: () => void;
 }) {
-  const draftKey = `clinic-form:${initialClinic?.id ?? "new"}`;
-
-  const clearDraft = useClearDraft();
+  const notifyDataChanged = useNotifyDataChanged();
   const save = useClinicSave({
-    draftKey,
     initialClinic,
     ownerId,
     onCancel,
     onSaved,
+    onCompletedAway,
   });
   const {
     clinic,
@@ -78,14 +73,7 @@ export function ClinicForm({
   >("edit");
   const deleteButton = useRef<HTMLButtonElement>(null);
   const linkedActivityMessage = useRef<HTMLParagraphElement>(null);
-  useDraftFocus(nameInput, draftKey);
-  const [name, setName] = useDraftState(`${draftKey}:name`, clinic?.name ?? "");
-  const [percentage, setPercentage] = useDraftState(
-    `${draftKey}:percentage`,
-    clinic
-      ? (clinic.percentageBasisPoints / 100).toFixed(2).replace(".", ",")
-      : "",
-  );
+  const { name, percentage } = save;
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     let value = input.value;
@@ -100,7 +88,7 @@ export function ClinicForm({
       input.setSelectionRange(prefix.length, prefix.length);
     }
     if (value !== name) {
-      setName(value);
+      save.change({ name: value });
       clearFieldError("nameError");
     }
   }
@@ -178,7 +166,7 @@ export function ClinicForm({
             }
             value={percentage}
             onValueChange={(value) => {
-              setPercentage(value);
+              save.change({ percentage: value });
               clearFieldError("percentageError");
             }}
             min="0"
@@ -200,7 +188,7 @@ export function ClinicForm({
                 name="active"
                 options={stateOptions}
                 value={save.active}
-                onValueChange={save.setActive}
+                onValueChange={(active) => save.change({ active })}
               />
               <p className="text-sm leading-6 text-on-surface-variant">
                 Las clínicas inactivas conservan su actividad existente y no
@@ -252,7 +240,7 @@ export function ClinicForm({
             setDeleteStage(outcome);
           }}
           onDeleted={() => {
-            clearDraft(draftKey);
+            save.clear();
             notifyDataChanged();
             deletion.onDeleted();
           }}

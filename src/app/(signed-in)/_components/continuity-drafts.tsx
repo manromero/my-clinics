@@ -2,96 +2,211 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
-  type Dispatch,
+  useSyncExternalStore,
   type RefObject,
-  type SetStateAction,
 } from "react";
-export type DraftStore = Map<string, Map<string, unknown>>;
+
+// One store per signed-in layout generation. Eviction drops the only lookup
+// for a URL's token, including all form values and Files associated with it.
+export class DraftStore {
+  private scopes = new Map<string, object>();
+  private retired = false;
+  private completed = new WeakSet<object>();
+  private listeners = new Set<() => void>();
+
+  subscribe = (notify: () => void) => {
+    this.listeners.add(notify);
+    return () => this.listeners.delete(notify);
+  };
+
+  isCompleted(revision: object) {
+    return this.completed.has(revision);
+  }
+
+  complete(revision: object) {
+    this.completed.add(revision);
+    for (const notify of this.listeners) notify();
+  }
+
+  retire() {
+    this.retired = true;
+    this.scopes.clear();
+  }
+
+  lookup(scope: string) {
+    return this.scopes.get(scope);
+  }
+
+  open(scope: string) {
+    if (this.retired) return;
+    let token = this.lookup(scope);
+    if (!token) {
+      token = {};
+      this.scopes.set(scope, token);
+      const oldest = this.scopes.keys().next();
+      if (this.scopes.size > 32 && !oldest.done)
+        this.scopes.delete(oldest.value);
+    }
+    return token;
+  }
+}
+
 export const ContinuityDrafts = createContext<{
   store: DraftStore;
   scope: string;
 } | null>(null);
-function entry(store: DraftStore, scope: string) {
-  let value = store.get(scope);
-  if (!value) {
-    value = new Map();
-    store.set(scope, value);
-    if (store.size > 32) store.delete(store.keys().next().value!);
-  }
-  return value;
+
+type Focus = { name: string; radioValue?: string };
+type Entry<T> = { value: T; focus?: Focus; revision: object };
+
+function noSubscription() {
+  return () => {};
 }
-export function useDraftState<T>(
-  key: string,
-  initial: T | (() => T),
-): [T, Dispatch<SetStateAction<T>>] {
-  const drafts = useContext(ContinuityDrafts);
-  const [state, setState] = useState<T>(() => {
-    const values = drafts?.store.get(drafts.scope);
-    return values?.has(key)
-      ? (values.get(key) as T)
-      : typeof initial === "function"
-        ? (initial as () => T)()
-        : initial;
-  });
-  const current = useRef(state);
-  const active = useRef(true);
-  useLayoutEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
-  const set = useCallback<Dispatch<SetStateAction<T>>>(
-    (next) => {
-      if (!active.current) return;
-      const value =
-        typeof next === "function"
-          ? (next as (previous: T) => T)(current.current)
-          : next;
-      current.current = value;
-      if (drafts) entry(drafts.store, drafts.scope).set(key, value);
-      setState(value);
-    },
-    [drafts, key],
-  );
-  return [state, set];
+
+// Each form declares its own typed collection. No route imports or casts
+// are needed to share the lifetime of a scope.
+export function defineDraft<T>() {
+  return new WeakMap<object, Map<string | undefined, Entry<T>>>();
 }
-export function useClearDraft() {
-  const drafts = useContext(ContinuityDrafts);
-  const active = useRef(true);
-  useLayoutEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
-  return (prefix: string) => {
-    if (!active.current) return;
-    const values = drafts?.store.get(drafts.scope);
-    if (values)
-      for (const key of values.keys())
-        if (key.startsWith(prefix)) values.delete(key);
-  };
-}
-export function useDraftFocus(
-  input: RefObject<HTMLInputElement | null>,
-  prefix: string,
+
+export function useDraft<T>(
+  kind: ReturnType<typeof defineDraft<T>>,
+  initial: () => T,
+  {
+    target,
+    input,
+  }: {
+    target?: string;
+    input?: RefObject<HTMLInputElement | null>;
+  } = {},
 ) {
-  const drafts = useContext(ContinuityDrafts);
+  const context = useContext(ContinuityDrafts);
+  const store = context?.store;
+  const scope = context?.scope ?? "";
+  function restore() {
+    const token = store?.lookup(scope);
+    const saved = token && kind.get(token)?.get(target);
+    const entry: Entry<T> = saved ?? {
+      value: initial(),
+      revision: {},
+    };
+    return {
+      binding: { store, scope, kind, target, entry },
+      entry,
+    };
+  }
+  const [{ binding, entry }, bind] = useState(restore);
+  // A confirmed write can finish after navigation. A remounted editor
+  // closes only if it still shows the exact submitted revision.
+  const completed = useSyncExternalStore(
+    store?.subscribe ?? noSubscription,
+    () => store?.isCompleted(entry.revision) ?? false,
+    () => false,
+  );
+  if (
+    completed ||
+    binding.store !== store ||
+    binding.scope !== scope ||
+    binding.kind !== kind ||
+    binding.target !== target
+  ) {
+    bind(restore());
+  }
+  const current = useRef(binding.entry);
+  const active = useRef<typeof binding | null>(null);
+  const token = useRef<object | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!drafts) return;
-    const values = entry(drafts.store, drafts.scope);
-    const field = values.get(`${prefix}:focus`);
+    active.current = binding;
+    token.current = store?.open(scope);
+    const entries = token.current && binding.kind.get(token.current);
+    current.current = entries?.get(binding.target) ?? binding.entry;
+    return () => {
+      active.current = null;
+    };
+  }, [binding, scope, store]);
+
+  function isCurrent() {
+    return (
+      active.current === binding &&
+      (!store ||
+        (!!token.current &&
+          store.lookup(scope) === token.current &&
+          !store.isCompleted(current.current.revision)))
+    );
+  }
+
+  function remember(entry: Entry<T>) {
+    current.current = entry;
+    const key = token.current;
+    if (!key) return;
+    let values = kind.get(key);
+    if (!values) {
+      values = new Map();
+      kind.set(key, values);
+    }
+    values.set(target, entry);
+  }
+
+  function complete(revision = entry.revision) {
+    const key = store?.lookup(scope);
+    const entries = key && kind.get(key);
+    if (entries?.get(target)?.revision !== revision) return false;
+    entries.delete(target);
+    store?.complete(revision);
+    return true;
+  }
+
+  function update(change: (previous: T) => T) {
+    if (!isCurrent()) return;
+    const next = {
+      ...current.current,
+      value: change(current.current.value),
+      revision: {},
+    };
+    remember(next);
+    bind({ binding, entry: next });
+    return () => complete(next.revision);
+  }
+
+  function clear() {
+    if (!isCurrent()) return;
+    if (token.current) kind.get(token.current)?.delete(target);
+    active.current = null;
+    bind(restore());
+  }
+
+  const rememberFocus = useEffectEvent((event: FocusEvent) => {
+    const field = event.target;
+    if (
+      (field instanceof HTMLInputElement ||
+        field instanceof HTMLSelectElement ||
+        field instanceof HTMLTextAreaElement) &&
+      field.form &&
+      field.form === input?.current?.form &&
+      isCurrent()
+    ) {
+      remember({
+        ...current.current,
+        focus: {
+          name: field.name,
+          radioValue:
+            field instanceof HTMLInputElement && field.type === "radio"
+              ? field.value
+              : undefined,
+        },
+      });
+    }
+  });
+  useLayoutEffect(() => {
+    if (!input || !store) return;
+    const saved = binding.entry.focus;
+    const stopRestore = () => window.cancelAnimationFrame(frame);
     const frame = window.requestAnimationFrame(() => {
-      const saved =
-        typeof field === "string"
-          ? { name: field }
-          : (field as { name?: string; radioValue?: string } | undefined);
       const form = input.current?.form;
       const control = saved?.radioValue
         ? [
@@ -105,27 +220,22 @@ export function useDraftFocus(
       if (control instanceof HTMLElement)
         control.focus({ preventScroll: true });
     });
-    const remember = (event: FocusEvent) => {
-      const target = event.target;
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLSelectElement ||
-        target instanceof HTMLTextAreaElement
-      ) {
-        if (target.form && target.form === input.current?.form)
-          values.set(`${prefix}:focus`, {
-            name: target.name,
-            radioValue:
-              target instanceof HTMLInputElement && target.type === "radio"
-                ? target.value
-                : undefined,
-          });
-      }
-    };
-    document.addEventListener("focusin", remember);
+    const focus = (event: FocusEvent) => rememberFocus(event);
+    document.addEventListener("focusin", focus);
+    document.addEventListener("pointerdown", stopRestore, { once: true });
+    document.addEventListener("keydown", stopRestore, { once: true });
     return () => {
       window.cancelAnimationFrame(frame);
-      document.removeEventListener("focusin", remember);
+      document.removeEventListener("focusin", focus);
+      document.removeEventListener("pointerdown", stopRestore);
+      document.removeEventListener("keydown", stopRestore);
     };
-  }, [drafts, input, prefix]);
+  }, [binding, input, store]);
+  return {
+    value: entry.value,
+    update,
+    clear,
+    complete: () => complete(),
+    isCurrent,
+  };
 }

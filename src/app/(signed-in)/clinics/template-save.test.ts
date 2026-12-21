@@ -24,6 +24,7 @@ function attempts() {
   return {
     ownerId: "owner",
     current: null as ClinicSaveAttempt | null,
+    isCurrent: () => true,
     set(value: ClinicSaveAttempt | null) {
       this.current = value;
     },

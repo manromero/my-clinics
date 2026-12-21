@@ -40,8 +40,8 @@ export function SavedActivityResults({
     closeOperation,
     save,
     confirmDelete,
-    lastCreatedClinicId,
-  } = useActivityEditor(scope, ownerId, {
+    form,
+  } = useActivityEditor(data, lastEntered, ownerId, {
     saveActivityAction,
     deleteActivityAction,
   });
@@ -112,13 +112,12 @@ export function SavedActivityResults({
           </dl>
         </ConfirmDialog>
       )}
-      {operation && !deleting && (
+      {operation && !deleting && form && (
         <ActivityForm
           row={row}
           scope={scope}
           clinics={clinicOptions}
-          lastCreatedClinicId={lastCreatedClinicId}
-          lastEntered={lastEntered}
+          form={form}
           pending={pending}
           error={error}
           onSave={save}

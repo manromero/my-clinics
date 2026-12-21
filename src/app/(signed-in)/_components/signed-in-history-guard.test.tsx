@@ -1,5 +1,12 @@
 import { renderToString } from "react-dom/server";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDialog } from "@/testing/dialog";
 import {
@@ -11,6 +18,7 @@ import {
   invalidateContext,
   sessionFenceKey,
 } from "./session-fence";
+import { defineDraft, useDraft } from "./continuity-drafts";
 import { SignedInHistoryGuard, SignedInPage } from "./signed-in-history-guard";
 import { dataRevisionKey, notifyDataChanged } from "./data-invalidation";
 const router = vi.hoisted(() => ({
@@ -44,18 +52,32 @@ function changeData(revision: string, generation = context.generation) {
   );
   window.dispatchEvent(new StorageEvent("storage", { key: dataRevisionKey }));
 }
-function mount(renderContext = context) {
+const inputs = defineDraft<string>();
+function DraftInput() {
+  const { value, update } = useDraft(inputs, () => "unsaved");
+  return (
+    <input
+      aria-label="Draft"
+      defaultValue={value}
+      onChange={(event) => {
+        const text = event.currentTarget.value;
+        update(() => text);
+      }}
+    />
+  );
+}
+function mount(renderContext = context, ownerId = "owner") {
   return render(
-    <SignedInHistoryGuard ownerId="owner" context={renderContext}>
+    <SignedInHistoryGuard ownerId={ownerId} context={renderContext}>
       <SignedInPage
-        ownerId="owner"
+        ownerId={ownerId}
         context={renderContext}
         renderId="original"
         renderedAt={1}
       >
         <main>
           <h1>Private activity</h1>
-          <input aria-label="Draft" defaultValue="unsaved" />
+          <DraftInput />
         </main>
       </SignedInPage>
     </SignedInHistoryGuard>,
@@ -346,6 +368,33 @@ describe("signed-in session continuity", () => {
     expect(screen.queryByText("Private activity")).toBeNull();
     expect(screen.queryByLabelText("Draft")).toBeNull();
   });
+  it.each(["owner", "different"])(
+    "isolates a fresh sign-in as %s after retirement",
+    async (owner) => {
+      const old = mount();
+      await waitFor(() => expect(screen.getByRole("heading")).toBeVisible());
+      fireEvent.change(screen.getByLabelText("Draft"), {
+        target: { value: "private edit" },
+      });
+      expect(screen.getByLabelText("Draft")).toHaveValue("private edit");
+      act(() => {
+        invalidateContext(context.generation);
+        window.dispatchEvent(
+          new StorageEvent("storage", { key: sessionFenceKey }),
+        );
+      });
+      expect(screen.queryByLabelText("Draft")).toBeNull();
+      old.unmount();
+      const next = { ...context, generation: "b".repeat(64), verifiedAt: 300 };
+      document.cookie = `${sessionMarkerName}=${sessionMarker(next)}; path=/`;
+      mount(next, owner);
+      await waitFor(() => expect(screen.getByRole("heading")).toBeVisible());
+      expect(screen.getByLabelText("Draft")).toHaveValue("unsaved");
+      expect(JSON.stringify(localStorage)).not.toContain("private edit");
+      expect(JSON.stringify(sessionStorage)).not.toContain("private edit");
+    },
+  );
+
   it("still conceals an unfocused visible document when its session expires", async () => {
     const expiring = {
       ...context,

@@ -1,3 +1,7 @@
+import {
+  ContinuityDrafts,
+  DraftStore,
+} from "../../_components/continuity-drafts";
 import { clinicId, activityId } from "@/testing/identifiers";
 import { ActivityVisit } from "./activity-visit";
 import {
@@ -7,6 +11,7 @@ import {
   render,
   screen,
   within,
+  waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -245,5 +250,128 @@ it.each(["table", "list"] as const)(
     expect(
       screen.getByRole("heading", { name: "Registros de actividad" }),
     ).toHaveFocus();
+  },
+);
+
+it("restores only the matching month and clinic after a failed edit and clears it on save or cancel", async () => {
+  const store = new DraftStore();
+  const user = userEvent.setup();
+  const save = vi
+    .fn()
+    .mockResolvedValueOnce("failed")
+    .mockResolvedValueOnce("saved");
+  const results = (month: number, clinic: boolean) => (
+    <ContinuityDrafts
+      value={{
+        store,
+        scope:
+          "/activity?year=2026&month=" + month + (clinic ? "&clinic=1" : ""),
+      }}
+    >
+      <SavedActivityResults
+        data={{
+          ...data,
+          scope: { year: 2026, month, clinicId: clinic ? clinicId("1") : null },
+        }}
+        ownerId="owner"
+        saveActivityAction={save}
+        deleteActivityAction={vi.fn()}
+      />
+    </ContinuityDrafts>
+  );
+  const view = render(results(10, false));
+  const edit = () =>
+    user.click(
+      within(screen.getByRole("table")).getByRole("button", {
+        name: /Editar actividad.*Consulta/,
+      }),
+    );
+  await edit();
+  const description = () => screen.getByRole("textbox", { name: "Concepto" });
+  await user.type(description(), " pendiente");
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  expect(
+    await screen.findByText(/Los datos introducidos siguen/),
+  ).toBeVisible();
+  await user.click(description());
+  view.rerender(<></>);
+  view.rerender(results(11, false));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  view.rerender(results(10, true));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await edit();
+  expect(description()).toHaveValue("Consulta");
+  await user.type(description(), " filtrada");
+  view.rerender(<></>);
+  view.rerender(results(10, false));
+  expect(description()).toHaveValue("Consulta pendiente");
+  expect(screen.queryByText(/Los datos introducidos siguen/)).toBeNull();
+  await waitFor(() => expect(description()).toHaveFocus());
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  expect(await screen.findByText("Actividad guardada.")).toBeVisible();
+  expect(save.mock.calls[0]).toEqual(save.mock.calls[1]);
+  view.rerender(results(10, true));
+  expect(description()).toHaveValue("Consulta filtrada");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  for (const filtered of [false, true]) {
+    view.rerender(<></>);
+    view.rerender(results(10, filtered));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  }
+});
+
+it.each(["away", "returned", "edited", "failed"])(
+  "settles only the submitted activity after unmount (%s)",
+  async (scenario) => {
+    const store = new DraftStore();
+    const user = userEvent.setup();
+    let resolve!: () => void;
+    const save = vi.fn(
+      () =>
+        new Promise<"failed" | "saved">((done) => {
+          resolve = () => done(scenario === "failed" ? "failed" : "saved");
+        }),
+    );
+    const ui = () => (
+      <ContinuityDrafts
+        value={{ store, scope: "/activity?year=2026&month=10" }}
+      >
+        <SavedActivityResults
+          data={data}
+          lastEntered="2026-10-08"
+          ownerId="owner"
+          saveActivityAction={save}
+          deleteActivityAction={vi.fn()}
+        />
+      </ContinuityDrafts>
+    );
+    const view = render(ui());
+    await user.click(screen.getByRole("button", { name: "Nueva actividad" }));
+    const description = () => screen.getByRole("textbox", { name: "Concepto" });
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Clínica" }),
+      "1",
+    );
+    await user.type(description(), "October");
+    await user.type(screen.getByRole("textbox", { name: "Importe" }), "10");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(save).toHaveBeenCalledOnce();
+    view.rerender(<></>);
+    if (scenario !== "away") view.rerender(ui());
+    if (scenario === "edited") await user.type(description(), " newer");
+    await act(async () => resolve());
+    if (scenario === "away") view.rerender(ui());
+    if (scenario === "edited" || scenario === "failed") {
+      expect(description()).toHaveValue(
+        scenario === "edited" ? "October newer" : "October",
+      );
+    } else {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      view.rerender(<></>);
+      view.rerender(ui());
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Nueva actividad" }));
+      expect(description()).toHaveValue("");
+    }
   },
 );

@@ -24,6 +24,7 @@ import {
 type Attempts = {
   ownerId: string;
   current: ClinicSaveAttempt | null;
+  isCurrent: () => boolean;
   set: (value: ClinicSaveAttempt | null) => void;
 };
 
@@ -87,6 +88,9 @@ async function begin(submitted: Submission, attempts: Attempts) {
     : undefined;
   const id = crypto.randomUUID();
   if (!isTemplateId(id)) throw new Error("Invalid request UUID");
+  // Don't start a remote operation if navigation retired the editor while
+  // hashing the file. A retry must always have a retained request ID.
+  if (!attempts.isCurrent()) return { status: "failed" } as const;
   attempts.set({ id, phase: "begin", submitted });
   const begun = await beginClinicSave(
     {
@@ -104,6 +108,7 @@ async function begin(submitted: Submission, attempts: Attempts) {
     attempts.ownerId,
   );
   if (begun.status !== "ready") return begun;
+  if (!attempts.isCurrent()) return { status: "failed" } as const;
   if (file) {
     const { uploadGrant, uploadPath } = begun.reservation;
     const config = publicSupabaseConfig();
@@ -130,6 +135,7 @@ async function begin(submitted: Submission, attempts: Attempts) {
       } as const;
   }
   const attempt = { id, phase: "finish", submitted } as const;
+  if (!attempts.isCurrent()) return { status: "failed" } as const;
   attempts.set(attempt);
   return attempt;
 }

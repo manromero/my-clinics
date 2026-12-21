@@ -1,6 +1,6 @@
 "use client";
 
-import { useDraftState } from "../_components/continuity-drafts";
+import { defineDraft, useDraft } from "../_components/continuity-drafts";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Clinic } from "@/lib/clinics/clinic";
@@ -36,6 +36,8 @@ function ClinicIcon() {
   );
 }
 
+const editedClinic = defineDraft<Clinic | null>();
+
 export function ClinicList({
   clinics,
   ownerId,
@@ -44,10 +46,12 @@ export function ClinicList({
   ownerId: string;
 }) {
   const router = useRouter();
-  const [editing, setEditing] = useDraftState<Clinic | null>(
-    "clinic-editing",
-    null,
-  );
+  const {
+    value: editing,
+    update,
+    clear,
+    complete,
+  } = useDraft(editedClinic, () => null);
   const [notice, setNotice] = useState<"saved" | "deleted" | null>(null);
   const confirmation = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -83,22 +87,24 @@ export function ClinicList({
       )}
       {editing && (
         <ClinicForm
+          key={editing.id}
           ownerId={ownerId}
+          onCompletedAway={complete}
           clinic={editing}
           deletion={{
             remove: (clinic) =>
               deleteClinic(clinic.id, ownerId, clinic.template?.id),
             onDeleted: () => {
-              setEditing(null);
+              clear();
               setNotice("deleted");
             },
           }}
           onCancel={(result) => {
-            setEditing(null);
+            clear();
             if (result?.status === "missing") router.refresh();
           }}
           onSaved={() => {
-            setEditing(null);
+            clear();
             setNotice("saved");
           }}
         />
@@ -115,7 +121,7 @@ export function ClinicList({
           clinics={clinics}
           onEdit={(clinic) => {
             setNotice(null);
-            setEditing(clinic);
+            update(() => clinic);
           }}
         />
       ) : (

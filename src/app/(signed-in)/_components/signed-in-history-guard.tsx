@@ -31,8 +31,12 @@ import {
   sessionFenceKey,
   readFence,
 } from "./session-fence";
-import { dataRevision, dataRevisionKey } from "./data-invalidation";
-import { ContinuityDrafts, type DraftStore } from "./continuity-drafts";
+import {
+  dataRevision,
+  dataRevisionKey,
+  notifyDataChanged,
+} from "./data-invalidation";
+import { ContinuityDrafts, DraftStore } from "./continuity-drafts";
 import { createHistoryScroll } from "./history-scroll";
 
 const accountChannelName = "myclinics-account";
@@ -42,6 +46,15 @@ const SignedInOwner = createContext<{
   ownerId: string;
   context: SessionContext;
 } | null>(null);
+
+// A completed write may outlive its editor, but never notify a later sign-in.
+export function useNotifyDataChanged() {
+  const owner = useContext(SignedInOwner);
+  return () => {
+    if (!owner || contextIsCurrent(owner.context)) notifyDataChanged();
+  };
+}
+
 type HistoryStatus = "loading" | "slow" | "retrying";
 type HistoryTraversal = {
   href: string;
@@ -151,7 +164,7 @@ export function SignedInHistoryGuard({
   context: SessionContext;
   children: ReactNode;
 }) {
-  const [drafts] = useState<DraftStore>(() => new Map());
+  const [drafts] = useState(() => new DraftStore());
   const content = useRef<HTMLDivElement>(null);
   const concealed = useRef(false);
   const presentationBlocked = useRef(true);
@@ -183,7 +196,7 @@ export function SignedInHistoryGuard({
     concealed.current = true;
     invalidateContext(context.generation);
     entries.current.clear();
-    drafts.clear();
+    drafts.retire();
     presentationBlocked.current = true;
     setState("concealed");
   }, [context.generation, drafts]);
@@ -350,6 +363,7 @@ export function SignedInHistoryGuard({
           hide();
           if (!readFence()) {
             permanentlyBlocked = true;
+            drafts.retire();
             setState("context-failed");
           } else {
             concealContent();
@@ -404,7 +418,7 @@ export function SignedInHistoryGuard({
         permanentlyBlocked = true;
         hide();
         entries.current.clear();
-        drafts.clear();
+        drafts.retire();
         setState("context-failed");
         return;
       }
@@ -489,7 +503,7 @@ export function SignedInHistoryGuard({
       permanentlyBlocked = true;
       hide();
       entries.current.clear();
-      drafts.clear();
+      drafts.retire();
       queueMicrotask(() => setState("context-failed"));
     } else if (!eligible()) returned();
     else {

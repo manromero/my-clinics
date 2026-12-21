@@ -1,7 +1,4 @@
-import {
-  ContinuityDrafts,
-  type DraftStore,
-} from "../_components/continuity-drafts";
+import { ContinuityDrafts, DraftStore } from "../_components/continuity-drafts";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -59,7 +56,7 @@ describe("Clinic creation form", () => {
 
 it("restores an unmounted creation draft in its scope and clears it on cancel or new session", async () => {
   const user = userEvent.setup();
-  const store: DraftStore = new Map();
+  const store = new DraftStore();
   const view = (shown: boolean, drafts = store, scope = "/clinics") => (
     <ContinuityDrafts value={{ store: drafts, scope }}>
       {shown ? <ClinicCreation ownerId="owner" /> : null}
@@ -90,6 +87,6 @@ it("restores an unmounted creation draft in its scope and clears it on cancel or
     screen.getByRole("textbox", { name: "Nombre de la clínica" }),
   ).toHaveValue("");
   rerender(view(false));
-  rerender(view(true, new Map()));
+  rerender(view(true, new DraftStore()));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
