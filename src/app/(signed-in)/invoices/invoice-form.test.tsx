@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { flushSync } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvoiceForm } from "./invoice-form";
 import { ContinuityDrafts } from "../_components/continuity-drafts";
@@ -400,12 +401,23 @@ describe("private live invoice integration", () => {
     downloads().forEach((button) => expect(button).toBeEnabled());
   });
   it("clears selection and bytes on other-session template changes, retaining raw inputs", async () => {
-    // The signed-in shell can begin a route refresh in its storage listener.
+    // Reproduce the shell replacing the draft context during this same event.
+    const store = new Map();
+    const form = () => (
+      <ContinuityDrafts value={{ store, scope: "/invoices" }}>
+        <InvoiceForm today="26/11/2026" state={state} />
+      </ContinuityDrafts>
+    );
+    window.addEventListener(
+      "storage",
+      () => flushSync(() => view.rerender(form())),
+      { capture: true, once: true },
+    );
     const whenRefreshStarts = vi.fn(() =>
       downloads().every((button) => button.hasAttribute("disabled")),
     );
     window.addEventListener("storage", whenRefreshStarts, { once: true });
-    render(<InvoiceForm today="26/11/2026" state={state} />);
+    const view = render(form());
     fireEvent.change(screen.getByLabelText("Clínica"), {
       target: { value: "1" },
     });

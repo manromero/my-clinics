@@ -3,7 +3,7 @@
 import { destinations } from "@/lib/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/lib/components/button/button";
 import { TextInput } from "@/lib/components/text-input/text-input";
@@ -51,15 +51,18 @@ export function InvoiceForm({
     [number, date, gross],
   );
   const pdf = useInvoicePdf(clinic, fields, dataVersion);
-  useEffect(() => {
+  const invalidate = useEffectEvent(() => {
+    flushSync(() => setClinicId(""));
+    // Separate sign-ins also need fresh metadata.
+    router.refresh();
+  });
+  // Keep the listener installed across shell refreshes. The history guard
+  // can replace the draft context during this same storage event.
+  useLayoutEffect(() => {
     const changed = (event: Event) => {
       if (event instanceof StorageEvent && event.key !== dataRevisionKey)
         return;
-      // Invalidate before the history guard starts its own refresh, which
-      // can replace this listener while the storage event is being dispatched.
-      flushSync(() => setClinicId(""));
-      // Separate sign-ins also need fresh metadata.
-      router.refresh();
+      invalidate();
     };
     window.addEventListener("storage", changed, true);
     window.addEventListener(dataRevisionKey, changed);
@@ -67,7 +70,7 @@ export function InvoiceForm({
       window.removeEventListener("storage", changed, true);
       window.removeEventListener(dataRevisionKey, changed);
     };
-  }, [router, setClinicId]);
+  }, []);
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <Surface as="section" aria-labelledby="invoice-form-title">
