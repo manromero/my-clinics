@@ -1,6 +1,6 @@
 # Task 19 — Refactor session lifecycle management
 
-Status: `pending`
+Status: `done` — [PR #108](https://github.com/manromero/my-clinics/pull/108)
 
 ## Objective
 

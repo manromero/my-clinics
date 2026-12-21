@@ -284,6 +284,17 @@ can supply the preview bytes and the download shared by both buttons.
 A rendering failure invalidates that result. Test late completions and
 raw draft restoration with `pnpm test invoice-form.test.tsx`.
 
+## Session continuity
+
+The [session transitions](<../src/app/(signed-in)/_components/session-lifecycle.ts>)
+decide when a server-verified generation can remain visible during a check.
+Expiration and document suspension require verification before revealing it.
+The [browser monitor](<../src/app/(signed-in)/_components/session-monitor.ts>)
+checks the generation fence, owns requests, subscriptions and expiry timers,
+and discards stale responses. The history guard presents recovery, retains
+drafts across retryable failures and retires them on sign-out, session
+replacement or loss of the fence. Authorization stays on the server.
+
 ## Signed-in form drafts
 
 The history guard owns one [draft store](<../src/app/(signed-in)/_components/continuity-drafts.tsx>)
