@@ -46,7 +46,12 @@ export function ClinicList({
   ownerId: string;
 }) {
   const router = useRouter();
-  const { value: editing, update, clear } = useDraft(editedClinic, () => null);
+  const {
+    value: editing,
+    update,
+    clear,
+    complete,
+  } = useDraft(editedClinic, () => null);
   const [notice, setNotice] = useState<"saved" | "deleted" | null>(null);
   const confirmation = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -84,6 +89,7 @@ export function ClinicList({
         <ClinicForm
           key={editing.id}
           ownerId={ownerId}
+          onCompletedAway={complete}
           clinic={editing}
           deletion={{
             remove: (clinic) =>

@@ -319,3 +319,59 @@ it("restores only the matching month and clinic after a failed edit and clears i
     expect(screen.queryByRole("dialog")).toBeNull();
   }
 });
+
+it.each(["away", "returned", "edited", "failed"])(
+  "settles only the submitted activity after unmount (%s)",
+  async (scenario) => {
+    const store = new DraftStore();
+    const user = userEvent.setup();
+    let resolve!: () => void;
+    const save = vi.fn(
+      () =>
+        new Promise<"failed" | "saved">((done) => {
+          resolve = () => done(scenario === "failed" ? "failed" : "saved");
+        }),
+    );
+    const ui = () => (
+      <ContinuityDrafts
+        value={{ store, scope: "/activity?year=2026&month=10" }}
+      >
+        <SavedActivityResults
+          data={data}
+          lastEntered="2026-10-08"
+          ownerId="owner"
+          saveActivityAction={save}
+          deleteActivityAction={vi.fn()}
+        />
+      </ContinuityDrafts>
+    );
+    const view = render(ui());
+    await user.click(screen.getByRole("button", { name: "Nueva actividad" }));
+    const description = () => screen.getByRole("textbox", { name: "Concepto" });
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Clínica" }),
+      "1",
+    );
+    await user.type(description(), "October");
+    await user.type(screen.getByRole("textbox", { name: "Importe" }), "10");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(save).toHaveBeenCalledOnce();
+    view.rerender(<></>);
+    if (scenario !== "away") view.rerender(ui());
+    if (scenario === "edited") await user.type(description(), " newer");
+    await act(async () => resolve());
+    if (scenario === "away") view.rerender(ui());
+    if (scenario === "edited" || scenario === "failed") {
+      expect(description()).toHaveValue(
+        scenario === "edited" ? "October newer" : "October",
+      );
+    } else {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      view.rerender(<></>);
+      view.rerender(ui());
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Nueva actividad" }));
+      expect(description()).toHaveValue("");
+    }
+  },
+);

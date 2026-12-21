@@ -10,7 +10,12 @@ import { ClinicForm } from "./clinic-form";
 const creation = defineDraft<boolean>();
 
 export function ClinicCreation({ ownerId }: { ownerId: string }) {
-  const { value: open, update, clear } = useDraft(creation, () => false);
+  const {
+    value: open,
+    update,
+    clear,
+    complete,
+  } = useDraft(creation, () => false);
   const [saved, setSaved] = useState(false);
 
   return (
@@ -45,6 +50,7 @@ export function ClinicCreation({ ownerId }: { ownerId: string }) {
       {open && (
         <ClinicForm
           ownerId={ownerId}
+          onCompletedAway={complete}
           onCancel={() => clear()}
           onSaved={() => {
             setSaved(true);

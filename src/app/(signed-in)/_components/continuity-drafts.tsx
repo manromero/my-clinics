@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type RefObject,
 } from "react";
 
@@ -15,6 +16,22 @@ import {
 export class DraftStore {
   private scopes = new Map<string, object>();
   private retired = false;
+  private completed = new WeakSet<object>();
+  private listeners = new Set<() => void>();
+
+  subscribe = (notify: () => void) => {
+    this.listeners.add(notify);
+    return () => this.listeners.delete(notify);
+  };
+
+  isCompleted(revision: object) {
+    return this.completed.has(revision);
+  }
+
+  complete(revision: object) {
+    this.completed.add(revision);
+    for (const notify of this.listeners) notify();
+  }
 
   retire() {
     this.retired = true;
@@ -45,7 +62,11 @@ export const ContinuityDrafts = createContext<{
 } | null>(null);
 
 type Focus = { name: string; radioValue?: string };
-type Entry<T> = { value: T; focus?: Focus };
+type Entry<T> = { value: T; focus?: Focus; revision: object };
+
+function noSubscription() {
+  return () => {};
+}
 
 // Each form declares its own typed collection. No route imports or casts
 // are needed to share the lifetime of a scope.
@@ -70,14 +91,25 @@ export function useDraft<T>(
   function restore() {
     const token = store?.lookup(scope);
     const saved = token && kind.get(token)?.get(target);
-    const entry: Entry<T> = saved ?? { value: initial() };
+    const entry: Entry<T> = saved ?? {
+      value: initial(),
+      revision: {},
+    };
     return {
       binding: { store, scope, kind, target, entry },
-      value: entry.value,
+      entry,
     };
   }
-  const [{ binding, value }, bind] = useState(restore);
+  const [{ binding, entry }, bind] = useState(restore);
+  // A confirmed write can finish after navigation. A remounted editor
+  // closes only if it still shows the exact submitted revision.
+  const completed = useSyncExternalStore(
+    store?.subscribe ?? noSubscription,
+    () => store?.isCompleted(entry.revision) ?? false,
+    () => false,
+  );
   if (
+    completed ||
     binding.store !== store ||
     binding.scope !== scope ||
     binding.kind !== kind ||
@@ -101,7 +133,10 @@ export function useDraft<T>(
   function isCurrent() {
     return (
       active.current === binding &&
-      (!store || (!!token.current && store.lookup(scope) === token.current))
+      (!store ||
+        (!!token.current &&
+          store.lookup(scope) === token.current &&
+          !store.isCompleted(current.current.revision)))
     );
   }
 
@@ -117,11 +152,25 @@ export function useDraft<T>(
     values.set(target, entry);
   }
 
+  function complete(revision = entry.revision) {
+    const key = store?.lookup(scope);
+    const entries = key && kind.get(key);
+    if (entries?.get(target)?.revision !== revision) return false;
+    entries.delete(target);
+    store?.complete(revision);
+    return true;
+  }
+
   function update(change: (previous: T) => T) {
     if (!isCurrent()) return;
-    const next = change(current.current.value);
-    remember({ ...current.current, value: next });
-    bind({ binding, value: next });
+    const next = {
+      ...current.current,
+      value: change(current.current.value),
+      revision: {},
+    };
+    remember(next);
+    bind({ binding, entry: next });
+    return () => complete(next.revision);
   }
 
   function clear() {
@@ -156,6 +205,7 @@ export function useDraft<T>(
   useLayoutEffect(() => {
     if (!input || !store) return;
     const saved = binding.entry.focus;
+    const stopRestore = () => window.cancelAnimationFrame(frame);
     const frame = window.requestAnimationFrame(() => {
       const form = input.current?.form;
       const control = saved?.radioValue
@@ -172,10 +222,20 @@ export function useDraft<T>(
     });
     const focus = (event: FocusEvent) => rememberFocus(event);
     document.addEventListener("focusin", focus);
+    document.addEventListener("pointerdown", stopRestore, { once: true });
+    document.addEventListener("keydown", stopRestore, { once: true });
     return () => {
       window.cancelAnimationFrame(frame);
       document.removeEventListener("focusin", focus);
+      document.removeEventListener("pointerdown", stopRestore);
+      document.removeEventListener("keydown", stopRestore);
     };
   }, [binding, input, store]);
-  return { value, update, clear, isCurrent };
+  return {
+    value: entry.value,
+    update,
+    clear,
+    complete: () => complete(),
+    isCurrent,
+  };
 }

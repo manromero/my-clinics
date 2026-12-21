@@ -37,6 +37,7 @@ export function ClinicForm({
   deletion,
   onCancel,
   onSaved,
+  onCompletedAway,
 }: {
   clinic?: Clinic;
   ownerId: string;
@@ -46,6 +47,7 @@ export function ClinicForm({
   };
   onCancel: (error?: SaveError) => void;
   onSaved: () => void;
+  onCompletedAway?: () => void;
 }) {
   const notifyDataChanged = useNotifyDataChanged();
   const save = useClinicSave({
@@ -53,6 +55,7 @@ export function ClinicForm({
     ownerId,
     onCancel,
     onSaved,
+    onCompletedAway,
   });
   const {
     clinic,

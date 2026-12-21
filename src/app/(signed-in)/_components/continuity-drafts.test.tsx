@@ -98,3 +98,27 @@ it("bounds retention to 32 scopes and cannot recreate evicted or retired values"
   expect(late.isCurrent()).toBe(false);
   expect(setup(store).result.current.value.name).toBe("");
 });
+
+it("settles only the exact submitted revision, including identical retyped values", () => {
+  const { result, rerender, store } = setup();
+  act(() =>
+    result.current.update((previous) => ({ ...previous, name: "submitted" })),
+  );
+  const submitted = result.current;
+  rerender("10");
+  act(() =>
+    result.current.update((previous) => ({ ...previous, name: "ten" })),
+  );
+  act(() => submitted.complete());
+  expect(result.current.value.name).toBe("ten");
+  rerender("1");
+  expect(result.current.value.name).toBe("");
+  act(() =>
+    result.current.update((previous) => ({ ...previous, name: "submitted" })),
+  );
+  const newer = result.current;
+  act(() => submitted.complete());
+  expect(result.current.value.name).toBe("submitted");
+  store.retire();
+  expect(newer.complete()).toBe(false);
+});

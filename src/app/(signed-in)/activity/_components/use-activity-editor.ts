@@ -144,7 +144,10 @@ export function useActivityEditor(
     try {
       const result = await action();
       if (result === "saved") notifyDataChanged();
-      if (!draft.isCurrent()) return;
+      if (!draft.isCurrent()) {
+        if (result === "saved") draft.complete();
+        return;
+      }
       if (result === "session-changed") {
         conceal();
         window.location.reload();

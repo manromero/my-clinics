@@ -33,11 +33,13 @@ export function useClinicSave({
   ownerId,
   onCancel,
   onSaved,
+  onCompletedAway,
 }: {
   initialClinic?: Clinic;
   ownerId: string;
   onCancel: (error?: SaveError) => void;
   onSaved: () => void;
+  onCompletedAway?: () => void;
 }) {
   const notifyDataChanged = useNotifyDataChanged();
   const nameInput = useRef<HTMLInputElement>(null);
@@ -68,7 +70,7 @@ export function useClinicSave({
     previousUnavailable,
   } = draft.value;
   function change(values: Partial<ClinicFormDraft>) {
-    draft.update((current) => ({ ...current, ...values }));
+    return draft.update((current) => ({ ...current, ...values }));
   }
   // Persist the selection and unresolved choices. Validation progress and
   // messages belong only to the mounted editor.
@@ -141,11 +143,16 @@ export function useClinicSave({
     const next = startAction(current.current, action);
     if (!next) return;
     const data = new FormData(form);
+    // Capture the submitted revision, including each request checkpoint.
+    // Focus changes keep it valid, but newer input gets its own revision.
+    let complete = change({ attempt }) ?? draft.complete;
     const attempts = {
       ownerId,
       current: attempt,
       isCurrent: draft.isCurrent,
-      set: (attempt: ClinicSaveAttempt | null) => change({ attempt }),
+      set(attempt: ClinicSaveAttempt | null) {
+        complete = change({ attempt }) ?? complete;
+      },
     };
     update(next);
     let result: SaveResult;
@@ -178,7 +185,15 @@ export function useClinicSave({
       result.status === "saved"
     )
       notifyDataChanged();
-    if (!draft.isCurrent()) return;
+    if (!draft.isCurrent()) {
+      if (
+        (result.status === "saved" || result.status === "cancelled") &&
+        complete()
+      ) {
+        onCompletedAway?.();
+      }
+      return;
+    }
     update(settleAction(result));
     switch (result.status) {
       case "recovered":

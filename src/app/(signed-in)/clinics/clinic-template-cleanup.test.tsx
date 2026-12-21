@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { mockDialog } from "@/testing/dialog";
+import { ClinicCreation } from "./clinic-creation";
 import { ClinicForm } from "./clinic-form";
 import {
   beginClinicSave,
@@ -311,3 +312,77 @@ it("recovers the original request when finish resolves after a newer edit was re
   expect(beginClinicSave).toHaveBeenCalledOnce();
   expect(name).toHaveValue("Committed name updated");
 });
+
+it.each(["away", "returned", "edited", "failed", "cancel"])(
+  "settles creation and the submitting editor after unmount (%s)",
+  async (scenario) => {
+    const store = new DraftStore();
+    const user = userEvent.setup();
+    let resolve!: () => void;
+    if (scenario === "cancel") {
+      vi.mocked(finishClinicSave).mockRejectedValueOnce(new Error("lost"));
+      vi.mocked(cancelClinicSave).mockReturnValueOnce(
+        new Promise((done) => {
+          resolve = () => done({ status: "cancelled", cleanupPending: false });
+        }),
+      );
+    } else {
+      vi.mocked(finishClinicSave).mockReturnValueOnce(
+        new Promise((done, fail) => {
+          resolve = () =>
+            scenario === "failed"
+              ? fail(new Error("lost"))
+              : done({
+                  status: "saved",
+                  cleanupPending: false,
+                  target: {
+                    id: clinicId("101"),
+                    revision: revision("1"),
+                    templateId: null,
+                  },
+                });
+        }),
+      );
+    }
+    const ui = () => (
+      <ContinuityDrafts value={{ store, scope: "/clinics" }}>
+        <ClinicCreation ownerId="owner" />
+      </ContinuityDrafts>
+    );
+    const view = render(ui());
+    const open = () =>
+      user.click(screen.getByRole("button", { name: "Nueva clínica" }));
+    const name = () =>
+      screen.getByRole("textbox", { name: "Nombre de la clínica" });
+    await open();
+    await user.type(name(), "Submitted");
+    await user.type(
+      screen.getByRole("textbox", { name: "Porcentaje por defecto" }),
+      "18",
+    );
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(finishClinicSave).toHaveBeenCalledOnce());
+    if (scenario === "cancel") {
+      await screen.findByText("No se pudo guardar");
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      await waitFor(() => expect(cancelClinicSave).toHaveBeenCalledOnce());
+    }
+    view.rerender(<></>);
+    if (scenario !== "away") view.rerender(ui());
+    if (scenario === "edited") await user.type(name(), " newer");
+    await act(async () => resolve());
+    if (scenario === "away") view.rerender(ui());
+    if (scenario === "edited" || scenario === "failed") {
+      expect(name()).toHaveValue(
+        scenario === "edited" ? "Submitted newer" : "Submitted",
+      );
+    } else {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      view.rerender(<></>);
+      view.rerender(ui());
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await open();
+      expect(name()).toHaveValue("");
+    }
+  },
+);
