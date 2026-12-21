@@ -4,6 +4,7 @@ import {
   fireEvent,
   cleanup,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
@@ -517,6 +518,124 @@ describe("signed-in session continuity", () => {
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeVisible();
   });
 });
+it("ignores a superseded check during document restoration and retries without losing edits", async () => {
+  const first = Promise.withResolvers<Response>();
+  const next = Promise.withResolvers<Response>();
+  const fetch = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(next.promise)
+    .mockResolvedValue(response());
+  vi.stubGlobal("fetch", fetch);
+  mount();
+  const draft = screen.getByLabelText("Draft");
+  fireEvent.change(draft, { target: { value: "still editing" } });
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+    window.dispatchEvent(new Event("pagehide"));
+  });
+  await act(async () => {});
+  expect(draft).not.toBeVisible();
+  act(() => {
+    document.dispatchEvent(new Event("resume"));
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(fetch).toHaveBeenCalledTimes(2);
+  await act(async () => first.resolve(response()));
+  expect(draft).not.toBeVisible();
+  await act(async () => next.reject(new Error("offline")));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(draft).not.toBeVisible();
+  await act(async () =>
+    screen.getByRole("button", { name: "Reintentar" }).click(),
+  );
+  expect(draft).toBeVisible();
+  expect(draft).toHaveValue("still editing");
+});
+
+it.each(["owner", "another owner"])(
+  "rejects a late private file callback after a new sign-in as %s",
+  async (ownerId) => {
+    const files = defineDraft<File | null>();
+    const editor = (session = context, owner = "owner") =>
+      renderHook(() => useDraft(files, () => null), {
+        wrapper: ({ children }) => (
+          <SignedInHistoryGuard ownerId={owner} context={session}>
+            {children}
+          </SignedInHistoryGuard>
+        ),
+      });
+    const old = editor();
+    const file = new File(["private bytes"], "private.pdf");
+    await act(async () => {
+      old.result.current.update(() => file);
+    });
+    const late = old.result.current;
+    expect(late.value).toBe(file);
+    const next = { ...context, generation: "b".repeat(64), verifiedAt: 300 };
+    document.cookie = `${sessionMarkerName}=${sessionMarker(next)}; path=/`;
+    act(() => {
+      acceptContext(next);
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: sessionFenceKey }),
+      );
+    });
+    const fresh = editor(next, ownerId);
+    expect(late.isCurrent()).toBe(false);
+    const restore = vi.fn(() => file);
+    await act(async () => {
+      late.update(restore);
+    });
+    expect(restore).not.toHaveBeenCalled();
+    expect(fresh.result.current.value).toBeNull();
+    expect(JSON.stringify(localStorage)).not.toContain("private");
+    expect(JSON.stringify(sessionStorage)).not.toContain("private");
+  },
+);
+
+it.each(["read denied", "full", "cleared", "corrupt"])(
+  "stops a pending check safely when storage is %s",
+  async (fault) => {
+    const pending = Promise.withResolvers<Response>();
+    const fetch = vi.fn().mockReturnValue(pending.promise);
+    vi.stubGlobal("fetch", fetch);
+    mount();
+    await waitFor(() => expect(screen.getByRole("heading")).toBeVisible());
+    act(() => window.dispatchEvent(new Event("focus")));
+    if (fault === "full")
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
+      });
+    if (fault === "read denied")
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+        throw new DOMException("Denied", "SecurityError");
+      });
+    if (fault === "corrupt") localStorage.setItem(sessionFenceKey, "{");
+    if (fault === "cleared") {
+      localStorage.clear();
+      act(() =>
+        window.dispatchEvent(new StorageEvent("storage", { key: null })),
+      );
+      expect(screen.getByText(/No se puede recuperar/)).toBeVisible();
+    }
+    await act(async () => {
+      if (fault === "read denied") pending.reject(new Error("offline"));
+      else pending.resolve(response());
+    });
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+      window.dispatchEvent(new Event("online"));
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText("Draft")).toBeNull();
+    expect(screen.getByText(/No se puede recuperar/)).toBeVisible();
+  },
+);
+
 it("shows exceptional storage recovery without verification/reload loops", async () => {
   localStorage.setItem(sessionFenceKey, "corrupt");
   const fetch = vi.fn();

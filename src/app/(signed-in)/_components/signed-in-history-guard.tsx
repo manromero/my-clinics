@@ -18,19 +18,10 @@ import { Button } from "@/lib/components/button/button";
 import { Dialog } from "@/lib/components/dialog/dialog";
 import { LoadingState } from "@/lib/components/loading-state/loading-state";
 import { PageContainer } from "@/lib/components/page-container/page-container";
-import {
-  parseSessionMarker,
-  sameSession,
-  sessionMarkerName,
-  type SessionContext,
-} from "@/lib/supabase/session-context";
-import {
-  acceptContext,
-  contextIsCurrent,
-  invalidateContext,
-  sessionFenceKey,
-  readFence,
-} from "./session-fence";
+import type { SessionContext } from "@/lib/supabase/session-context";
+import { contextIsCurrent } from "./session-fence";
+import { createSessionMonitor } from "./session-monitor";
+import { isVisible, isTerminal, type SessionStatus } from "./session-lifecycle";
 import {
   dataRevision,
   dataRevisionKey,
@@ -39,7 +30,7 @@ import {
 import { ContinuityDrafts, DraftStore } from "./continuity-drafts";
 import { createHistoryScroll } from "./history-scroll";
 
-const accountChannelName = "myclinics-account";
+export { notifySignedOut } from "./session-monitor";
 export const ConcealSignedInContent = createContext<() => void>(() => {});
 export const PrefetchSignedInDestinations = createContext(false);
 const SignedInOwner = createContext<{
@@ -76,14 +67,6 @@ function routeHref(pathname: string, search: string) {
 function currentHistoryHref() {
   const { pathname, searchParams } = new URL(window.location.href);
   return routeHref(pathname, searchParams.toString());
-}
-function marker() {
-  return parseSessionMarker(
-    document.cookie
-      .split("; ")
-      .find((value) => value.startsWith(`${sessionMarkerName}=`))
-      ?.slice(sessionMarkerName.length + 1),
-  );
 }
 
 export function SignedInPage({
@@ -138,16 +121,6 @@ export function SignedInPage({
     </PageContainer>
   );
 }
-function openAccountChannel() {
-  if (typeof BroadcastChannel !== "undefined")
-    return new BroadcastChannel(accountChannelName);
-}
-export function notifySignedOut() {
-  invalidateContext();
-  const channel = openAccountChannel();
-  channel?.postMessage("signed-out");
-  channel?.close();
-}
 function verifySignedInHistory(event: PopStateEvent) {
   if (!signedInDestination(window.location.pathname)) return;
   if (beginHistoryRestore) return beginHistoryRestore();
@@ -167,12 +140,9 @@ export function SignedInHistoryGuard({
   const [drafts] = useState(() => new DraftStore());
   const content = useRef<HTMLDivElement>(null);
   const concealed = useRef(false);
-  const presentationBlocked = useRef(true);
-  const [sessionNotice, setSessionNotice] = useState(false);
-  const retry = useRef<() => void>(null);
   const historyScroll = useRef<ReturnType<typeof createHistoryScroll>>(null);
   const entries = useRef(new Map<string, string>());
-  const session = useRef(context);
+  const [session] = useState(() => createSessionMonitor(ownerId, context));
   const { refresh, replace } = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -188,25 +158,9 @@ export function SignedInHistoryGuard({
   });
   // Server authorization cannot inspect the browser's retired-generation fence.
   // Keep its private subtree unpainted until client activation accepts it.
-  const [state, setState] = useState<
-    "visible" | "checking" | "failed" | "concealed" | "context-failed"
-  >("checking");
+  const [state, setState] = useState<SessionStatus>("checking");
+  const visible = isVisible(state);
 
-  const concealContent = useCallback(() => {
-    concealed.current = true;
-    invalidateContext(context.generation);
-    entries.current.clear();
-    drafts.retire();
-    presentationBlocked.current = true;
-    setState("concealed");
-  }, [context.generation, drafts]);
-  const eligible = useCallback(
-    () =>
-      !concealed.current &&
-      contextIsCurrent(session.current) &&
-      sameSession(session.current, marker()),
-    [],
-  );
   const watchHistory = useCallback((pending: HistoryTraversal) => {
     window.clearTimeout(pending.timeout);
     pending.timeout = window.setTimeout(() => {
@@ -274,11 +228,6 @@ export function SignedInHistoryGuard({
     const root = content.current!;
     const scroll = createHistoryScroll(root);
     historyScroll.current = scroll;
-    let check: AbortController | undefined;
-    let expiry: number | undefined;
-    let uncertainDocument = false;
-    let redirecting = false;
-    let permanentlyBlocked = false;
     let revision = dataRevision();
     let pendingDataChange = false;
     let focusedControl: HTMLElement | undefined;
@@ -287,9 +236,7 @@ export function SignedInHistoryGuard({
         !pendingDataChange ||
         dataRefreshActive.current ||
         document.hidden ||
-        uncertainDocument ||
-        presentationBlocked.current ||
-        !eligible()
+        !session.eligible()
       )
         return;
       pendingDataChange = false;
@@ -306,174 +253,32 @@ export function SignedInHistoryGuard({
       refreshChangedData();
     }
     refreshKnownChanges.current = refreshChangedData;
-    function hide() {
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && root.contains(active))
-        focusedControl = active;
-      presentationBlocked.current = true;
-      setState("checking");
-    }
-    function reveal() {
-      if (concealed.current || permanentlyBlocked || document.hidden) return;
-      presentationBlocked.current = false;
-      setState("visible");
-      const focus = focusedControl;
-      focusedControl = undefined;
-      window.requestAnimationFrame(() => {
-        if (document.activeElement === document.body)
-          focus?.focus({ preventScroll: true });
-      });
-    }
-    function expire() {
-      window.clearTimeout(expiry);
-      expiry = window.setTimeout(
-        () => {
-          if (concealed.current) return;
-          hide();
-          entries.current.clear();
-          setState("checking");
-          void verify(true);
-        },
-        Math.max(
-          0,
-          Math.min(session.current.expiresAt * 1000 - Date.now(), 2147483647),
-        ),
-      );
-    }
-    async function verify(block = false) {
-      if (check || concealed.current || document.hidden) return;
-      if (block) {
-        hide();
-        setState("checking");
-      }
-      const request = new AbortController();
-      check = request;
-      const snapshot = session.current;
-      try {
-        const response = await fetch("/auth/session", {
-          cache: "no-store",
-          headers: {
-            "X-MyClinics-Owner": ownerId,
-            "X-MyClinics-Session": snapshot.generation,
-          },
-          signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
-        });
-        if (request.signal.aborted || concealed.current) return;
-        if (!contextIsCurrent(snapshot)) {
-          hide();
-          if (!readFence()) {
-            permanentlyBlocked = true;
-            drafts.retire();
-            setState("context-failed");
-          } else {
-            concealContent();
-            if (!document.hidden && !redirecting) {
-              redirecting = true;
-              window.location.reload();
-            }
-          }
-          return;
-        }
-        if (response.status === 409) {
-          concealContent();
-          window.location.reload();
-          return;
-        }
-        if (response.status !== 204) throw new Error("Session unavailable");
-        const renewed = {
-          ...snapshot,
-          expiresAt: Number(response.headers.get("X-MyClinics-Expires")),
-          verifiedAt: Number(response.headers.get("X-MyClinics-Verified")),
-        };
-        if (
-          !sameSession(renewed, marker()) ||
-          !Number.isFinite(renewed.verifiedAt) ||
-          !acceptContext(renewed)
-        ) {
-          concealContent();
-          return;
-        }
-        session.current = renewed;
-        uncertainDocument = false;
-        setSessionNotice(false);
-        expire();
-        reveal();
-        observeDataChange();
-      } catch {
-        if (!request.signal.aborted && !concealed.current) {
-          if (eligible() && !uncertainDocument) {
-            setSessionNotice(true);
-          } else {
-            hide();
-            setState("failed");
-          }
-        }
-      } finally {
-        if (check === request) check = undefined;
-      }
-    }
-    function returned() {
-      if (document.hidden || permanentlyBlocked) return;
-      if (!readFence()) {
-        permanentlyBlocked = true;
-        hide();
+    function present(status: SessionStatus) {
+      if (isTerminal(status)) {
+        concealed.current = true;
         entries.current.clear();
         drafts.retire();
-        setState("context-failed");
-        return;
       }
-      if (concealed.current) {
-        if (!redirecting) {
-          redirecting = true;
-          window.location.reload();
-        }
-        return;
+      if (!isVisible(status)) {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && root.contains(active))
+          focusedControl = active;
+      } else if (focusedControl) {
+        const focus = focusedControl;
+        focusedControl = undefined;
+        window.requestAnimationFrame(() => {
+          if (session.eligible() && document.activeElement === document.body)
+            focus.focus({ preventScroll: true });
+        });
       }
-      const current = eligible() && !uncertainDocument;
-      if (current) reveal();
-      else {
-        hide();
-        setState("checking");
-      }
-      observeDataChange();
-      void verify(!current);
+      setState(status);
     }
     function protectConcealedDialog(event: KeyboardEvent) {
-      if (event.key === "Escape" && presentationBlocked.current)
-        event.preventDefault();
+      if (event.key === "Escape" && !session.eligible()) event.preventDefault();
     }
     window.addEventListener("keydown", protectConcealedDialog, true);
-    function documentSuspended() {
-      uncertainDocument = true;
-      check?.abort();
-      check = undefined;
-      hide();
-    }
-    function visible() {
-      if (!document.hidden) returned();
-    }
     function storageChanged(event: StorageEvent) {
-      if (event.key === dataRevisionKey) {
-        observeDataChange();
-        return;
-      }
-      if (event.key !== sessionFenceKey) return;
-      if (!contextIsCurrent(session.current)) {
-        concealContent();
-        if (!document.hidden) window.location.reload();
-      }
-    }
-    function accountChanged(event: MessageEvent) {
-      if (event.data === "signed-out") {
-        concealContent();
-        if (!document.hidden) window.location.reload();
-      }
-    }
-    function restored(event: PageTransitionEvent) {
-      if (event.persisted) {
-        uncertainDocument = true;
-        returned();
-      }
+      if (event.key === dataRevisionKey) observeDataChange();
     }
     function onHistory() {
       window.clearTimeout(traversal.current?.timeout);
@@ -483,78 +288,51 @@ export function SignedInHistoryGuard({
       watchHistory(pending);
       // Keep native Activity/cache boundaries intact for an eligible visited
       // entry, including unsaved input. A temporary loader would unmount it.
-      if (!entries.current.has(pending.href) || !eligible()) {
+      if (!entries.current.has(pending.href) || !session.eligible()) {
         flushSync(() => {
           setHistoryStatus("loading");
           setAttempt(Symbol());
         });
       }
-      if (!eligible()) returned();
+      if (!session.eligible()) session.returned();
     }
     const dataChanged = () => {
       revision = dataRevision();
       entries.current.clear();
     };
     window.addEventListener(dataRevisionKey, dataChanged);
-    const channel = openAccountChannel();
-    channel?.addEventListener("message", accountChanged);
-    retry.current = () => void verify(!eligible() || uncertainDocument);
-    if (!acceptContext(session.current)) {
-      permanentlyBlocked = true;
-      hide();
-      entries.current.clear();
-      drafts.retire();
-      queueMicrotask(() => setState("context-failed"));
-    } else if (!eligible()) returned();
-    else {
-      expire();
-      if (!document.hidden) queueMicrotask(reveal);
-    }
+    const stopSession = session.start({
+      onStatus: present,
+      onExpiry: () => entries.current.clear(),
+      onReturn: observeDataChange,
+    });
     beginHistoryRestore = onHistory;
     window.addEventListener("popstate", verifySignedInHistory, true);
-    window.addEventListener("pagehide", documentSuspended);
-    window.addEventListener("pageshow", restored);
-    // Window blur also occurs while this page remains visible in split screen.
-    // Conceal only on document lifecycle changes; focus still revalidates.
-    window.addEventListener("focus", returned);
-    document.addEventListener("visibilitychange", visible);
-    document.addEventListener("freeze", documentSuspended);
-    document.addEventListener("resume", returned);
-    window.addEventListener("online", returned);
     window.addEventListener("storage", storageChanged);
     return () => {
       if (beginHistoryRestore === onHistory) beginHistoryRestore = undefined;
       window.clearTimeout(traversal.current?.timeout);
-      window.clearTimeout(expiry);
+      stopSession();
       traversal.current = null;
       historyScroll.current = null;
       refreshKnownChanges.current = null;
       window.removeEventListener("keydown", protectConcealedDialog, true);
       scroll.dispose();
-      check?.abort();
-      channel?.close();
       window.removeEventListener(dataRevisionKey, dataChanged);
-      window.removeEventListener("pagehide", documentSuspended);
-      window.removeEventListener("pageshow", restored);
-      window.removeEventListener("focus", returned);
-      document.removeEventListener("visibilitychange", visible);
-      document.removeEventListener("freeze", documentSuspended);
-      document.removeEventListener("resume", returned);
-      window.removeEventListener("online", returned);
       window.removeEventListener("storage", storageChanged);
     };
-  }, [ownerId, concealContent, eligible, watchHistory, refresh, drafts]);
+  }, [session, watchHistory, refresh, drafts]);
   useLayoutEffect(() => {
     if (!attempt) historyScroll.current?.restore(pathname, search);
   }, [attempt, pathname, search]);
   return (
-    <ConcealSignedInContent value={concealContent}>
-      {(state === "checking" || state === "concealed") && (
+    <ConcealSignedInContent value={session.retire}>
+      {(state === "checking" || state === "retired") && (
         <PageContainer className="fixed inset-0 z-50 py-8">
           <LoadingState label="Comprobando sesión…" variant="region" />
         </PageContainer>
       )}
-      {state === "context-failed" && (
+      {state === "unavailable" && (
         <PageContainer className="py-8">
           <Alert
             title="No se puede recuperar esta sesión"
@@ -574,30 +352,26 @@ export function SignedInHistoryGuard({
           onOpenChange={() => {}}
           size="sm"
           title="No se pudo comprobar la sesión"
-          actions={
-            <Button onClick={() => retry.current?.()}>Reintentar</Button>
-          }
+          actions={<Button onClick={session.returned}>Reintentar</Button>}
         >
           <p>Vuelve a intentarlo para acceder a tus datos.</p>
         </Dialog>
       )}
       <div
         ref={content}
-        className={`flex min-h-dvh flex-col ${state !== "visible" ? "[&_dialog]:invisible [&_dialog::backdrop]:invisible" : ""}`}
-        aria-hidden={state !== "visible"}
-        inert={state !== "visible"}
+        className={`flex min-h-dvh flex-col ${!visible ? "[&_dialog]:invisible [&_dialog::backdrop]:invisible" : ""}`}
+        aria-hidden={!visible}
+        inert={!visible}
         style={
-          state === "visible"
-            ? undefined
-            : { visibility: "hidden", pointerEvents: "none" }
+          visible ? undefined : { visibility: "hidden", pointerEvents: "none" }
         }
       >
-        {sessionNotice && state === "visible" && (
+        {state === "notice" && (
           <PageContainer className="py-4">
             <Alert
               title="No se pudo comprobar la sesión"
               announcement="polite"
-              action={{ label: "Reintentar", onClick: () => retry.current?.() }}
+              action={{ label: "Reintentar", onClick: session.returned }}
             >
               Puedes seguir trabajando. Vuelve a intentarlo cuando tengas
               conexión.
@@ -619,8 +393,8 @@ export function SignedInHistoryGuard({
                 scope: routeHref(pathname, search),
               }}
             >
-              <PrefetchSignedInDestinations value={state === "visible"}>
-                {state !== "concealed" && children}
+              <PrefetchSignedInDestinations value={visible}>
+                {!isTerminal(state) && children}
               </PrefetchSignedInDestinations>
             </ContinuityDrafts>
           </HistoryRestore>

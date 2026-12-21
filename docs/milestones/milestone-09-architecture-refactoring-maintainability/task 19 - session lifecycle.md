@@ -1,6 +1,6 @@
 # Task 19 — Refactor session lifecycle management
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 
