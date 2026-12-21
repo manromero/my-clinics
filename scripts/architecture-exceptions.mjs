@@ -9,6 +9,8 @@ export const retired = new Set([
   group + "activity/_lib/activity-view.ts",
   group + "activity/_lib/read-activity.ts",
   group + "activity/_lib/write-activity.ts",
+  group + "summary/_lib/read-summary.ts",
+  group + "summary/_lib/summary-view.ts",
   decimal,
   group + "clinics/sign-out.ts",
   group + "clinics/list-clinics.ts",

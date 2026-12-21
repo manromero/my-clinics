@@ -1,9 +1,8 @@
 import "server-only";
 
-import { readMonthlyClinics } from "@/lib/clinics/list-clinics";
 import {
   monthlyDateRange,
-  readMonthlyTotals,
+  readMonthlyActivity,
 } from "@/lib/monthly-scope/read-monthly-activity";
 import { isActivityId, isClinicId } from "@/lib/identifiers";
 import { isCalendarDate } from "@/lib/calendar";
@@ -16,11 +15,7 @@ import {
   requestFailure,
 } from "@/lib/supabase/data-result";
 import { requireSupabaseSession } from "@/lib/supabase/session";
-import {
-  monthlyClinicOptions,
-  resolveMonthlyScope,
-  type MonthlyPeriod,
-} from "@/lib/monthly-scope/monthly-scope";
+import type { MonthlyPeriod } from "@/lib/monthly-scope/monthly-scope";
 import { type ActivityRow, type ActivityViewData } from "./activity";
 
 type Client = Awaited<ReturnType<typeof requireSupabaseSession>>["client"];
@@ -62,36 +57,6 @@ function mapActivity(record: unknown): ActivityRow | null {
         record.applied_percentage,
       ),
       appliedIrpfBasisPoints: percentageBasisPoints(record.applied_irpf),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function mapTotals(data: unknown) {
-  if (
-    !isRecord(data) ||
-    typeof data.row_count !== "string" ||
-    !/^\d+$/.test(data.row_count) ||
-    !Array.isArray(data.clinics)
-  )
-    return null;
-  const rowCount = Number(data.row_count);
-  if (!Number.isSafeInteger(rowCount)) return null;
-  const clinicIds = new Set<string>();
-  for (const group of data.clinics) {
-    if (!isRecord(group) || !isClinicId(group.clinic_id)) return null;
-    clinicIds.add(group.clinic_id);
-  }
-  try {
-    return {
-      clinicIds,
-      totals: {
-        priceCents: hundredths(data.price),
-        grossCents: hundredths(data.gross),
-        netCents: hundredths(data.net),
-        rowCount,
-      },
     };
   } catch {
     return null;
@@ -186,30 +151,13 @@ export async function readActivity(
   const { client } = await requireSupabaseSession();
   try {
     const range = monthlyDateRange(period);
-    const [clinics, monthlyTotals, lastEntered] = await Promise.all([
-      readMonthlyClinics(client),
-      readMonthlyTotals(client, range),
+    const [month, lastEntered] = await Promise.all([
+      readMonthlyActivity(client, period, requested.clinic),
       readLastEnteredDate(client, range),
     ]);
-    if (!clinics.ok) return clinics;
-    if (!monthlyTotals.ok) return monthlyTotals;
+    if (!month.ok) return month;
     if (!lastEntered.ok) return lastEntered;
-    const month = mapTotals(monthlyTotals.data);
-    if (!month) return malformed;
-    const clinicOptions = monthlyClinicOptions(
-      clinics.data,
-      month.clinicIds,
-      requested.clinic,
-    );
-    const scope = resolveMonthlyScope(period, requested.clinic, clinicOptions);
-    let totals = month.totals;
-    if (scope.clinicId) {
-      const filtered = await readMonthlyTotals(client, range, scope.clinicId);
-      if (!filtered.ok) return filtered;
-      const selected = mapTotals(filtered.data);
-      if (!selected) return malformed;
-      totals = selected.totals;
-    }
+    const { scope, clinicOptions, totals } = month.data;
     const pageCount = Math.max(
       1,
       Math.ceil(totals.rowCount / activityPageSize),
@@ -231,7 +179,7 @@ export async function readActivity(
         clinicOptions,
         rows: rows.data,
         totals,
-        canCreate: clinics.data.some(({ active }) => active),
+        canCreate: clinicOptions.some(({ active }) => active),
         page,
         pageCount,
         lastEntered: lastEntered.data,

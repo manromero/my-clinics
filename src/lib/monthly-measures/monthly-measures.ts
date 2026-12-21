@@ -7,13 +7,24 @@ export type MonthlyTotals = {
   rowCount: number;
 };
 
+export const earningsLabels = {
+  gross: "Ganancia bruta",
+  adjustment: "Ajuste IRPF (15%)",
+  net: "Ganancia tras IRPF",
+} as const;
+
+export function irpfAdjustmentCents(
+  amounts: Pick<MonthlyTotals, "grossCents" | "netCents">,
+) {
+  return amounts.netCents - amounts.grossCents;
+}
+
 export function monthlyMeasures(totals: MonthlyTotals) {
-  const adjustments = totals.netCents - totals.grossCents;
   return [
     { label: "Facturación total", amount: totals.priceCents },
-    { label: "Ganancia bruta", amount: totals.grossCents },
-    { label: "Ajuste IRPF (15%)", amount: adjustments },
-    { label: "Ganancia tras IRPF", amount: totals.netCents, highlighted: true },
+    { label: earningsLabels.gross, amount: totals.grossCents },
+    { label: earningsLabels.adjustment, amount: irpfAdjustmentCents(totals) },
+    { label: earningsLabels.net, amount: totals.netCents, highlighted: true },
   ]
     .map(({ label, amount, highlighted }) => ({
       label,

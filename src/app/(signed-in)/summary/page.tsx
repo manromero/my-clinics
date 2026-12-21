@@ -19,7 +19,7 @@ import { requireSupabaseSession } from "@/lib/supabase/session";
 import { SignedInPage } from "../_components/signed-in-history-guard";
 import { LoadError } from "../_components/load-error";
 import { SummaryResults } from "./_components/summary-results";
-import { readSummary } from "./_lib/read-summary";
+import { readMonthlyActivity } from "@/lib/monthly-scope/read-monthly-activity";
 
 export const metadata: Metadata = {
   title: "Resumen mensual | MyClinics",
@@ -33,8 +33,9 @@ async function SavedSummary({
   query: MonthlyQuery;
   period: MonthlyPeriod;
 }) {
-  const data = await readSummary(period, query.clinic);
-  if (!data) {
+  const { client } = await requireSupabaseSession();
+  const result = await readMonthlyActivity(client, period, query.clinic);
+  if (!result.ok) {
     return (
       <>
         <PageHeader title="Resumen mensual" />
@@ -48,7 +49,7 @@ async function SavedSummary({
     );
   }
 
-  const { scope, clinicOptions } = data;
+  const { scope, clinicOptions } = result.data;
   const { year } = monthlyPeriodParams(scope);
   if (!hasCanonicalScope(query, scope) || query.page !== undefined) {
     redirect(monthlyHref(destinations.summary.href, scope));
@@ -87,7 +88,7 @@ async function SavedSummary({
           clinicOptions={clinicOptions}
         />
       </div>
-      <SummaryResults data={data} />
+      <SummaryResults data={result.data} />
     </>
   );
 }

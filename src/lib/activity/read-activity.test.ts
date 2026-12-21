@@ -2,6 +2,9 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { fixtureSession, storeSession } from "@/testing/ssr-session";
+import { monthlyMeasures } from "@/lib/monthly-measures/monthly-measures";
+import { readMonthlyActivity } from "@/lib/monthly-scope/read-monthly-activity";
+import { requireSupabaseSession } from "@/lib/supabase/session";
 import { deleteActivity } from "./write-activity";
 import { readActivity } from "./read-activity";
 
@@ -26,13 +29,12 @@ describe("Activity reads with a verified session", () => {
       active,
     });
     const exact = "9007199254740993.27";
-    const totals = (row_count: string, clinics: { clinic_id: string }[]) => ({
-      price: row_count === "0" ? "0" : exact,
-      gross: "0",
-      net: "0",
-      row_count,
-      clinics,
-    });
+    const totals = {
+      price: exact,
+      gross: "-0.10",
+      net: "-0.09",
+      row_count: "1",
+    };
     let session = fixtureSession(3600, "first-account");
     storeSession(session);
     const calls: string[] = [];
@@ -64,10 +66,18 @@ describe("Activity reads with a verified session", () => {
           );
           expect([p_start, p_end]).toEqual(["9999-12-01", "10000-01-01"]);
           calls.push(p_clinic_id ?? "all");
-          if (secondAccount) return Response.json(totals("0", []));
-          return Response.json(
-            totals(p_clinic_id ? "1" : "53", [{ clinic_id: historicalId }]),
-          );
+          if (secondAccount)
+            return Response.json({
+              price: "0",
+              gross: "0",
+              net: "0",
+              row_count: "0",
+              clinics: [],
+            });
+          return Response.json({
+            ...totals,
+            clinics: [{ clinic_id: historicalId, ...totals }],
+          });
         }
         expect(url.pathname).toBe("/rest/v1/activity");
         expect(url.searchParams.getAll("activity_date")).toEqual([
@@ -123,6 +133,20 @@ describe("Activity reads with a verified session", () => {
       },
     ]);
     expect(first?.totals.priceCents).toBe(BigInt("900719925474099327"));
+    const { client } = await requireSupabaseSession();
+    const summary = await readMonthlyActivity(client, period, historicalId);
+    if (!summary.ok) throw new Error(summary.reason);
+    expect(summary.data.scope).toEqual(first.scope);
+    expect(monthlyMeasures(summary.data.totals)).toEqual(
+      monthlyMeasures(first.totals),
+    );
+    expect(monthlyMeasures(first.totals).map(({ value }) => value)).toEqual([
+      "9.007.199.254.740.993,27\u00a0€",
+      "-0,10\u00a0€",
+      "0,01\u00a0€",
+      "-0,09\u00a0€",
+      "1",
+    ]);
     expect(first?.lastEntered).toBe("9999-12-02");
     session = fixtureSession(7200, "second-account", "second-owner");
     storeSession(session);
@@ -139,7 +163,7 @@ describe("Activity reads with a verified session", () => {
       },
       lastEntered: undefined,
     });
-    expect(calls).toEqual(["all", historicalId, "all"]);
+    expect(calls).toEqual(["all", "all", "all"]);
   });
 
   it("fills each activity page past the API response cap and retains complete totals", async () => {
@@ -173,14 +197,18 @@ describe("Activity reads with a verified session", () => {
                     },
                   ],
             );
-          if (url.pathname.endsWith("/activity_period_totals"))
-            return Response.json({
+          if (url.pathname.endsWith("/activity_period_totals")) {
+            const totals = {
               price: count + ".00",
               gross: "0",
               net: "0",
               row_count: String(count),
-              clinics: [{ clinic_id: "1" }],
+            };
+            return Response.json({
+              ...totals,
+              clinics: [{ clinic_id: "1", ...totals }],
             });
+          }
           if (url.pathname.endsWith("/delete_activity")) {
             const { p_id } = JSON.parse(String(init?.body));
             expect(p_id).toBe("9007199254741093");
@@ -226,6 +254,20 @@ describe("Activity reads with a verified session", () => {
     ).resolves.toEqual({ ok: false, reason: "unavailable" });
     fail = false;
     const result = await loadPage(period, "1", 3);
+    const { client } = await requireSupabaseSession();
+    const summary = await readMonthlyActivity(client, period, "1");
+    if (!summary.ok) throw new Error(summary.reason);
+    expect(summary.data.scope).toEqual(result.scope);
+    expect(monthlyMeasures(summary.data.totals)).toEqual(
+      monthlyMeasures(result.totals),
+    );
+    expect(monthlyMeasures(result.totals).map(({ value }) => value)).toEqual([
+      "103,00\u00a0€",
+      "0,00\u00a0€",
+      "0,00\u00a0€",
+      "0,00\u00a0€",
+      "103",
+    ]);
     expect(result).toMatchObject({
       scope: { clinicId: "1" },
       page: 3,
