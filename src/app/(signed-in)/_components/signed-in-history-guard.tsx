@@ -359,7 +359,11 @@ export function SignedInHistoryGuard({
       )}
       <div
         ref={content}
-        className={`flex min-h-dvh flex-col ${!visible ? "[&_dialog]:invisible [&_dialog::backdrop]:invisible" : ""}`}
+        className={
+          isTerminal(state)
+            ? "hidden"
+            : `flex min-h-dvh flex-col ${!visible ? "[&_dialog]:invisible [&_dialog::backdrop]:invisible" : ""}`
+        }
         aria-hidden={!visible}
         inert={!visible}
         style={
