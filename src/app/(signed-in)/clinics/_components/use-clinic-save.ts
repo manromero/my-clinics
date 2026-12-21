@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { defineDraft, useDraft } from "../../_components/continuity-drafts";
 import type { TemplateIntent } from "../clinic-write";
-import { useNotifyDataChanged } from "../../_components/signed-in-history-guard";
+import { useNotifyDataChanged } from "../../_components/signed-in-context";
 import type { TemplateDraft } from "../clinic-template-field";
 import {
   previousTemplateUnavailable,

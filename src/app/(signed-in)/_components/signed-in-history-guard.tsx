@@ -1,132 +1,33 @@
 "use client";
-
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import {
-  createContext,
-  useCallback,
-  useContext,
   useLayoutEffect,
   useRef,
   useState,
   useTransition,
   type ReactNode,
 } from "react";
-import { flushSync } from "react-dom";
-import { signedInDestination } from "@/lib/navigation";
 import { Alert } from "@/lib/components/alert/alert";
 import { Button } from "@/lib/components/button/button";
 import { Dialog } from "@/lib/components/dialog/dialog";
 import { LoadingState } from "@/lib/components/loading-state/loading-state";
 import { PageContainer } from "@/lib/components/page-container/page-container";
 import type { SessionContext } from "@/lib/supabase/session-context";
-import { contextIsCurrent } from "./session-fence";
 import { createSessionMonitor } from "./session-monitor";
 import { isVisible, isTerminal, type SessionStatus } from "./session-lifecycle";
-import {
-  dataRevision,
-  dataRevisionKey,
-  notifyDataChanged,
-} from "./data-invalidation";
 import { ContinuityDrafts, DraftStore } from "./continuity-drafts";
-import { createHistoryScroll } from "./history-scroll";
-
-export { notifySignedOut } from "./session-monitor";
-export const ConcealSignedInContent = createContext<() => void>(() => {});
-export const PrefetchSignedInDestinations = createContext(false);
-const SignedInOwner = createContext<{
-  ownerId: string;
-  context: SessionContext;
-} | null>(null);
-
-// A completed write may outlive its editor, but never notify a later sign-in.
-export function useNotifyDataChanged() {
-  const owner = useContext(SignedInOwner);
-  return () => {
-    if (!owner || contextIsCurrent(owner.context)) notifyDataChanged();
-  };
-}
-
-type HistoryStatus = "loading" | "slow" | "retrying";
-type HistoryTraversal = {
-  href: string;
-  startedAt: number;
-  firstRender?: string;
-  timeout?: number;
-};
-const HistoryRestore = createContext<{
-  attempt: symbol | null;
-  status: HistoryStatus;
-  pageRendered: (href: string, renderId: string, renderedAt: number) => void;
-  retry: () => void;
-} | null>(null);
-let beginHistoryRestore: (() => void) | undefined;
-
-function routeHref(pathname: string, search: string) {
-  return search ? `${pathname}?${search}` : pathname;
-}
-function currentHistoryHref() {
-  const { pathname, searchParams } = new URL(window.location.href);
-  return routeHref(pathname, searchParams.toString());
-}
-
-export function SignedInPage({
-  ownerId,
-  context,
-  renderId,
-  renderedAt,
-  children,
-}: {
-  ownerId: string;
-  context: SessionContext;
-  renderId: string;
-  renderedAt: number;
-  children: ReactNode;
-}) {
-  const layout = useContext(SignedInOwner);
-  const conceal = useContext(ConcealSignedInContent);
-  const sameOwner =
-    layout?.ownerId === ownerId &&
-    layout.context.generation === context.generation;
-  const history = useContext(HistoryRestore);
-  const pathname = usePathname();
-  const search = useSearchParams().toString();
-  useLayoutEffect(() => {
-    if (!sameOwner) {
-      conceal();
-      window.location.reload();
-    } else
-      history?.pageRendered(routeHref(pathname, search), renderId, renderedAt);
-  }, [sameOwner, conceal, history, pathname, search, renderId, renderedAt]);
-  if (!sameOwner) return null;
-  if (!history?.attempt) return children;
-  return (
-    <PageContainer as="main" className="flex-1">
-      {history.status === "loading" ? (
-        <LoadingState label="Cargando página…" variant="region" />
-      ) : (
-        <Alert
-          data-history-recovery
-          title="La página está tardando en cargar"
-          announcement="polite"
-          action={{
-            label:
-              history.status === "retrying" ? "Cargando página…" : "Reintentar",
-            onClick: history.retry,
-            pending: history.status === "retrying",
-          }}
-        >
-          Puedes esperar o volver a intentarlo.
-        </Alert>
-      )}
-    </PageContainer>
-  );
-}
-function verifySignedInHistory(event: PopStateEvent) {
-  if (!signedInDestination(window.location.pathname)) return;
-  if (beginHistoryRestore) return beginHistoryRestore();
-  event.stopImmediatePropagation();
-  window.location.reload();
-}
+import {
+  SignedInOwner,
+  ConcealSignedInContent,
+  PrefetchSignedInDestinations,
+} from "./signed-in-context";
+import { HistoryRestore } from "./signed-in-page";
+import {
+  createHistoryNavigation,
+  routeHref,
+  type HistoryStatus,
+} from "./history-navigation";
+import { createDataRefresh } from "./data-invalidation";
 
 export function SignedInHistoryGuard({
   ownerId,
@@ -139,135 +40,52 @@ export function SignedInHistoryGuard({
 }) {
   const [drafts] = useState(() => new DraftStore());
   const content = useRef<HTMLDivElement>(null);
-  const concealed = useRef(false);
-  const historyScroll = useRef<ReturnType<typeof createHistoryScroll>>(null);
-  const entries = useRef(new Map<string, string>());
   const [session] = useState(() => createSessionMonitor(ownerId, context));
   const { refresh, replace } = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  const traversal = useRef<HistoryTraversal | null>(null);
-  const [attempt, setAttempt] = useState<symbol | null>(null);
-  const [historyStatus, setHistoryStatus] = useState<HistoryStatus>("loading");
+
+  const [status, setStatus] = useState<HistoryStatus>("ready");
   const [refreshing, startRefresh] = useTransition();
-  const dataRefreshActive = useRef(false);
-  const refreshKnownChanges = useRef<() => void>(null);
+  // The layout is keyed by generation. Keep one scheduler across route commits.
+  const [data] = useState(() =>
+    createDataRefresh(session.eligible, () => startRefresh(refresh)),
+  );
+  const [history] = useState(() =>
+    createHistoryNavigation({ session, data, replace, setStatus }),
+  );
   useLayoutEffect(() => {
-    dataRefreshActive.current = refreshing;
-    if (!refreshing) refreshKnownChanges.current?.();
-  });
+    if (!refreshing) data.settled();
+  }, [data, refreshing]);
   // Server authorization cannot inspect the browser's retired-generation fence.
   // Keep its private subtree unpainted until client activation accepts it.
   const [state, setState] = useState<SessionStatus>("checking");
   const visible = isVisible(state);
 
-  const watchHistory = useCallback((pending: HistoryTraversal) => {
-    window.clearTimeout(pending.timeout);
-    pending.timeout = window.setTimeout(() => {
-      if (traversal.current === pending && !concealed.current)
-        setHistoryStatus("slow");
-    }, 8000);
-  }, []);
-  const retryHistory = useCallback(() => {
-    const pending = traversal.current;
-    if (!pending || concealed.current || pending.href !== currentHistoryHref())
-      return;
-    setHistoryStatus("retrying");
-    watchHistory(pending);
-    if (pending.firstRender) startRefresh(refresh);
-    else
-      replace(
-        `${window.location.pathname}${window.location.search}${window.location.hash}`,
-        { scroll: false },
-      );
-  }, [refresh, replace, watchHistory]);
-  const pageRendered = useCallback(
-    (href: string, renderId: string, renderedAt: number) => {
-      if (href !== currentHistoryHref() || concealed.current) return;
-      const pending = traversal.current;
-      const cached = entries.current.get(href) === renderId;
-      if (pending) {
-        // Reuse a known native Router Cache entry. A newly authorized server
-        // commit also needs no second render. Unknown old entries refresh once.
-        if (!cached && renderedAt < pending.startedAt && !pending.firstRender) {
-          pending.firstRender = renderId;
-          queueMicrotask(() => {
-            if (traversal.current === pending && !concealed.current)
-              startRefresh(refresh);
-          });
-          return;
-        }
-        if (pending.firstRender === renderId) return;
-        if (cached && renderedAt < pending.startedAt) {
-          queueMicrotask(() => {
-            if (
-              !concealed.current &&
-              href === currentHistoryHref() &&
-              !dataRefreshActive.current
-            ) {
-              dataRefreshActive.current = true;
-              startRefresh(refresh);
-            }
-          });
-        }
-        window.clearTimeout(pending.timeout);
-        traversal.current = null;
-        setAttempt(null);
-      }
-      entries.current.delete(href);
-      entries.current.set(href, renderId);
-      // This bounds eligibility metadata; private RSC payloads remain managed
-      // by Next's native in-memory cache. Entries expire with the session.
-      if (entries.current.size > 32)
-        entries.current.delete(entries.current.keys().next().value!);
-    },
-    [refresh],
-  );
-
   useLayoutEffect(() => {
     const root = content.current!;
-    const scroll = createHistoryScroll(root);
-    historyScroll.current = scroll;
-    let revision = dataRevision();
-    let pendingDataChange = false;
+    const stopHistory = history.start(root);
+    let focusFrame: number | undefined;
     let focusedControl: HTMLElement | undefined;
-    function refreshChangedData() {
-      if (
-        !pendingDataChange ||
-        dataRefreshActive.current ||
-        document.hidden ||
-        !session.eligible()
-      )
-        return;
-      pendingDataChange = false;
-      dataRefreshActive.current = true;
-      startRefresh(refresh);
-    }
-    function observeDataChange() {
-      const next = dataRevision();
-      if (next && next !== revision) {
-        revision = next;
-        pendingDataChange = true;
-        entries.current.clear();
-      }
-      refreshChangedData();
-    }
-    refreshKnownChanges.current = refreshChangedData;
     function present(status: SessionStatus) {
       if (isTerminal(status)) {
-        concealed.current = true;
-        entries.current.clear();
+        stopHistory();
         drafts.retire();
       }
       if (!isVisible(status)) {
+        if (focusFrame !== undefined) window.cancelAnimationFrame(focusFrame);
         const active = document.activeElement;
         if (active instanceof HTMLElement && root.contains(active))
           focusedControl = active;
       } else if (focusedControl) {
         const focus = focusedControl;
         focusedControl = undefined;
-        window.requestAnimationFrame(() => {
-          if (session.eligible() && document.activeElement === document.body)
+        focusFrame = window.requestAnimationFrame(() => {
+          if (
+            session.eligible() &&
+            focus.isConnected &&
+            document.activeElement === document.body
+          )
             focus.focus({ preventScroll: true });
         });
       }
@@ -277,54 +95,22 @@ export function SignedInHistoryGuard({
       if (event.key === "Escape" && !session.eligible()) event.preventDefault();
     }
     window.addEventListener("keydown", protectConcealedDialog, true);
-    function storageChanged(event: StorageEvent) {
-      if (event.key === dataRevisionKey) observeDataChange();
-    }
-    function onHistory() {
-      window.clearTimeout(traversal.current?.timeout);
-      scroll.begin();
-      const pending = { href: currentHistoryHref(), startedAt: Date.now() };
-      traversal.current = pending;
-      watchHistory(pending);
-      // Keep native Activity/cache boundaries intact for an eligible visited
-      // entry, including unsaved input. A temporary loader would unmount it.
-      if (!entries.current.has(pending.href) || !session.eligible()) {
-        flushSync(() => {
-          setHistoryStatus("loading");
-          setAttempt(Symbol());
-        });
-      }
-      if (!session.eligible()) session.returned();
-    }
-    const dataChanged = () => {
-      revision = dataRevision();
-      entries.current.clear();
-    };
-    window.addEventListener(dataRevisionKey, dataChanged);
+
     const stopSession = session.start({
       onStatus: present,
-      onExpiry: () => entries.current.clear(),
-      onReturn: observeDataChange,
+      onExpiry: history.invalidate,
+      onReturn: data.observe,
     });
-    beginHistoryRestore = onHistory;
-    window.addEventListener("popstate", verifySignedInHistory, true);
-    window.addEventListener("storage", storageChanged);
     return () => {
-      if (beginHistoryRestore === onHistory) beginHistoryRestore = undefined;
-      window.clearTimeout(traversal.current?.timeout);
+      if (focusFrame !== undefined) window.cancelAnimationFrame(focusFrame);
       stopSession();
-      traversal.current = null;
-      historyScroll.current = null;
-      refreshKnownChanges.current = null;
+      stopHistory();
       window.removeEventListener("keydown", protectConcealedDialog, true);
-      scroll.dispose();
-      window.removeEventListener(dataRevisionKey, dataChanged);
-      window.removeEventListener("storage", storageChanged);
     };
-  }, [session, watchHistory, refresh, drafts]);
+  }, [history, data, session, drafts]);
   useLayoutEffect(() => {
-    if (!attempt) historyScroll.current?.restore(pathname, search);
-  }, [attempt, pathname, search]);
+    if (status === "ready" && visible) history.restoreScroll();
+  });
   return (
     <ConcealSignedInContent value={session.retire}>
       {(state === "checking" || state === "retired") && (
@@ -385,10 +171,9 @@ export function SignedInHistoryGuard({
         <SignedInOwner value={{ ownerId, context }}>
           <HistoryRestore
             value={{
-              attempt,
-              status: historyStatus,
-              pageRendered,
-              retry: retryHistory,
+              status,
+              pageRendered: history.pageRendered,
+              retry: history.retry,
             }}
           >
             <ContinuityDrafts

@@ -1,6 +1,6 @@
 # Task 20 — Refactor navigation continuity and synchronization
 
-Status: `pending`
+Status: `done` — [PR #109](https://github.com/manromero/my-clinics/pull/109)
 
 ## Objective
 

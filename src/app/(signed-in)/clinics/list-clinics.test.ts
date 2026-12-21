@@ -16,7 +16,7 @@ import { SavedClinics } from "./saved-clinics";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/session", () => ({ requireSupabaseSession: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("../_components/signed-in-history-guard", () => ({
+vi.mock("../_components/signed-in-page", () => ({
   SignedInPage: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("./clinic-form", () => ({ ClinicForm: vi.fn(() => null) }));

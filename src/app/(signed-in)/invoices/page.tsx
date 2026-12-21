@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageContainer } from "@/lib/components/page-container/page-container";
 import { PageHeader } from "@/lib/components/page-header/page-header";
 import { requireSupabaseSession } from "@/lib/supabase/session";
-import { SignedInPage } from "../_components/signed-in-history-guard";
+import { SignedInPage } from "../_components/signed-in-page";
 import { InvoiceForm } from "./invoice-form";
 import { madridToday } from "@/lib/invoices/invoice";
 import { listInvoiceClinics } from "@/lib/clinics/list-clinics";

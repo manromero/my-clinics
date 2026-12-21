@@ -56,6 +56,7 @@ export function createHistoryScroll(root: HTMLElement) {
   let pending: { href: string; position?: ScrollPosition } | undefined;
   let observer: ResizeObserver | undefined;
   let timeout: number | undefined;
+  let frame: number | undefined;
 
   function entryKey() {
     return (
@@ -75,6 +76,7 @@ export function createHistoryScroll(root: HTMLElement) {
   }
 
   function cancel() {
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
     pending = undefined;
     observer?.disconnect();
     window.clearTimeout(timeout);
@@ -87,6 +89,7 @@ export function createHistoryScroll(root: HTMLElement) {
 
   function restore(pathname: string, search: string) {
     if (!pending) return;
+    const attempt = pending;
     const { href, position } = pending;
     if (href !== location.href) return cancel();
     const url = new URL(href);
@@ -96,6 +99,7 @@ export function createHistoryScroll(root: HTMLElement) {
     const target = position;
 
     function scroll(allowClamp = false) {
+      if (pending !== attempt) return;
       if (href !== location.href) return cancel();
       if (root.style.display === "none") return;
       const page = document.scrollingElement;
@@ -113,12 +117,12 @@ export function createHistoryScroll(root: HTMLElement) {
         top: target.top,
         behavior: "instant",
       });
+      cancel();
       if (focus)
-        window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
           if (focus.isConnected && href === location.href)
             focus.focus({ preventScroll: true });
         });
-      cancel();
     }
 
     // Native restoration runs before the verified route is rendered and can

@@ -16,7 +16,7 @@ import { Alert } from "@/lib/components/alert/alert";
 import { invoiceFields, type InvoiceInputs } from "@/lib/invoices/invoice";
 import type { InvoiceClinic } from "@/lib/invoices/invoice-template";
 import { defineDraft, useDraft } from "../_components/continuity-drafts";
-import { dataRevisionKey } from "../_components/data-invalidation";
+import { invalidateInvoice } from "../_components/data-invalidation";
 import { useInvoicePdf } from "./use-invoice-pdf";
 import { InvoicePreview } from "./invoice-preview";
 
@@ -63,23 +63,12 @@ export function InvoiceForm({
   const pdf = useInvoicePdf(clinic, fields, dataVersion);
   const invalidate = useEffectEvent(() => {
     flushSync(() => change("clinicId", ""));
-    // Separate sign-ins also need fresh metadata.
-    router.refresh();
   });
-  // Keep the listener installed across shell refreshes. The history guard
-  // can replace the draft context during this same storage event.
+  // Revoke the current PDF synchronously before the shared refresh starts.
   useLayoutEffect(() => {
-    const changed = (event: Event) => {
-      if (event instanceof StorageEvent && event.key !== dataRevisionKey)
-        return;
-      invalidate();
-    };
-    window.addEventListener("storage", changed, true);
-    window.addEventListener(dataRevisionKey, changed);
-    return () => {
-      window.removeEventListener("storage", changed, true);
-      window.removeEventListener(dataRevisionKey, changed);
-    };
+    const changed = () => invalidate();
+    window.addEventListener(invalidateInvoice, changed);
+    return () => window.removeEventListener(invalidateInvoice, changed);
   }, []);
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

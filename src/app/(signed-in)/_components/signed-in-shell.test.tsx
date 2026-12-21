@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SignedInShell } from "./signed-in-shell";
-import { PrefetchSignedInDestinations } from "./signed-in-history-guard";
+import { PrefetchSignedInDestinations } from "./signed-in-context";
 const route = vi.hoisted(() => ({
   segment: "activity",
   query: "year=2026&month=10&clinic=7&page=4",
@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(route.query),
 }));
 vi.mock("../sign-out", () => ({ signOut: vi.fn() }));
-vi.mock("./signed-in-history-guard", async () => ({
+vi.mock("./signed-in-context", async () => ({
   ConcealSignedInContent: (await import("react")).createContext(() => {}),
   PrefetchSignedInDestinations: (await import("react")).createContext(false),
 }));

@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { ConfirmDialog } from "@/lib/components/confirm-dialog/confirm-dialog";
-import { ConcealSignedInContent } from "../../_components/signed-in-history-guard";
+import { ConcealSignedInContent } from "../../_components/signed-in-context";
 import type { ClinicDeleteResult } from "../delete-clinic";
 
 export function ClinicDeleteDialog({

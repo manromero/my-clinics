@@ -135,7 +135,10 @@ export function createSessionMonitor(ownerId: string, context: SessionContext) {
     if (event.type === "activate") {
       // Let the first layout commit finish before publishing. A suspension
       // or sign-out in the meantime must win over the initial reveal.
-      queueMicrotask(() => callbacks?.onStatus(state.status));
+      const active = callbacks;
+      queueMicrotask(() => {
+        if (callbacks === active) active?.onStatus(state.status);
+      });
     } else callbacks?.onStatus(state.status);
     if (state.pending && !check && !document.hidden) {
       check = new AbortController();
@@ -214,6 +217,7 @@ export function createSessionMonitor(ownerId: string, context: SessionContext) {
       window.clearTimeout(expiry);
       check?.abort();
       check = undefined;
+      channel?.removeEventListener("message", accountChanged);
       channel?.close();
       window.removeEventListener("pagehide", suspend);
       window.removeEventListener("pageshow", restored);
