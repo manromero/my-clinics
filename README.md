@@ -1,8 +1,14 @@
 # MyClinics
 
-A web application for a dental professional to manage clinics, activity, and income.
+MyClinics helps a dental professional manage clinics and private PDF templates,
+record activity, compare monthly income and generate invoices. The interface
+is in Spanish. Settings is reserved in the catalogue and unavailable in the app.
 
-The current starter uses Next.js App Router, TypeScript, Tailwind CSS v4, ESLint, and Prettier, with source code under `src/` and the `@/*` import alias. Dependencies are managed with pnpm. Existing CSS Modules remain supported.
+Start with [architecture](docs/architecture.md) for ownership and worked
+change paths, [coding standards](docs/coding-standards.md) for implementation
+and [testing](docs/testing.md) for regression checks. Next.js App Router
+screens live in `src/app` and shared controls, feature rules and server
+operations in `src/lib`. The `@/*` alias resolves under `src`.
 
 ## Local development
 
@@ -13,14 +19,18 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000).
+Open the [development catalogue](http://localhost:3000/components) to
+explore shared controls without signing in. For the application, configure
+the environment below before starting Next.js and open
+[sign-in](http://localhost:3000/login).
 
 ## Hosted database development
 
-Follow the [Supabase setup guide](docs/supabase.md). Database development uses
-hosted development projects with synthetic data; Docker and a local Supabase
-runtime are not required. Configure the root environment variables to display
-saved clinics at `/clinics`. See [Persistent clinic listing](docs/supabase.md#persistent-clinic-listing).
+Use an approved hosted Supabase project with synthetic data. Follow the
+[application configuration](docs/supabase.md#application-configuration)
+and [Google sign-in guide](docs/supabase.md#google-oauth-for-hosted-development).
+Clinic saves use the private template service even without an attachment.
+For automated browser checks use [isolated fixture sessions](docs/supabase.md#local-signed-in-validation).
 
 ## Styling
 
@@ -30,18 +40,20 @@ See the [Tailwind CSS guide for Next.js](https://tailwindcss.com/docs/installati
 
 ## Commands
 
-| Command              | Purpose                                      |
-| -------------------- | -------------------------------------------- |
-| `pnpm dev`           | Start the development server                 |
-| `pnpm build`         | Create a production build                    |
-| `pnpm start`         | Serve the production build                   |
-| `pnpm lint`          | Run ESLint and architecture checks           |
-| `pnpm typecheck`     | Generate Next.js types and check TypeScript  |
-| `pnpm format`        | Apply Prettier formatting                    |
-| `pnpm format:check`  | Check formatting                             |
-| `pnpm check:app`     | Run lint, types, formatting, tests and build |
-| `pnpm check:docs`    | Check Markdown, local links and task status  |
-| `pnpm check:tooling` | Test the validation commands                 |
+| Command                | Purpose                                      |
+| ---------------------- | -------------------------------------------- |
+| `pnpm dev`             | Start the development server                 |
+| `pnpm build`           | Create a production build                    |
+| `pnpm start`           | Serve the production build                   |
+| `pnpm lint`            | Run ESLint and architecture checks           |
+| `pnpm typecheck`       | Generate Next.js types and check TypeScript  |
+| `pnpm test`            | Run the Vitest suite under `src`             |
+| `pnpm db:test-tooling` | Test database tooling offline                |
+| `pnpm format`          | Apply Prettier formatting                    |
+| `pnpm format:check`    | Check formatting                             |
+| `pnpm check:app`       | Run lint, types, formatting, tests and build |
+| `pnpm check:docs`      | Check Markdown, local links and task status  |
+| `pnpm check:tooling`   | Test the validation commands                 |
 
 Use `pnpm check:docs` for documentation work. It checks repository Markdown
 including new non-ignored files, local paths and Markdown anchors, one status
@@ -73,13 +85,3 @@ forces fresh checks. Manual database runs retain full validation.
 All project documentation is maintained in English.
 
 The reference spreadsheet is kept in `docs/`, alongside the [requirements specification](docs/requirements.md). Excel files are excluded from Git.
-
-## Initial scope
-
-1. Manage clinics, each with a default percentage and active/inactive state.
-2. Record activity with percentage-based fees or direct amounts.
-3. Display a monthly summary by clinic.
-
-These modules have not been implemented yet. Their behavior is defined in the requirements and screens documents above.
-
-See the [official Next.js installation guide](https://nextjs.org/docs/app/getting-started/installation).

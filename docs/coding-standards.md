@@ -66,6 +66,13 @@ separately. TypeScript owns previews and invoice arithmetic. See the
 [Activity change path](architecture.md#change-an-activity-earnings-rule)
 for persisted calculations.
 
+Use [decimal](../src/lib/decimal.ts) for decimal syntax and hundredths,
+[money](../src/lib/money.ts) for cents, rates and rounding,
+[identifiers](../src/lib/identifiers.ts) for IDs and
+[calendar](../src/lib/calendar.ts) for dates. Keep localized input and
+display strings at the edges. Recheck submitted fields on the server even
+when the form used the same parser.
+
 ## Rendering and state
 
 Default to Server Components. Place `"use client"` close to state, browser
