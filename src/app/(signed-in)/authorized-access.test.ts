@@ -66,7 +66,11 @@ describe("Protected data entry points", () => {
 
   it("forwards the verified session token and ignores caller-supplied and cookie user IDs", async () => {
     vi.stubEnv("SUPABASE_SECRET_API_KEY", "sb_secret_test");
-    const session = fixtureSession(3600, "fixture-refresh");
+    const session = fixtureSession(
+      3600,
+      "fixture-refresh",
+      crypto.randomUUID(),
+    );
     storeSession({
       ...session,
       user: { ...session.user, id: "unverified-cookie-user" },
@@ -87,6 +91,21 @@ describe("Protected data entry points", () => {
             id: draft.requestId,
             state: "ready",
             mode: "keep",
+            payload: {
+              clinic: null,
+              revision: null,
+              mode: "keep",
+              sha256: null,
+              bytes: null,
+            },
+            expires_at: new Date(Date.now() + 60_000).toISOString(),
+            lease_id: null,
+            lease_until: null,
+            expected_sha256: null,
+            expected_bytes: null,
+            sha256: null,
+            byte_count: null,
+            validator_version: null,
             outcome: null,
           });
         }

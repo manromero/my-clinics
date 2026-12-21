@@ -1,6 +1,6 @@
 # Task 15 — Refactor private template infrastructure
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

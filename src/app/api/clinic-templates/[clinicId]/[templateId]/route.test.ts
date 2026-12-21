@@ -19,7 +19,7 @@ function requestTemplate() {
 }
 
 it("uses the verified owner for the server-only lookup and conceals denied templates", async () => {
-  const session = fixtureSession(3600, "fixture-refresh");
+  const session = fixtureSession(3600, "fixture-refresh", crypto.randomUUID());
   storeSession({
     ...session,
     user: { ...session.user, id: "unverified-cookie-user" },
