@@ -18,6 +18,11 @@ import { templateFixture, padTemplate } from "@/testing/pdf-fixtures";
 import { templateByteLimit } from "@/lib/templates/pdf-contract";
 import { inspectTemplatePdf } from "@/lib/templates/pdf-inspection";
 import { fillInvoicePdf } from "./fill-invoice-pdf";
+import { invoiceFields, type InvoiceInputs } from "./invoice";
+
+function generateInvoice(template: Uint8Array, inputs: InvoiceInputs) {
+  return fillInvoicePdf(template, invoiceFields(inputs));
+}
 
 async function multipageTemplate() {
   const pdf = await PDFDocument.load(await templateFixture());
@@ -87,7 +92,7 @@ describe("actual invoice PDF generation", () => {
     const template = await multipageTemplate();
     const source = await PDFDocument.load(template);
     const inputs = { number: "0016", date: "29/11/2026", gross: "1234,56" };
-    const result = await fillInvoicePdf(template, inputs);
+    const result = await generateInvoice(template, inputs);
     expect(result.ok).toBe(true);
     if (!result.ok) throw Error("Generation failed");
     expect(result.fontSubstitutions).toEqual([]);
@@ -138,7 +143,7 @@ describe("actual invoice PDF generation", () => {
         rounding: { number: "16", date: "29/02/2024", gross: "0,10" },
         invalid: { number: "0000", date: "", gross: "-1" },
       })) {
-        const output = await fillInvoicePdf(template, snapshot);
+        const output = await generateInvoice(template, snapshot);
         if (!output.ok) throw Error(`Artifact ${name} failed`);
         await writeFile(join(dir, `${name}.pdf`), output.bytes);
       }
@@ -169,7 +174,7 @@ describe("actual invoice PDF generation", () => {
   ])(
     "clears defaults independently and uses contract values for %j",
     async (inputs, present, absent) => {
-      const result = await fillInvoicePdf(await multipageTemplate(), inputs);
+      const result = await generateInvoice(await multipageTemplate(), inputs);
       if (!result.ok) throw Error("Generation failed");
       const pdf = await PDFDocument.load(result.bytes);
       for (let index = 0; index < 2; index++) {
@@ -184,7 +189,7 @@ describe("actual invoice PDF generation", () => {
   it("rejects unusable templates with useful reasons and no previous output", async () => {
     const valid = await templateFixture();
     const inputs = { number: "1", date: "01/01/2026", gross: "100" };
-    expect((await fillInvoicePdf(valid, inputs)).ok).toBe(true);
+    expect((await generateInvoice(valid, inputs)).ok).toBe(true);
     for (const [bytes, reason, fields] of [
       [new Uint8Array(), "unreadable"],
       [new TextEncoder().encode("%PDF-corrupt"), "unreadable"],
@@ -201,7 +206,7 @@ describe("actual invoice PDF generation", () => {
       ],
       [padTemplate(valid, templateByteLimit + 1), "too-large"],
     ] as const) {
-      const result = await fillInvoicePdf(bytes, inputs);
+      const result = await generateInvoice(bytes, inputs);
       expect(result).toMatchObject({
         ok: false,
         error: { reason, ...(fields ? { fields } : {}) },
@@ -214,7 +219,7 @@ describe("actual invoice PDF generation", () => {
     const pdf = await PDFDocument.load(await templateFixture());
     pdf.getForm().getTextField("invoice_number").setMaxLength(1);
     expect(
-      await fillInvoicePdf(await pdf.save(), {
+      await generateInvoice(await pdf.save(), {
         number: "0016",
         date: "01/01/2026",
         gross: "100",
@@ -253,7 +258,7 @@ describe("actual invoice PDF generation", () => {
       }
       const template = await pdf.save({ updateFieldAppearances: false });
       expect(await inspectTemplatePdf(template)).toEqual({ valid: true });
-      const result = await fillInvoicePdf(template, {
+      const result = await generateInvoice(template, {
         number: "0016",
         date: "29/11/2026",
         gross: "1234,56",
@@ -312,7 +317,7 @@ describe("actual invoice PDF generation", () => {
     }
     const template = await pdf.save({ updateFieldAppearances: false });
     expect(await inspectTemplatePdf(template)).toEqual({ valid: true });
-    const result = await fillInvoicePdf(template, {
+    const result = await generateInvoice(template, {
       number: "0016",
       date: "29/11/2026",
       gross: "1234,56",
@@ -342,7 +347,9 @@ describe("actual invoice PDF generation", () => {
   it("snapshots bytes and inputs without mutating the caller's data", async () => {
     const template = await templateFixture();
     const original = template.slice();
-    const inputs = { number: "0007", date: "01/01/2026", gross: "100" };
+    const inputs = {
+      ...invoiceFields({ number: "0007", date: "01/01/2026", gross: "100" }),
+    };
     const pending = fillInvoicePdf(template, inputs);
     expect(template).toEqual(original);
     template.fill(0);

@@ -1,6 +1,6 @@
 # Task 17 — Refactor invoice generation and preview
 
-Status: `pending`
+Status: `in_progress`
 
 ## Objective
 

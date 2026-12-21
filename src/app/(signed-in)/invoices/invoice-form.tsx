@@ -3,7 +3,7 @@
 import { destinations } from "@/lib/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/lib/components/button/button";
 import { TextInput } from "@/lib/components/text-input/text-input";
 import { DateInput } from "@/lib/components/date-input/date-input";
@@ -12,15 +12,17 @@ import { Select } from "@/lib/components/select/select";
 import { Surface } from "@/lib/components/surface/surface";
 import { LoadingState } from "@/lib/components/loading-state/loading-state";
 import { Alert } from "@/lib/components/alert/alert";
-import {
-  invoiceFields,
-  invoiceFilename,
-  type InvoiceClinicState,
-} from "./invoice-contracts";
+import { invoiceFields } from "@/lib/invoices/invoice";
+import type { InvoiceClinic } from "@/lib/invoices/invoice-template";
 import { useDraftState } from "../_components/continuity-drafts";
 import { dataRevisionKey } from "../_components/data-invalidation";
 import { useInvoicePdf } from "./use-invoice-pdf";
 import { InvoicePreview } from "./invoice-preview";
+
+type InvoiceClinicState =
+  | { status: "loading" }
+  | { status: "failure" }
+  | { status: "ready"; clinics: InvoiceClinic[] };
 
 export function InvoiceForm({
   today,
@@ -43,14 +45,11 @@ export function InvoiceForm({
   const router = useRouter();
   const clinics = state.status === "ready" ? state.clinics : [];
   const clinic = clinics.find(({ id }) => id === clinicId);
-  const fields = invoiceFields({ number, date, gross });
-  const pdf = useInvoicePdf(clinic, { number, date, gross }, dataVersion);
-  const canDownload = !!(
-    pdf.bytes &&
-    fields.invoice_number &&
-    fields.issue_date &&
-    fields.gross_amount
+  const fields = useMemo(
+    () => invoiceFields({ number, date, gross }),
+    [number, date, gross],
   );
+  const pdf = useInvoicePdf(clinic, fields, dataVersion);
   useEffect(() => {
     const changed = (event: Event) => {
       if (event instanceof StorageEvent && event.key !== dataRevisionKey)
@@ -66,19 +65,6 @@ export function InvoiceForm({
       window.removeEventListener(dataRevisionKey, changed);
     };
   }, [router, setClinicId]);
-  function download() {
-    if (!canDownload || !pdf.bytes || !clinic) return;
-    const url = URL.createObjectURL(
-      new Blob([pdf.bytes.slice().buffer as ArrayBuffer], {
-        type: "application/pdf",
-      }),
-    );
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = invoiceFilename(number, clinic.name);
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <Surface as="section" aria-labelledby="invoice-form-title">
@@ -162,7 +148,7 @@ export function InvoiceForm({
               value={number}
               help="De 1 a 9999, hasta cuatro dígitos. Se conservan los ceros iniciales."
               error={
-                touched.number && !fields.invoice_number
+                touched.number && !fields.number
                   ? "Introduce de uno a cuatro dígitos, con valor mayor que cero."
                   : undefined
               }
@@ -179,7 +165,7 @@ export function InvoiceForm({
               value={date}
               help="dd/MM/yyyy · Hoy en Europe/Madrid."
               error={
-                touched.date && !fields.issue_date
+                touched.date && !fields.date
                   ? "Introduce una fecha válida en formato dd/MM/yyyy."
                   : undefined
               }
@@ -199,7 +185,7 @@ export function InvoiceForm({
             adornment="€"
             help="Importe profesional, sin aplicar porcentajes de clínica ni importar actividad. Mínimo 0,01 €, hasta dos decimales."
             error={
-              touched.gross && !fields.gross_amount
+              touched.gross && !fields.gross
                 ? "Introduce un importe positivo con hasta dos decimales."
                 : undefined
             }
@@ -214,9 +200,9 @@ export function InvoiceForm({
             aria-live="polite"
           >
             {[
-              ["Importe bruto", fields.gross_amount],
-              ["Retención IRPF (15% fijo)", fields.withholding_amount],
-              ["Total a cobrar", fields.net_amount],
+              ["Importe bruto", fields.gross],
+              ["Retención IRPF (15% fijo)", fields.withholding],
+              ["Total a cobrar", fields.net],
             ].map(([label, value]) => (
               <div key={label} className="flex flex-wrap justify-between gap-2">
                 <dt>{label}</dt>
@@ -230,8 +216,8 @@ export function InvoiceForm({
           </p>
           <Button
             type="button"
-            disabled={!canDownload}
-            onClick={download}
+            disabled={!pdf.download}
+            onClick={pdf.download}
             aria-describedby="invoice-status"
           >
             Descargar factura PDF
@@ -254,8 +240,8 @@ export function InvoiceForm({
           <Button
             type="button"
             variant="secondary"
-            disabled={!canDownload}
-            onClick={download}
+            disabled={!pdf.download}
+            onClick={pdf.download}
             aria-describedby="invoice-status"
           >
             Descargar PDF
@@ -270,7 +256,7 @@ export function InvoiceForm({
               : pdf.status === "error"
                 ? "El PDF no está disponible. Reintenta; tus datos se conservan."
                 : pdf.status === "ready"
-                  ? canDownload
+                  ? pdf.download
                     ? "PDF actualizado y listo para descargar."
                     : "Vista previa parcial. Completa los campos obligatorios para descargar."
                   : "Selecciona una clínica con plantilla para ver el PDF. No se ha generado ningún documento."}
@@ -294,7 +280,7 @@ export function InvoiceForm({
                 o vuelve a intentarlo.
               </Alert>
             )}
-            {pdf.bytes && (
+            {pdf.status === "ready" && (
               <InvoicePreview bytes={pdf.bytes} onError={pdf.renderError} />
             )}
           </div>

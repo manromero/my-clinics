@@ -1,19 +1,27 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import {
+  invoiceAmounts,
   invoiceFields,
   invoiceFilename,
   madridToday,
   validInvoiceNumber,
   validIssueDate,
-} from "./invoice-contracts";
+} from "./invoice";
 
 describe("invoice output contracts", () => {
+  it("subtracts the rounded withholding from ten cents", () => {
+    expect(invoiceAmounts(BigInt(10))).toEqual({
+      gross: BigInt(10),
+      withholding: BigInt(2),
+      net: BigInt(8),
+    });
+  });
   it.each(["16", "0016"])(
     "keeps %s in the PDF and pads only the filename",
     (number) => {
       expect(
-        invoiceFields({ number, date: "26/11/2026", gross: "100" })
-          .invoice_number,
+        invoiceFields({ number, date: "26/11/2026", gross: "100" }).number,
       ).toBe(number);
       expect(invoiceFilename(number, "Clínica Ejemplo")).toBe(
         "0016 Clínica Ejemplo.pdf",
@@ -25,9 +33,9 @@ describe("invoice output contracts", () => {
     "accepts number %s without coercion",
     (number) => {
       expect(validInvoiceNumber(number)).toBe(true);
-      expect(
-        invoiceFields({ number, date: "", gross: "" }).invoice_number,
-      ).toBe(number);
+      expect(invoiceFields({ number, date: "", gross: "" }).number).toBe(
+        number,
+      );
     },
   );
   it.each(["", "0", "0000", " 1", "1 ", "1a", "10000", "1.0", "-1"])(
@@ -65,11 +73,11 @@ describe("invoice output contracts", () => {
     ],
   ])("calculates exact fixed IRPF for %s", (gross, amount, retained, net) => {
     expect(invoiceFields({ number: "", date: "", gross })).toEqual({
-      invoice_number: "",
-      issue_date: "",
-      gross_amount: amount,
-      withholding_amount: retained,
-      net_amount: net,
+      number: "",
+      date: "",
+      gross: amount,
+      withholding: retained,
+      net: net,
     });
   });
   it.each(["", "0", "-1", "0.001", "1.234", "1 ", "abc", "1,"])(
@@ -78,11 +86,11 @@ describe("invoice output contracts", () => {
       expect(
         invoiceFields({ number: "0016", date: "29/02/2024", gross }),
       ).toEqual({
-        invoice_number: "0016",
-        issue_date: "29/02/2024",
-        gross_amount: "",
-        withholding_amount: "",
-        net_amount: "",
+        number: "0016",
+        date: "29/02/2024",
+        gross: "",
+        withholding: "",
+        net: "",
       });
     },
   );
