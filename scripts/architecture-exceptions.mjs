@@ -11,6 +11,8 @@ export const retired = new Set([
   group + "activity/_lib/write-activity.ts",
   group + "summary/_lib/read-summary.ts",
   group + "summary/_lib/summary-view.ts",
+  group + "invoices/invoice-contracts.ts",
+  group + "invoices/fill-invoice-pdf.ts",
   decimal,
   group + "clinics/sign-out.ts",
   group + "clinics/list-clinics.ts",

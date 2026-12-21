@@ -1,6 +1,6 @@
 # Task 17 — Refactor invoice generation and preview
 
-Status: `pending`
+Status: `done` — [PR #106](https://github.com/manromero/my-clinics/pull/106)
 
 ## Objective
 

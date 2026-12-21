@@ -264,7 +264,10 @@ After a build, check the Clinics trace for the worker and external `pdf-lib`
 and exercise the emitted worker as well as the
 [Node import check](regression-baseline.md).
 
-For invoices, `invoiceFields` supplies formatted strings. The
+For invoices, [`invoiceFields`](../src/lib/invoices/invoice.ts) validates
+each input independently and formats the result of `invoiceAmounts`. Round
+withholding before subtraction. [The invoice adapter](../src/lib/invoices/fill-invoice-pdf.ts)
+maps these values to the five template fields. The
 [renderer](../src/lib/templates/pdf-rendering.ts) fills the inspected
 document once and removes the form and its widget annotations. Keep
 inherited styles, font selection and per-widget resource registration in
@@ -273,6 +276,13 @@ pages with `pnpm test fill-invoice-pdf.test.ts`. PDF.js has a separate
 browser worker. [The asset script](../scripts/pdf-assets.mjs) copies it,
 the fonts, character maps and WebAssembly from the installed package before
 development and production builds.
+
+On the Invoices route, `useInvoicePdf` reads one private template per
+selection, revision, server render and retry. Each edit starts a distinct
+generation, even when it restores earlier values. Only the current result
+can supply the preview bytes and the download shared by both buttons.
+A rendering failure invalidates that result. Test late completions and
+raw draft restoration with `pnpm test invoice-form.test.tsx`.
 
 ## Component reuse
 

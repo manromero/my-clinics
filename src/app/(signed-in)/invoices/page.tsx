@@ -4,7 +4,7 @@ import { PageHeader } from "@/lib/components/page-header/page-header";
 import { requireSupabaseSession } from "@/lib/supabase/session";
 import { SignedInPage } from "../_components/signed-in-history-guard";
 import { InvoiceForm } from "./invoice-form";
-import { madridToday } from "./invoice-contracts";
+import { madridToday } from "@/lib/invoices/invoice";
 import { listInvoiceClinics } from "@/lib/clinics/list-clinics";
 
 export const metadata: Metadata = { title: "Facturas | MyClinics" };

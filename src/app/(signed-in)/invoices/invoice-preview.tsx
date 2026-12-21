@@ -12,10 +12,6 @@ export function InvoicePreview({
   onError: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const error = useRef(onError);
-  useEffect(() => {
-    error.current = onError;
-  }, [onError]);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const container = root.current!;
@@ -58,7 +54,7 @@ export function InvoicePreview({
         }
         setReady(true);
       } catch {
-        if (!cancelled) error.current();
+        if (!cancelled) onError();
       }
     }
     void render();
@@ -68,7 +64,7 @@ export function InvoicePreview({
       void loading?.destroy();
       container.replaceChildren();
     };
-  }, [bytes]);
+  }, [bytes, onError]);
   return (
     <div className="space-y-4">
       {!ready && <LoadingState label="Mostrando PDF…" />}
