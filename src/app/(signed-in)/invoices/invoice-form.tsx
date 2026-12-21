@@ -4,6 +4,7 @@ import { destinations } from "@/lib/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/lib/components/button/button";
 import { TextInput } from "@/lib/components/text-input/text-input";
 import { DateInput } from "@/lib/components/date-input/date-input";
@@ -54,14 +55,16 @@ export function InvoiceForm({
     const changed = (event: Event) => {
       if (event instanceof StorageEvent && event.key !== dataRevisionKey)
         return;
-      // Metadata refresh applies to separate sign-ins too, not only this session generation.
-      setClinicId("");
+      // Invalidate before the history guard starts its own refresh, which
+      // can replace this listener while the storage event is being dispatched.
+      flushSync(() => setClinicId(""));
+      // Separate sign-ins also need fresh metadata.
       router.refresh();
     };
-    window.addEventListener("storage", changed);
+    window.addEventListener("storage", changed, true);
     window.addEventListener(dataRevisionKey, changed);
     return () => {
-      window.removeEventListener("storage", changed);
+      window.removeEventListener("storage", changed, true);
       window.removeEventListener(dataRevisionKey, changed);
     };
   }, [router, setClinicId]);

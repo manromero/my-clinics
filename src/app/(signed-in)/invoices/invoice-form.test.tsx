@@ -400,6 +400,11 @@ describe("private live invoice integration", () => {
     downloads().forEach((button) => expect(button).toBeEnabled());
   });
   it("clears selection and bytes on other-session template changes, retaining raw inputs", async () => {
+    // The signed-in shell can begin a route refresh in its storage listener.
+    const whenRefreshStarts = vi.fn(() =>
+      downloads().every((button) => button.hasAttribute("disabled")),
+    );
+    window.addEventListener("storage", whenRefreshStarts, { once: true });
     render(<InvoiceForm today="26/11/2026" state={state} />);
     fireEvent.change(screen.getByLabelText("Clínica"), {
       target: { value: "1" },
@@ -415,6 +420,7 @@ describe("private live invoice integration", () => {
         }),
       }),
     );
+    expect(whenRefreshStarts).toHaveReturnedWith(true);
     expect(screen.getByLabelText("Clínica")).toHaveValue("");
     expect(screen.queryByText("PDF 1")).toBeNull();
     expect(screen.getByLabelText("Número de factura")).toHaveValue("0016");
