@@ -1,6 +1,6 @@
 # Task 21 — Consolidate the architecture and perform the final review
 
-Status: `in_progress`
+Status: `done` — [PR #110](https://github.com/manromero/my-clinics/pull/110)
 
 ## Objective
 
