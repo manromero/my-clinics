@@ -230,6 +230,14 @@ current session against the draft owner at every step. It delegates to
 outcome before committing. After a confirmed write the route invalidates
 Clinics, Activity, Summary and Invoices.
 
+Within `src/lib/templates`, `infrastructure.ts` verifies the session for
+each operation. `template-database.ts` calls the owner-scoped RPCs and
+`template-request.ts` checks request states, byte identities and receipts.
+`template-storage.ts` limits the signed upload to one path and handles
+private reads and deletion. `template-recovery.ts` retries only the affected
+object after a fresh database guard. Keep runtime imports relative with
+explicit `.ts` extensions for the Node validation tools.
+
 Exercise `clinics/template-actions.test.ts` for redirects, conflicts and
 lost responses, `clinics/template-save.test.ts` for retries and
 [private template SQL tests](../supabase/tests/50-private-templates.sql)

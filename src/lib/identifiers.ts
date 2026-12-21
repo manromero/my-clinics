@@ -25,9 +25,13 @@ export function isRevision(value: unknown): value is Revision {
   return positiveBigint(value);
 }
 
-export function isTemplateId(value: unknown): value is TemplateId {
+export function isUuid(value: unknown): value is string {
   return (
     typeof value === "string" &&
     /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
   );
+}
+
+export function isTemplateId(value: unknown): value is TemplateId {
+  return isUuid(value);
 }

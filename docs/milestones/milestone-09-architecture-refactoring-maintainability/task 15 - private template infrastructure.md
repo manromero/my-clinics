@@ -1,6 +1,6 @@
 # Task 15 — Refactor private template infrastructure
 
-Status: `pending`
+Status: `done` — [PR #104](https://github.com/manromero/my-clinics/pull/104)
 
 ## Objective
 
