@@ -244,6 +244,36 @@ lost responses, `clinics/template-save.test.ts` for retries and
 for persistence. Verify a plain edit and a replacement through the form
 with a synthetic owner.
 
+## Template PDFs
+
+Start in `src/lib/templates`. [The contract](../src/lib/templates/pdf-contract.ts)
+owns the byte limit and the five field names. The clinic picker and the
+[Node worker](../src/lib/templates/pdf-worker.ts) run the same
+[inspection](../src/lib/templates/pdf-inspection.ts). The picker gives
+advisory feedback. Only the server validates the private upload against
+the authorized claim. It checks size again before allocating a worker,
+hashes the exact slice it transfers and enforces a five-second deadline
+and heap and stack limits. No parser rules are duplicated in a worker string.
+
+Keep the worker URL relative to `import.meta.url` and runtime imports explicit
+with `.ts`. Node 24 runs the source directly and Turbopack emits a worker
+chunk. Pass `{ bytes }` because Turbopack adds runtime properties to the
+outer object. [Parity tests](../src/lib/templates/pdf-inspection.test.ts)
+send identical fixtures through both paths and check the server receipt.
+After a build, check the Clinics trace for the worker and external `pdf-lib`
+and exercise the emitted worker as well as the
+[Node import check](regression-baseline.md).
+
+For invoices, `invoiceFields` supplies formatted strings. The
+[renderer](../src/lib/templates/pdf-rendering.ts) fills the inspected
+document once and removes the form and its widget annotations. Keep
+inherited styles, font selection and per-widget resource registration in
+[PDF appearances](../src/lib/templates/pdf-appearance.ts). Exercise both
+pages with `pnpm test fill-invoice-pdf.test.ts`. PDF.js has a separate
+browser worker. [The asset script](../scripts/pdf-assets.mjs) copies it,
+the fonts, character maps and WebAssembly from the installed package before
+development and production builds.
+
 ## Component reuse
 
 Consult the [visual references](screens.md#visual-design-references),

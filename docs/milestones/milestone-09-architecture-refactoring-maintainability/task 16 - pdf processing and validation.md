@@ -1,6 +1,6 @@
 # Task 16 — Refactor PDF processing and validation
 
-Status: `pending`
+Status: `done` — [PR #105](https://github.com/manromero/my-clinics/pull/105)
 
 ## Objective
 

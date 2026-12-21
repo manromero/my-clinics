@@ -1,53 +1,60 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
-import { templateFixture } from "@/testing/pdf-fixtures";
-vi.mock("server-only", () => ({}));
-import { validateTemplatePdf, templateByteLimit } from "./pdf-validation";
+import { Worker } from "node:worker_threads";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { templateByteLimit } from "./pdf-contract";
+import { validateTemplatePdf } from "./pdf-validation";
 
-describe("authoritative template byte validation", () => {
-  it("recognizes the parser encryption rejection despite its ES5 Error subclass", async () => {
-    expect(
-      await validateTemplatePdf(await templateFixture({ encrypted: true })),
-    ).toEqual({
-      valid: false,
-      reason: "encrypted",
-    });
+vi.mock("server-only", () => ({}));
+const worker = await vi.hoisted(async () => {
+  const { EventEmitter } = await import("node:events");
+  return Object.assign(new EventEmitter(), { terminate: vi.fn() });
+});
+vi.mock("node:worker_threads", () => ({
+  Worker: vi.fn(function () {
+    return worker;
+  }),
+}));
+
+afterEach(() => {
+  vi.useRealTimers();
+  worker.removeAllListeners();
+  vi.clearAllMocks();
+});
+
+describe("authoritative PDF worker limits", () => {
+  it("rejects empty and oversized input before starting a worker", async () => {
+    await validateTemplatePdf(new Uint8Array());
+    await validateTemplatePdf(new Uint8Array(templateByteLimit + 1));
+    expect(Worker).not.toHaveBeenCalled();
   });
-  it("accepts a readable PDF with all named text fields and hashes the exact bytes", async () => {
-    const bytes = await templateFixture();
-    expect(await validateTemplatePdf(bytes)).toMatchObject({
-      valid: true,
-      bytes: bytes.length,
-      sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
-    });
-  });
-  it("reports missing field names", async () => {
-    expect(
-      await validateTemplatePdf(await templateFixture({ omit: "net_amount" })),
-    ).toEqual({
-      valid: false,
-      reason: "missing-fields",
-      fields: ["net_amount"],
-    });
-  });
-  it("rejects a named checkbox in place of a text field", async () => {
-    expect(
-      await validateTemplatePdf(
-        await templateFixture({ wrong: "gross_amount" }),
-      ),
-    ).toEqual({
-      valid: false,
-      reason: "wrong-field-type",
-      fields: ["gross_amount"],
-    });
-  });
-  it("rejects forged PDF bytes and enforces decimal MB before parsing", async () => {
-    expect(await validateTemplatePdf(new Uint8Array([1, 2, 3]))).toEqual({
-      valid: false,
-      reason: "unreadable",
-    });
-    expect(
-      await validateTemplatePdf(new Uint8Array(templateByteLimit + 1)),
-    ).toEqual({ valid: false, reason: "too-large" });
-  });
+
+  it.each(["error", "messageerror", "exit", "timeout"])(
+    "stops the worker on %s and ignores late success",
+    async (failure) => {
+      vi.useFakeTimers();
+      const bytes = new Uint8Array(templateByteLimit + 1).subarray(1, 4);
+      const pending = validateTemplatePdf(bytes);
+      const options = vi.mocked(Worker).mock.calls[0][1]!;
+      expect(options.workerData.bytes.buffer.byteLength).toBe(3);
+      expect(options.resourceLimits).toEqual({
+        maxOldGenerationSizeMb: 128,
+        maxYoungGenerationSizeMb: 16,
+        stackSizeMb: 4,
+      });
+      if (failure === "timeout") {
+        vi.advanceTimersByTime(4999);
+        expect(worker.terminate).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+      } else {
+        worker.emit(failure);
+      }
+      worker.emit("message", { valid: true });
+      await expect(pending).resolves.toEqual({
+        valid: false,
+        reason: "unreadable",
+      });
+      expect(worker.terminate).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
 });
