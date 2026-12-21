@@ -1,5 +1,6 @@
 import { dayFirst, madridDate, parseDayFirst } from "@/lib/calendar";
 import { parseMoney, roundedRate } from "@/lib/money";
+import type { TemplateValues } from "@/lib/templates/pdf-contract";
 
 const invoiceIrpfBasisPoints = 1500;
 
@@ -41,7 +42,7 @@ export function formatInvoiceCents(cents: bigint) {
 }
 
 // These are the only five fillable fields. Invalid inputs never reach PDF output.
-export function invoiceFields(inputs: InvoiceInputs) {
+export function invoiceFields(inputs: InvoiceInputs): TemplateValues {
   const cents = parseMoney(inputs.gross, {
     allowNegative: false,
     min: "0.01",
