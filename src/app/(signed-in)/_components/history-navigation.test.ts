@@ -83,6 +83,27 @@ it.each(["/activity", "/summary"])(
   },
 );
 
+it("does not refresh the interrupted destination when reversing a traversal", async () => {
+  const { navigation, stop, refresh } = setup();
+  try {
+    navigation.pageRendered("/activity", "activity", 1);
+    window.history.pushState({}, "", "/summary");
+    navigation.pageRendered("/summary", "summary", 2);
+
+    visit("/activity");
+    navigation.pageRendered("/activity", "summary", 2);
+    visit("/summary");
+    await Promise.resolve();
+    expect(refresh).not.toHaveBeenCalled();
+
+    navigation.pageRendered("/summary", "summary", 2);
+    await Promise.resolve();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  } finally {
+    stop();
+  }
+});
+
 it("reuses the 32 most recent render identities and retries an evicted entry locally", async () => {
   const { navigation, stop, refresh, setStatus, replace } = setup();
   try {

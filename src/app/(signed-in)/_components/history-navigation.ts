@@ -112,13 +112,16 @@ export function createHistoryNavigation({
       session.returned();
       return;
     }
+    // Reversing an unfinished traversal can return to the last rendered URL
+    // while the router is still loading a different destination.
+    const sameUrl = href === current && !pending;
     scroll?.begin();
     pending = traversal = { href, startedAt: Date.now() };
     watch(pending);
     const eligible = session.eligible();
     if (eligible && entries.has(href)) {
       // Same-URL traversal may not produce a React commit.
-      if (href === current) {
+      if (sameUrl) {
         refresh(pending);
         finish();
       } else setStatus("ready");
