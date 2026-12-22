@@ -68,9 +68,19 @@ export function createHistoryNavigation({
     window.clearTimeout(timer);
     pending = undefined;
     setStatus("ready");
+    // A streamed page can finish without re-rendering the already ready layout.
+    restoreScroll();
   }
   function pageRendered(href: string, renderId: string, renderedAt: number) {
     if (href !== currentHref()) return;
+    // During traversal the URL can change while the outgoing page is still mounted.
+    if (
+      pending?.href === href &&
+      current !== undefined &&
+      href !== current &&
+      entries.get(current) === renderId
+    )
+      return;
     current = href;
     if (pending) {
       if (pending.href !== href) {
@@ -102,16 +112,18 @@ export function createHistoryNavigation({
       session.returned();
       return;
     }
+    // Reversing an unfinished traversal can return to the last rendered URL
+    // while the router is still loading a different destination.
+    const sameUrl = href === current && !pending;
     scroll?.begin();
     pending = traversal = { href, startedAt: Date.now() };
     watch(pending);
     const eligible = session.eligible();
     if (eligible && entries.has(href)) {
       // Same-URL traversal may not produce a React commit.
-      if (href === current) {
+      if (sameUrl) {
         refresh(pending);
         finish();
-        restoreScroll();
       } else setStatus("ready");
     } else {
       flushSync(() => setStatus("loading"));

@@ -1,7 +1,7 @@
 "use client";
 
 import { monthlyHref, type MonthlyPath } from "@/lib/navigation";
-import Form from "next/form";
+import { useRouter } from "next/navigation";
 import { useContext, useLayoutEffect, useState } from "react";
 import { ActionLink } from "@/lib/components/action-link/action-link";
 import { Button } from "@/lib/components/button/button";
@@ -85,6 +85,7 @@ export function MonthlyScopeFilters({
 }) {
   const prefix = path.slice(1);
   const formId = `${prefix}-filters`;
+  const router = useRouter();
   const pendingFocusRef = useContext(MonthlyScopeFocus);
   const appliedScope = monthlyScopeParams(scope);
   const appliedFields = {
@@ -140,17 +141,19 @@ export function MonthlyScopeFilters({
   }
 
   return (
-    <Form
+    <form
       id={formId}
       action={path}
-      prefetch={false}
       aria-label={label}
-      scroll={false}
-      onSubmit={() => {
-        rememberFocus({
+      onSubmit={(event) => {
+        event.preventDefault();
+        const target = {
           year: Number(draft.fields.year),
           month: Number(draft.fields.month),
-        });
+          clinicId: draft.fields.clinic || null,
+        };
+        rememberFocus(target);
+        router.push(monthlyHref(path, target), { scroll: false });
       }}
       className="flex flex-wrap items-end gap-x-4 gap-y-3"
     >
@@ -225,6 +228,6 @@ export function MonthlyScopeFilters({
           Aplicar
         </Button>
       </div>
-    </Form>
+    </form>
   );
 }

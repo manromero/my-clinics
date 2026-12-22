@@ -8,6 +8,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -31,6 +32,77 @@ function visit(url: string) {
   window.history.pushState({}, "", url);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
+
+it.each(["/activity", "/summary"])(
+  "waits for the destination render before refreshing a restored %s month",
+  async (path) => {
+    const october = path + "?year=2026&month=10";
+    const september = path + "?year=2026&month=09";
+    window.history.replaceState({}, "", october);
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { navigation, stop, refresh, data, setStatus } = setup();
+    try {
+      navigation.pageRendered(october, "oct", 1);
+      window.history.pushState({}, "", september);
+      navigation.pageRendered(september, "sep", 2);
+      window.dispatchEvent(new Event("scroll"));
+
+      // Back restores cached October after the URL changes.
+      visit(october);
+      navigation.pageRendered(october, "sep", 2);
+      await Promise.resolve();
+      expect(refresh).not.toHaveBeenCalled();
+      navigation.pageRendered(october, "oct", 1);
+      await Promise.resolve();
+      expect(refresh).toHaveBeenCalledTimes(1);
+      navigation.pageRendered(october, "new-oct", 3);
+      data.settled();
+      scroll.mockClear();
+
+      // Forward already has a fresh request in flight.
+      visit(september);
+      navigation.pageRendered(september, "new-oct", 3);
+      await Promise.resolve();
+      expect(scroll).not.toHaveBeenCalled();
+      navigation.pageRendered(september, "new-sep", Date.now());
+      await Promise.resolve();
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(9000);
+      expect(setStatus).toHaveBeenLastCalledWith("ready");
+    } finally {
+      stop();
+    }
+  },
+);
+
+it("does not refresh the interrupted destination when reversing a traversal", async () => {
+  const { navigation, stop, refresh } = setup();
+  try {
+    navigation.pageRendered("/activity", "activity", 1);
+    window.history.pushState({}, "", "/summary");
+    navigation.pageRendered("/summary", "summary", 2);
+
+    visit("/activity");
+    navigation.pageRendered("/activity", "summary", 2);
+    visit("/summary");
+    await Promise.resolve();
+    expect(refresh).not.toHaveBeenCalled();
+
+    navigation.pageRendered("/summary", "summary", 2);
+    await Promise.resolve();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  } finally {
+    stop();
+  }
+});
 
 it("reuses the 32 most recent render identities and retries an evicted entry locally", async () => {
   const { navigation, stop, refresh, setStatus, replace } = setup();
