@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Badge } from "@/lib/components/badge/badge";
 import {
   ActivityRowActions,
@@ -106,7 +107,7 @@ function activityRowDisplay(
   };
 }
 
-export function ActivityList({
+export const ActivityList = memo(function ActivityList({
   rows,
   clinicOptions,
   onAction,
@@ -232,4 +233,4 @@ export function ActivityList({
       </ul>
     </>
   );
-}
+});
