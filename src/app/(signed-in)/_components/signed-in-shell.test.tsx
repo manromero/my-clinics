@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { signedInPaths } from "@/lib/navigation";
 import { SignedInShell } from "./signed-in-shell";
 import { PrefetchSignedInDestinations } from "./signed-in-context";
 const route = vi.hoisted(() => ({
@@ -96,3 +97,12 @@ describe("scoped header navigation", () => {
     );
   });
 });
+
+it.each(signedInPaths)(
+  "shows only the app name in the footer on %s",
+  (path) => {
+    route.segment = path.slice(1);
+    render(shell);
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(/^My Clinics$/);
+  },
+);
