@@ -145,6 +145,53 @@ it("edits at the saved rate and retains the exact row and draft through a failed
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("reopens the current row after cancellation and a server refresh in either layout", async () => {
+  const user = userEvent.setup();
+  const results = (view: ActivityViewData) => (
+    <SavedActivityResults
+      data={view}
+      ownerId="owner"
+      saveActivityAction={vi.fn()}
+      deleteActivityAction={vi.fn()}
+    />
+  );
+  const view = render(results(data));
+  const table = within(screen.getByRole("table"));
+  const cards = within(screen.getByRole("list"));
+  await user.click(
+    table.getByRole("button", { name: /Editar actividad.*Consulta/ }),
+  );
+  const concept = () => screen.getByRole("textbox", { name: "Concepto" });
+  await user.type(concept(), " pendiente");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  await user.click(
+    cards.getByRole("button", { name: /Editar actividad.*Consulta/ }),
+  );
+  expect(concept()).toHaveValue("Consulta");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+  const refreshed = {
+    ...data,
+    rows: [{ ...data.rows[0], description: "Revisión" }, data.rows[1]],
+  };
+  view.rerender(results(refreshed));
+  expect(table.getByText("Revisión")).toBeVisible();
+  expect(cards.getByText("Revisión")).toBeVisible();
+  view.rerender(
+    results({
+      ...refreshed,
+      clinicOptions: [{ ...data.clinicOptions[0], name: "Norte" }],
+    }),
+  );
+  for (const layout of [table, cards]) {
+    await user.click(
+      layout.getByRole("button", { name: /Editar actividad.*Norte.*Revisión/ }),
+    );
+    expect(concept()).toHaveValue("Revisión");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  }
+});
+
 it("marks the negative entry in both layouts and only deletes that row after confirmation", async () => {
   const { user, remove } = openResults();
   remove

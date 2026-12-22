@@ -1,6 +1,13 @@
 import { defineDraft, useDraft } from "../../_components/continuity-drafts";
 
-import { useContext, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ConcealSignedInContent,
   useNotifyDataChanged,
@@ -121,9 +128,14 @@ export function useActivityEditor(
     draft.update(() => ({ operation: next, fields }));
   }
 
-  const openRowAction: ActivityRowAction = (kind, row, trigger) => {
-    openOperation({ kind, row }, trigger);
-  };
+  // Keep the list callback stable while targeting the latest committed draft.
+  const openCurrentOperation = useRef(openOperation);
+  useLayoutEffect(() => {
+    openCurrentOperation.current = openOperation;
+  });
+  const openRowAction = useCallback<ActivityRowAction>((kind, row, trigger) => {
+    openCurrentOperation.current({ kind, row }, trigger);
+  }, []);
 
   function closeOperation() {
     if (!inFlight.current) {
