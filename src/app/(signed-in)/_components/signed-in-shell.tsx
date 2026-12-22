@@ -7,7 +7,6 @@ import type {
   MonthlyScope,
 } from "@/lib/monthly-scope/monthly-scope";
 import {
-  destinations,
   monthlyNavigationHrefs,
   navigationScope,
   signedInDestination,
@@ -81,14 +80,7 @@ export function SignedInShell({
         }}
       />
       <div className="flex flex-1 flex-col">{children}</div>
-      <AppFooter
-        identity="MyClinics"
-        metadata={
-          current === destinations.summary
-            ? undefined
-            : "Entorno de desarrollo · Datos sintéticos"
-        }
-      />
+      <AppFooter identity="My Clinics" />
     </>
   );
 }
