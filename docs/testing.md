@@ -52,8 +52,18 @@ account change during a request cannot reveal the previous owner's data.
 
 Run `pnpm lint` for ESLint and the [dependency checks](architecture.md#automated-dependency-checks).
 
-Use the [regression baseline](regression-baseline.md) to select local checks,
-find historical live evidence and repeat synthetic journeys before refactoring.
+Run `pnpm check:tooling` for controlled dependency violations and
+`pnpm db:test-tooling` for offline database tooling and the Node template
+import. Use the [regression baseline](regression-baseline.md) to select local
+checks, find historical live evidence and repeat synthetic journeys.
+
+For signed-in continuity, isolate `session-lifecycle.test.ts` for visibility
+decisions, `continuity-drafts.test.tsx` for draft ownership and eviction and
+`history-navigation.test.ts` for traversal. Check their integration in
+`signed-in-history-guard.test.tsx`. In a browser, navigate away from an
+unfinished invoice, return with Back and check the raw input and focus.
+Block session verification during restoration and check that private content
+stays concealed until verification succeeds.
 
 Run a focused suite with `pnpm test src/lib/clinics/clinic.test.ts` or all
 discovered Vitest tests with `pnpm test`. See the [command list](../README.md#commands)

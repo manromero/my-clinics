@@ -5,9 +5,8 @@ to the rule or data it needs. Keep those responsibilities distinct within
 the same application. A simple read can go straight from a Server Component
 to an authorized query.
 
-This guide describes the target. During migration, use the
-[Milestone 09 inventory](milestones/milestone-09-architecture-refactoring-maintainability/starting-inventory.md)
-to find current exceptions and their owners. See [coding standards](coding-standards.md)
+Start with the [three change paths](#three-change-paths) for worked examples.
+See [coding standards](coding-standards.md)
 for implementation choices and [testing](testing.md) for verification.
 
 ## Organization
@@ -59,6 +58,9 @@ path to [Proxy](../src/proxy.ts). Next.js reads the matcher at build time.
 Update the expected menu in [navigation tests](../src/lib/navigation.test.ts)
 and verify keyboard order, active state and history in the running app.
 Review which writes affect the new page before adding any invalidation.
+Use [Summary](<../src/app/(signed-in)/summary/page.tsx>) as an example of
+passing the verified owner, session context and render identity to `SignedInPage`.
+This lets the history controller recognize a completed navigation.
 
 ### Automated dependency checks
 
@@ -93,12 +95,12 @@ relative to `src`. Follow the arrows from importer to dependency.
   and app pages, layouts and route handlers. It rejects `client-only` paths
   and stops at `"use client"`. Split mixed exports at the runtime boundary.
 
-The [migration register](../scripts/architecture-exceptions.mjs) matches
-each exception by rule, importer, target and type-only status. Delete the
-exact entry in the same change that removes the dependency. A stale entry
-fails even when a different violation appears. Keep retired paths in
-`retired` after removing their last callers. Add superseded modules there
-as migrations retire them. Never regenerate exceptions from a failing tree.
+The [migration register](../scripts/architecture-exceptions.mjs) has no
+active exceptions. Fix a violation at the importing module. The checker
+matches exceptions by rule, importer, target and type-only status and
+rejects stale entries. Never regenerate exceptions from a failing tree.
+Keep retired paths in `retired` after removing their last callers. A missing
+target fails resolution and restoring the file does not legalize its imports.
 
 Review computed imports, worker code in strings, package internals, unmarked
 browser or server APIs and authorization manually. Check that file placement
@@ -137,7 +139,8 @@ seeds and database tests in [supabase/](../supabase/) under the
   template route. Actions and handlers use a new writable client per request
   so a token refresh can update cookies. Auth protocol endpoints such as the
   callback use `createWritableSupabaseAuthClient` directly.
-- Only [the template server](../src/lib/templates/server.ts) reads the secret
+- Only [the template server](../src/lib/templates/server.ts) reads the
+  [server secret](supabase.md#application-configuration)
   and constructs the non-persistent privileged client. Pass the verified
   user's client into it for ownership checks. Missing configuration must stop
   the operation without trying a more privileged key or exposing settings.

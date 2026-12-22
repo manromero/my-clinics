@@ -117,15 +117,15 @@ Run `pnpm test invoice-form.test.tsx clinic-save.test.tsx clinic-template-field.
 for the Task 03 and 04 regressions. These tests use controlled responses locally.
 
 - **Repeated invoice inputs** — In the `invoice-form` harness complete A
-  (clinic 1, same template revision, 16, 26/11/2026, 100) with bytes [1].
-  Change the number to 17 (B), hold its fill promise, then restore 16 and
+  (clinic 1, same template revision, 0016, 26/11/2026, 0.10) with bytes [1].
+  Change the number to 17 (B), hold its fill promise, then restore 0016 and
   hold the second A. Check immediately for an empty preview and both actions
   disabled. Matching input keys must never expose [1]. Release B with
   success and separately with failure. Neither may affect A. Resolve A with
   [3] and compare both downloads to that preview. Repeat with A failing and
-  retry. [Task 03](<milestones/milestone-09-architecture-refactoring-maintainability/task 03 - invoice and template fixes.md>)
-  owns this case and the next.
-- **Rejected replacement** — Start `ClinicForm` with `saved.pdf`, rename
+  retry. Keep both of these [Task 03](<milestones/milestone-09-architecture-refactoring-maintainability/task 03 - invoice and template fixes.md>)
+  cases in the regression suite.
+- **Rejected replacement** — Start `ClinicForm` with `original.pdf`, rename
   the clinic and select a corrupt `bad.pdf` containing plain text. Wait for
   rejection. The saved name must leave “Descartar archivo rechazado” visible. Dismissal
   must retain the rename and original template. Guardar must send `keep`
@@ -140,5 +140,6 @@ for the Task 03 and 04 regressions. These tests use controlled responses locally
   hide a link or fail to find a filename. Expect all five once in ID order
   in Clínicas and Facturas, with the last template correctly named. A later
   page error, repeated cursor or missing linked name must give a recoverable
-  load failure. Retry with complete responses. [Task 04](<milestones/milestone-09-architecture-refactoring-maintainability/task 04 - clinic and template pagination.md>)
-  owns the regression and fix. Never change a hosted cap.
+  load failure. Retry with complete responses. The [Task 04](<milestones/milestone-09-architecture-refactoring-maintainability/task 04 - clinic and template pagination.md>)
+  suite also caps all three reads together and crosses metadata batches
+  with 105 clinics. Never change a hosted cap.

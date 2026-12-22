@@ -114,6 +114,9 @@ For each design exercise in Task 21, identify which files a contributor must
 read or edit and which tests protect that change. Use these paths alongside
 the counts to judge whether a split helps maintenance.
 
+The [final comparison](final-review.md) reconciles the starting inventory
+with the delivered modules, dependency checks and three design exercises.
+
 ## Review points
 
 - **After 01** check the written standards against the approved design, using

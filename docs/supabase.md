@@ -13,9 +13,10 @@ synthetic seeds and tests live in `supabase/`. Supabase's own schemas/extensions
 are platform-managed; do not erase them to reproduce the application schema.
 
 Keep the hosted **Data API disabled** until authentication, owner-only access,
-RLS and permissions have been verified. The user authorized a scoped
-[synthetic development exception](#synthetic-development-rollout) for
-`lvqbrjybwstvdhaxyxyn`. Do not deploy the persistent application publicly.
+RLS and permissions have been verified. Use the approved synthetic project
+`lvqbrjybwstvdhaxyxyn` for [signed-in checks](#local-signed-in-validation).
+The [owner-only rollout](#owner-only-rollout) supersedes the earlier anonymous
+development policies. Do not deploy the persistent application publicly.
 Application connections must respect this restriction; integration does not
 authorize enabling the API or bypassing the security prerequisite.
 
@@ -78,6 +79,27 @@ belong in a temporary local shell session or a secret manager, not committed fil
 Database validation credentials are separate from application configuration.
 Never place secrets in `NEXT_PUBLIC_*` or Next.js `env` config (both can be bundled).
 
+### Application configuration
+
+For an existing approved development project, copy the [root template](../.env.example)
+to an ignored `.env.local` if missing. Configure Next.js before starting or
+building the app. Keep the public and private keys scoped to the same project.
+
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+  supply the project origin and publishable key for Auth, user-scoped
+  access and signed uploads. Both are visible to the browser.
+- `SUPABASE_SECRET_API_KEY` belongs only in the trusted server environment.
+  [The template server](../src/lib/templates/server.ts) requires it for
+  private PDF reads, recovery and every clinic create or edit, including
+  saves without a PDF. An absent key can leave listing functional while
+  saving fails. Never send it to the browser or use it for user queries.
+- `APP_ORIGIN` is the canonical sign-in origin for Vercel Production.
+  See [sign-in origins](#vercel-sign-in-origins) for local and Preview
+  behavior and the platform variables `VERCEL_ENV` and `VERCEL_BRANCH_URL`.
+
+Keep CLI, disposable validation and fixture credentials separate. The
+offline suites in [testing](testing.md#running-checks) require none of them.
+
 ### Local signed-in validation
 
 Use this procedure for signed-in application behavior on the approved synthetic
@@ -92,7 +114,7 @@ are `AGENT_VALIDATION` for the implementer and `REVIEW_VALIDATION` for the
 reviewer. Each prefix has the suffixes `_EMAIL`, `_PASSWORD`, `_USER_ID` and
 `_CLINIC_ID`. The launcher reads the file directly. Keep its values out of shell
 commands, chat, Git, browser scripts and Next.js configuration. `.env.local`
-must name the approved project URL and its publishable key.
+must match the [application configuration](#application-configuration).
 
 Build and start the app on loopback. Use a separate terminal for the launcher.
 
@@ -435,7 +457,7 @@ project ref is `lvqbrjybwstvdhaxyxyn` before editing Authentication settings.
 Local development and the protected Vercel Preview use this hosted Auth service.
 
 1. In Google Auth Platform, set the audience to **External** and leave the app
-   in **Testing**. Add the accounts intended for Task 02 under **Test users**.
+   in **Testing**. Add the approved development identities under **Test users**.
    Use the basic sign-in scopes. Google permits users outside the test list when
    the app requests only basic identity scopes. [Google OAuth app states](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)
 2. Under **Clients**, create an OAuth client of type **Web application**. Set
@@ -453,8 +475,8 @@ Local development and the protected Vercel Preview use this hosted Auth service.
    fields. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 
 The Google client sends users back to the hosted Supabase callback.
-[Milestone 03 Task 02](<milestones/milestone-03-authentication/task 02 - supabase sign-in.md>)
-exchanges the returned code at the application's `/auth/callback`.
+The [application callback](../src/app/auth/callback/route.ts)
+exchanges the returned code at `/auth/callback`.
 
 ### Vercel sign-in origins
 
@@ -499,25 +521,19 @@ Listing and Server Actions verify their own calls and use the signed-in SSR
 client for Data API requests. PostgreSQL grants limit the columns and operations
 available to authenticated users. Row-level security (RLS) restricts reads and
 writes to rows owned by the session user. The database enforces normalized name
-uniqueness per owner and denies application requests to delete or transfer rows.
+uniqueness per owner and denies direct deletes and ownership transfers.
+The owner can delete a clinic without activity through `delete_clinic`.
+Create and edit use the [atomic save path](architecture.md#change-an-authenticated-clinic-save).
 [Supabase SSR setup](https://supabase.com/docs/guides/auth/server-side/nextjs)
 
-Copy the [root template](../.env.example) to an ignored root `.env.local` if
-it does not exist. Set `NEXT_PUBLIC_SUPABASE_URL` to the approved development
-project URL and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to its
-`sb_publishable_` key. Supply the same variables to Next.js on an approved
-host when public deployment is authorized. Keep Management API tokens,
-database passwords and Supabase secret keys in trusted operator settings.
+See [application configuration](#application-configuration) for runtime variables.
 
 ### Synthetic development rollout
 
-The user authorized anonymous access on `my-clinics` (`lvqbrjybwstvdhaxyxyn`)
-while it holds synthetic clinics. Anyone with the project's publishable key
-can read and change those rows through the API. Keep this project synthetic
-until [Milestone 03 Task 03](<milestones/milestone-03-authentication/task 03 - authorize clinic access.md>)
-replaces the development policies with owner-only access. Task
-06 exposes only listing and retry in the app. The temporary database grants
-also support synthetic insert, update and deletion requests.
+**Historical only.** The following procedure records the original anonymous
+clinic rollout on `my-clinics` (`lvqbrjybwstvdhaxyxyn`).
+[Owner-only access](#owner-only-rollout) replaced these temporary grants.
+Do not reapply the anonymous policies or use this as a setup procedure.
 
 1. Verify the target name and ref, the Data API disabled setting, and that
    `public.clinics` is the only public table with exactly the approved three
