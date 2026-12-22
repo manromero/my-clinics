@@ -1,21 +1,18 @@
-vi.mock("./template-actions", () => ({}));
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+vi.mock("./template-save", () => ({ saveClinicTemplate: vi.fn() }));
+import { saveClinicTemplate } from "./template-save";
+import { clinicId, revision, savedTemplateId } from "@/testing/identifiers";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import {
   ClinicTemplateField,
   initialTemplateDraft,
   type StoredTemplate,
-  type TemplateIntent,
+  type TemplateDraft,
 } from "./clinic-template-field";
 import { ClinicForm } from "./clinic-form";
-import { templateFixture } from "@/lib/templates/pdf-fixtures";
+import { templateFixture } from "@/testing/pdf-fixtures";
 import {
   inspectTemplatePdf,
   type LocalPdfValidation,
@@ -24,14 +21,18 @@ import {
 function Harness({
   validate,
   stored = { id: "saved", name: "original.pdf" },
+  recoveryError,
 }: {
   validate: (file: File) => Promise<LocalPdfValidation>;
   stored?: StoredTemplate | null;
+  recoveryError?: string;
 }) {
-  const [draft, setDraft] = useState(initialTemplateDraft);
+  const [draft, setDraft] = useState<TemplateDraft>({
+    ...initialTemplateDraft,
+    recoveryError,
+  });
   return (
     <ClinicTemplateField
-      enabled
       stored={stored ?? undefined}
       draft={draft}
       onChange={setDraft}
@@ -41,6 +42,25 @@ function Harness({
 }
 
 describe("template intent races", () => {
+  it("keeps a recovered save warning separate from a rejected file", async () => {
+    const warning =
+      "Para volver a usar la plantilla anterior, selecciona de nuevo su PDF.";
+    render(
+      <Harness
+        recoveryError={warning}
+        validate={async () => ({ valid: false, reason: "unreadable" })}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Plantilla de factura (PDF)"), {
+      target: { files: [new File(["bad"], "bad.pdf")] },
+    });
+    const dismiss = await screen.findByRole("button", {
+      name: "Descartar archivo rechazado",
+    });
+    fireEvent.click(dismiss);
+    expect(screen.getByRole("alert")).toHaveTextContent(warning);
+    expect(dismiss).not.toBeInTheDocument();
+  });
   it("discards rejection without letting an older validation restore its file", async () => {
     const bytes = await templateFixture();
     const queue: Array<() => Promise<void>> = [];
@@ -147,53 +167,31 @@ describe("template intent races", () => {
 });
 
 describe("optional rejected template recovery in the actual clinic form", () => {
-  beforeEach(() => {
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value: function (this: HTMLDialogElement) {
-        this.setAttribute("open", "");
-      },
-    });
-    Object.defineProperty(HTMLDialogElement.prototype, "close", {
-      configurable: true,
-      value: function (this: HTMLDialogElement) {
-        this.removeAttribute("open");
-      },
-    });
-  });
-  afterEach(() => {
-    cleanup();
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
-  });
-  it.each(["create", "pending-removal"] as const)(
+  mockDialog();
+
+  it.each(["create", "pending-removal", "replacement"] as const)(
     "preserves populated inputs and %s intent through discard and save",
     async (mode) => {
       const save = vi
-        .fn<
-          (
-            data: FormData,
-            intent: TemplateIntent,
-          ) => Promise<{ status: "saved" }>
-        >()
+        .mocked(saveClinicTemplate)
+        .mockReset()
         .mockResolvedValue({ status: "saved" });
       const onSaved = vi.fn();
-      const realSave = vi.fn();
       render(
         <ClinicForm
           clinic={
-            mode === "pending-removal"
-              ? { id: "demo", name: "Original", percentage: 40, active: true }
+            mode !== "create"
+              ? {
+                  id: clinicId("1"),
+                  revision: revision("1"),
+                  template: { id: savedTemplateId, name: "original.pdf" },
+                  name: "Original",
+                  percentageBasisPoints: 4000,
+                  active: true,
+                }
               : undefined
           }
-          save={realSave}
-          templateDemo={{
-            stored:
-              mode === "pending-removal"
-                ? { id: "saved", name: "original.pdf" }
-                : undefined,
-            save,
-          }}
+          ownerId="owner"
           onSaved={onSaved}
           onCancel={() => {}}
         />,
@@ -206,6 +204,17 @@ describe("optional rejected template recovery in the actual clinic form", () => 
       });
       if (mode === "pending-removal")
         fireEvent.click(screen.getByRole("button", { name: /Quitar archivo/ }));
+      const staged = new File(
+        [new Uint8Array(await templateFixture())],
+        "staged.pdf",
+        { type: "application/pdf" },
+      );
+      if (mode === "replacement") {
+        fireEvent.change(screen.getByLabelText("Plantilla de factura (PDF)"), {
+          target: { files: [staged] },
+        });
+        await screen.findByText(/Plantilla validada/);
+      }
       const file = new File(["corrupt"], "corrupt.pdf", {
         type: "application/pdf",
       });
@@ -233,7 +242,9 @@ describe("optional rejected template recovery in the actual clinic form", () => 
         screen.getByText(
           mode === "create"
             ? "Sin cambios en la plantilla."
-            : /Eliminación pendiente/,
+            : mode === "replacement"
+              ? "Seleccionado: staged.pdf"
+              : /Eliminación pendiente/,
         ),
       ).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
@@ -242,8 +253,12 @@ describe("optional rejected template recovery in the actual clinic form", () => 
       const [data, intent] = save.mock.calls[0];
       expect(data.get("name")).toBe("Clínica conservada");
       expect(data.get("percentage")).toBe("35");
-      expect(intent).toEqual({ kind: mode === "create" ? "keep" : "remove" });
-      expect(realSave).not.toHaveBeenCalled();
+      if (mode === "replacement") {
+        expect(intent.kind).toBe("replace");
+        if (intent.kind === "replace") expect(intent.file).toBe(staged);
+      } else {
+        expect(intent).toEqual({ kind: mode === "create" ? "keep" : "remove" });
+      }
     },
   );
 });

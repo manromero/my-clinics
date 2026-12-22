@@ -40,7 +40,7 @@ on desktop and mobile. Collect
   `1ca8ae4f09c9028cf6d15d6c858bea259181d0ac` from `develop`.
 - [MainNavigation](../../../src/lib/components/main-navigation/main-navigation.tsx)
   renders links in its destination-list order. The
-  [signed-in header](../../../src/app/_components/signed-in-header.tsx) limits
+  [signed-in header](https://github.com/manromero/my-clinics/blob/1ca8ae4f09c9028cf6d15d6c858bea259181d0ac/src/app/_components/signed-in-header.tsx) limits
   that list to the three available screens. The
   [auth callback](../../../src/app/auth/callback/route.ts) and
   [login page](../../../src/app/login/page.tsx) already use the current Activity

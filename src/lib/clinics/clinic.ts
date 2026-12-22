@@ -1,23 +1,20 @@
-import { parseDecimal } from "@/lib/components/decimal-input/parse-decimal";
+import { percentageBasisPoints } from "@/lib/money";
+import type { ClinicId, Revision, TemplateId } from "@/lib/identifiers";
+import { parseDecimal } from "@/lib/decimal";
 
-export type Clinic = {
-  id: string;
+export type MonthlyClinic = {
+  id: ClinicId;
   name: string;
-  percentage: number;
+  percentageBasisPoints: number;
   active: boolean;
-  revision?: string;
-  template?: { id: string; name: string };
+};
+
+export type Clinic = MonthlyClinic & {
+  revision: Revision;
+  template?: { id: TemplateId; name: string };
 };
 
 export const CLINIC_NAME_MAX_LENGTH = 200;
-
-export function isClinicId(id: unknown): id is string {
-  return (
-    typeof id === "string" &&
-    /^[1-9][0-9]{0,18}$/.test(id) &&
-    BigInt(id) <= BigInt("9223372036854775807")
-  );
-}
 
 export function countClinicNameCharacters(name: string) {
   return [...name].length;
@@ -25,4 +22,22 @@ export function countClinicNameCharacters(name: string) {
 
 export function parseClinicPercentage(raw: string) {
   return parseDecimal(raw.trim(), { min: "0", max: "100" });
+}
+
+export function validateClinicFields(rawName: string, rawPercentage: string) {
+  const name = rawName.trim();
+  const nameError =
+    countClinicNameCharacters(rawName) > CLINIC_NAME_MAX_LENGTH
+      ? "length"
+      : !name
+        ? "required"
+        : undefined;
+  const percentage = parseClinicPercentage(rawPercentage);
+  if (nameError || percentage.status !== "valid")
+    return { status: "invalid", nameError, percentage } as const;
+  return {
+    status: "valid",
+    name,
+    percentageBasisPoints: percentageBasisPoints(percentage.decimal),
+  } as const;
 }

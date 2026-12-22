@@ -111,10 +111,9 @@ export function SelectSpecimen() {
           placeholder.
         </p>
         <p>
-          placeholder añade una opción vacía que permite borrar la selección.
-          required exige un valor distinto de vacío. Sin placeholder ni valor
-          inicial, el navegador elige la primera opción disponible; una lista
-          vacía permanece vacía.
+          placeholder permite borrar la selección. required exige un valor. Los
+          filtros pueden ocultar la indicación «Opcional» con showRequirement en
+          false sin perder la etiqueta ni cambiar la validación nativa.
         </p>
         <p>
           value y onChange permiten controlar la selección; defaultValue fija el

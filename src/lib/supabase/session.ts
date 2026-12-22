@@ -33,8 +33,14 @@ export async function requireSupabaseSession() {
   return session;
 }
 
+// Handlers can return an HTTP status instead of redirecting. Both handlers
+// and actions must persist cookie rotation and verify each call afresh.
+export async function readWritableSupabaseSession() {
+  return readSession(await createWritableSupabaseAuthClient());
+}
+
 export async function requireSupabaseActionSession() {
-  const session = await readSession(await createWritableSupabaseAuthClient());
+  const session = await readWritableSupabaseSession();
   if (!session) redirect("/login");
   return session;
 }

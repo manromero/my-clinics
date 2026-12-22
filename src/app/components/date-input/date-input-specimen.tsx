@@ -94,10 +94,10 @@ export function DateInputSpecimen() {
           local. La página decide cuándo validar.
         </p>
         <p>
-          value, defaultValue, min y max son cadenas de calendario AAAA-MM-DD;
-          el valor vacío es una cadena vacía. onChange entrega el evento nativo:
-          lee event.target.value sin convertirlo a Date. El formato visible y el
-          calendario dependen del idioma, navegador y dispositivo.
+          El calendario nativo usa valores AAAA-MM-DD y muestra la fecha según
+          el navegador. Con inputFormat en «dd/MM/yyyy» se escribe la fecha en
+          un campo de texto numérico. En ambos casos, lee event.target.value sin
+          convertirlo a Date.
         </p>
         <p>
           Admite required, disabled, readOnly, id, name, eventos, ref y otros

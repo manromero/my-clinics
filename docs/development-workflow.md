@@ -1,94 +1,94 @@
 # Development workflow contract
 
-This contract defines everyday assignment, implementation, independent review,
-correction and delivery rules. Accepted decisions, setup observations and the
-representative exercise are preserved in the
-[workflow history](milestones/milestone-00-development-workflow/workflow-history.md).
+Use the section for the current decision. [Workflow history](milestones/milestone-00-development-workflow/workflow-history.md)
+is background for investigating earlier decisions.
 
 ## Assignment and readiness
 
-The user starts the workflow by identifying a milestone and task and requesting
-implementation with the coordinator, implementer, and reviewer workflow. That assignment
-authorizes implementation, checks, branch publication, a PR targeting `develop`,
-review, and up to two correction rounds within the validated scope. Tool approval
-and authentication requirements still apply. Agents never merge PRs.
+A request to implement an identified task or bounded chat change authorizes
+implementation, checks, branch publication, a PR to `develop`, applicable
+review and [bounded corrections](#correction-rounds-and-escalation). Respect
+tool permissions, authentication and explicit limits.
 
-Before implementation, the coordinator confirms that the task provides:
+Confirm objective, scope, exclusions, constraints, edge cases, dependencies,
+product decisions, references, verifiable criteria and checks. Use an existing
+specification or the approved chat and linked sources. Create a
+[task](milestones/readme.md#task-structure-and-status) for planned milestone
+work or on request. Select [sources by scope](#handoff-contract).
 
-- The objective, included behavior, and explicit exclusions.
-- Verifiable acceptance criteria and expected validation.
-- Dependencies and resolved product decisions.
-- Applicable requirements, architecture, screen, and design references.
+Investigate technical questions. Ask the user about unresolved product or scope
+decisions. Record blocked intake and the needed decision in the assignment
+before branching or dispatch. Continue independent work.
 
-Read [AGENTS.md](../AGENTS.md), the assigned task, [requirements](requirements.md),
-[architecture](architecture.md), and applicable [screen references](screens.md).
-Missing information that changes product behavior or scope returns to the user.
-Routine technical choices remain with the responsible agent. Continue independent work
-while awaiting a decision, without implementing the undecided behavior.
+Before delegating signed-in checks, verify the synthetic target, fixture
+accounts and controllable local browser using the
+[session procedure](supabase.md#local-signed-in-validation). Validate Google
+OAuth separately when in scope.
 
-For work that requires signed-in browser checks, verify the synthetic target,
-fixture accounts and controllable local browser before handing off implementation
-or review. Use the [agent session procedure](supabase.md#local-signed-in-validation).
-Validate Google OAuth separately when it is part of the assigned behavior.
+## Execution levels
+
+Respect explicit user direction. Otherwise choose the smallest team covering
+the highest risk, regardless of task format. State the level and reason.
+
+- **Complex** — Primary coordinates a dedicated implementer and a separate
+  reviewer for financial calculations, authorization, private storage recovery,
+  hard-to-reverse data changes or tightly coupled work across systems.
+- **Simple** — Primary works alone for local, low-impact, reversible changes
+  without consequential dependencies, such as a typo. Check the diff,
+  criteria and applicable validations, then deliver directly.
+- **Standard** — Primary implements and assigns one independent reviewer
+  for remaining work, including isolated behavior bugs, reversible shared
+  forms with known callers and small changes requiring independent review.
+
+If risk grows, pause affected edits and update the [context](#execution-context).
+Preserve the branch, uncommitted work, decisions, PR, checks and correction count.
+Add a reviewer at standard. At complex, transfer writing to a dedicated
+implementer and identify pending edits. Review the whole change, including
+earlier work. A label fix that alters earnings calculations becomes complex.
+Escalate without waiting for permission except for unresolved scope or product
+decisions. Respect delegation limits and disclose any review gap.
 
 ## Roles and coordination
 
-The primary agent is the coordinator. It checks readiness, creates the assignment
-branch, enriches the task, delegates, counts correction rounds, maintains tracking,
-and manages final PR delivery. Follow its [role instructions](agents/coordinator.md),
-activated through repository `AGENTS.md`.
+The primary [coordinator](agents/coordinator.md) owns readiness, branch,
+context, delegation, round count, tracking and delivery. The user decides
+scope, product behavior, unresolved review disagreements, acceptance and
+manual merge. Agents never merge. Preserve the session's model, reasoning,
+permissions and tools. Never disable verification, bypass approvals or change
+user-wide settings.
 
-Separate implementer and reviewer agents receive focused assignments and their own
-context. Start fresh agents for each task with selected context, excluding unrelated
-conversation; reuse the same implementer and reviewer during that task's correction
-and re-review rounds. Do not carry task agents over to another assignment.
-Only the implementer edits application code, runs implementation checks,
-and creates the PR; the reviewer independently reports findings and evidence.
-The coordinator preserves those conclusions and does not replace either role.
-Use sequential handoffs and one writer at a time in a shared checkout.
+Combine duties where assigned. Use sequential handoffs and one writer.
+Only the implementer changes application code, runs implementation checks
+and publishes the PR. Reviewers independently verify the work. Never count
+self-review as independent. Each role runs its own assigned live checks.
+Reviewers use fresh sessions for risky interactions and coverage gaps.
+Resolve recoverable failures and request only access the user must grant.
 
-The implementer runs the implementation checks and collects the evidence. The
-reviewer opens a fresh session and verifies the relevant behavior independently.
-Both agents operate the application themselves, diagnose recoverable failures,
-and keep working on available checks if one check is blocked. The coordinator
-requests only the specific access the user alone can grant, then resumes the
-affected check when access is available. Final human acceptance is separate.
+Start fresh [implementer](../.codex/agents/implementer.toml) and
+[reviewer](../.codex/agents/reviewer.toml) roles as needed per task.
+Verify native loading, obtain agreement for any explicit-instruction fallback
+and disclose limitations. Role boundaries do not enforce sandbox isolation.
+Reuse assigned delegates for corrections and re-review within the task.
 
-Project-scoped native role instructions are versioned in
-[`implementer.toml`](../.codex/agents/implementer.toml) and
-[`reviewer.toml`](../.codex/agents/reviewer.toml). Select the configured role when
-dispatching rather than relying on a generic worker's name. Verify actual loading;
-file existence alone is insufficient. If native loading is unavailable, obtain
-agreement on explicit-instruction fallback before claiming configuration complete.
-A request not to edit is a role boundary, not a separate security sandbox.
+## Execution context
 
-If the task already exists, the coordinator preserves approved scope and criteria.
-If a file must be created, derive it from the approved user request and the shared
-task structure; do not invent product requirements. Missing scope decisions return
-to the user before implementation. When ready, record branch/base, relevant files,
-sourced technical findings, labeled hypotheses, validation considerations, open
-questions, and round count in a separate `Execution context` section. Context does
-not silently amend acceptance criteria. Blocked intake records the issue without
-creating an implementation branch or dispatching an implementer.
-
-The user owns product decisions, scope changes, unresolved review disagreements,
-final acceptance, and manual merge. The implementer may not replace an unfavorable
-review with its own approval or treat optional suggestions as new requirements.
+Link the task or summarize the approved request, criteria, constraints,
+edge cases and decisions. Include readiness, workspace, branch, base, relevant
+files, facts with sources, hypotheses, open questions, required checks, expected
+output and correction count (initially zero). Reuse this handoff for review.
+Keep it out of the task specification.
 
 ## Git and PR delivery
 
-The coordinator follows the [Git workflow](git-workflow.md). Preserve unrelated changes, update
-`develop` from its remote, and create `feature/<short-description>` from that
-baseline. Use an isolated worktree if existing work prevents a clean assignment;
-do not reset or stash unrelated work without authorization.
+Follow the [Git workflow](git-workflow.md#feature-delivery) for branch setup
+and publication. Use an isolated worktree if existing work prevents a clean
+assignment. Preserve unrelated work. Never reset or stash unrelated work
+without authorization. Delegates must never switch or reset
+branches, stash work or change repository settings.
 
-The implementer publishes the assigned branch and uses `github-pr` to create or
-update its PR targeting `develop`, including behavior, scope, acceptance coverage,
-checks and limitations. A draft PR can expose blocked work without implying readiness.
-
-For visual changes, follow the [role and skill routing](#visual-pr-evidence) below.
-Require desktop evidence of each changed screen and mobile evidence when responsive
-behavior applies; task-specific visual criteria remain authoritative.
+The implementer owns commits for assigned work and PR creation and updates
+via `github-pr`. Use a draft for blocked work. Follow
+[records and task status](#records-and-task-status) for PR contents.
 
 Do not force-push, alter branch protections, change repository merge settings, or
 perform release operations as part of an ordinary assignment. Route such needs
@@ -96,45 +96,107 @@ to the user. Merge strategy and branch protections remain separate decisions.
 
 ## Handoff contract
 
-| Handoff                                    | Required input                                                                                         | Expected output                                                                             | Next responsible role |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------------- |
-| User to coordinator                        | Task/request and approved references                                                                   | Readiness decision; when ready, branch/base and enriched task marked `in_progress`          | Coordinator           |
-| Coordinator to implementer                 | Ready task, execution context, workspace, branch, rules, and checks                                    | Implementation, PR to `develop`, head commit, checks, and evidence                          | Implementer           |
-| Implementer to coordinator                 | PR/head, implementation summary, checks, and limitations                                               | Recorded result and focused independent review assignment                                   | Coordinator           |
-| Coordinator to reviewer                    | Task, source references, PR, base/head, checks, and evidence                                           | Independent code, functional, and applicable visual review                                  | Reviewer              |
-| Reviewer to coordinator                    | Reviewed commit, blockers, optional findings, evidence, and verification steps                         | Recorded findings; correction assignment within remaining budget, or delivery               | Coordinator           |
-| Coordinator to implementer for corrections | Blockers, expected verification, current head, and round number                                        | Scoped fixes, new head, checks, and responses, returned to coordinator for re-review        | Implementer           |
-| Coordinator to user on escalation          | Current state/PR, evidence, attempted resolutions, impact, and concrete question                       | Decision needed to continue                                                                 | User                  |
-| Coordinator to user on delivery            | PR, reviewed head, criteria coverage, checks, review result, rounds, optional suggestions, limitations | Human review/manual merge, or direction for blocked work                                    | User                  |
-| Coordinator prepares ready delivery        | Implementation, required checks, and independent review complete                                       | Task/index `done` update included in final review and the same PR; human acceptance pending | Coordinator           |
+Start with [root rules](../AGENTS.md), the assignment and [context](#execution-context).
+Send section links and changes since the last handoff. Omit unrelated history
+and already loaded text. Expand context when new risks or missing evidence
+require it.
 
-Every review identifies the exact head commit and base reviewed. Any subsequent
-code change requires review of the affected changes and behavior and appropriate
-revalidation before delivery. A review of an older commit is not approval of the
-current PR. Documentation changes after review require corresponding link,
-formatting, and consistency checks.
+- Both delegates apply [ownership](#roles-and-coordination),
+  [Git restrictions](#git-and-pr-delivery), [validation](#validation-and-revision-changes),
+  [findings](#findings-and-validation) and [correction limits](#correction-rounds-and-escalation).
+  Never spawn agents. In read-only exercises report decisions without editing,
+  publishing or counting simulations as executed checks.
+- For workflow work select affected policies. For product behavior use relevant
+  [requirements](requirements.md). For application changes follow
+  [architecture](architecture.md) and root Next.js and database rules.
+  Include the [session procedure](supabase.md#local-signed-in-validation)
+  for signed-in checks and [design references](screens.md#visual-design-references)
+  and [visual evidence](#visual-pr-evidence) for UI.
+- Implementers return the PR, exact base/head, files, behavior, criteria,
+  checks, evidence and limitations. Reviewers receive these with the assignment
+  and return an [independent review](#review-and-evidence) at that base/head
+  with coverage, checks, evidence, findings, verification steps and verdict.
+- Report blockers and scope decisions promptly with evidence and any concrete
+  question. Continue independent work. The final response signals completion.
+  No routine acknowledgements, separate notifications or scheduled reports.
+
+## Validation and revision changes
+
+The implementer covers [project](../AGENTS.md#validation) and task checks.
+Before running each deterministic check, inspect the available local or CI
+evidence. The implementer, reviewer and coordinator share a verified pass
+when **all** conditions hold:
+
+- A trustworthy result identifies the command, scope, tested revision,
+  outcome and relevant output or run link. Record material inputs and
+  environment without secrets. Honor any explicit CI or fresh-run requirement.
+- Compare tested and candidate inputs, including the base, full delta,
+  uncommitted and generated files, dependencies, configuration and data.
+  No difference can affect this check.
+- Runtime, tool versions, environment and external state still apply.
+
+Cite the original run and explain applicability across revisions. Run only
+missing, affected or uncertain checks. A successful suite covers its executed
+steps. A green job alone cannot establish that a step ran. Stale, skipped,
+failed or unavailable required validation leaves delivery blocked until
+covered, even at the same commit. Preserve [independent review](#review-and-evidence)
+and all assigned live checks.
+
+The coordinator verifies coverage at the delivery head. Compare the full
+delta since review. For **only** task status or PR link edits, verify that
+diff, formatting, links and consistency with the PR and review. Record both
+heads. For any other change, including criteria, code, configuration or
+instructions, reassess risk, validate affected checks and obtain renewed
+independent review of affected changes and behavior at the new head for
+standard and complex work.
 
 ## Review and evidence
 
-The reviewer independently inspects the diff and verifies applicable evidence;
-the implementer's assertions alone are insufficient. Address all perspectives:
+The reviewer inspects the diff in context and independently tests relevant
+behavior, edge cases and potential regressions. For policy changes, exercise
+representative decisions. Report observations separately from reused results.
+Passing checks never replace this work. Address all perspectives:
 
 - Code: correctness, regressions, project conventions, maintainability, and
   relevant automated checks.
 - Functionality: acceptance criteria, interactions, and applicable boundary,
   loading, empty, and error cases.
-- Visual quality: for UI changes, inspect the running result on desktop and
-  mobile against Alexandria and the relevant Stitch references. Record viewport
-  dimensions, screenshots, commit, and observed gaps. For other work, explain why
-  visual review does not apply.
+- Visual quality: apply [visual PR evidence](#visual-pr-evidence) for UI changes.
+  Otherwise explain why visual review does not apply.
 
 ### Visual PR evidence
 
-Implementers and reviewers use `chrome-screenshots` for capture, inspection and
-source attribution. The implementer uses `github-pr` for publication and verified
-inline attachments; the reviewer does not publish. The coordinator verifies the
-saved PR evidence and limitations before ready delivery. Preserve independent
-live interaction checks and comparison with the task's design references.
+Identify affected screens, states and viewport risks before capture. Combine
+applicable rows and honor explicit task, design and live validation requirements.
+Compare the running result with Alexandria and applicable Stitch references.
+
+| Change                | Implementer checks and PR evidence                                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No visual impact      | Explain why. No captures required.                                                                                                                                                     |
+| Copy only             | Verify wording in context. If wrapping, truncation or hierarchy could change, apply the layout or responsive row. Otherwise record the check without a capture.                        |
+| Local style or layout | Inspect and capture the affected region in one representative state and viewport. Include nearby content that could shift.                                                             |
+| Shared component      | Exercise the live catalogue and affected consumer contexts. Capture changed variants and states, including a representative integration where surrounding layout adds risk.            |
+| Responsive screen     | Inspect and capture affected states at measured desktop and mobile widths. Cover distinct breakpoint behavior and check transitions near changed breakpoints.                          |
+| Critical interaction  | Exercise the flow live, including relevant keyboard, focus, pending, failure and recovery paths. Record actions and outcomes. Capture the visually affected states at each risky size. |
+
+The implementer publishes one current set via `github-pr`. Reuse a capture
+across criteria when it shows the same state and viewport. Map each required
+view to a verified inline image and record live results separately. Use
+`chrome-screenshots` for attribution and inspection. For signed-in checks
+follow the [session procedure](supabase.md#local-signed-in-validation).
+Use synthetic data, exclude personal information and secrets from images and
+metadata, and verify cleanup of task-created fixtures.
+
+An assigned reviewer inspects the published images against the criteria and
+references, checks coverage and independently exercises risky interactions
+and gaps. Capture locally when needed to investigate. Report missing views
+to the implementer through the coordinator without publishing a second set.
+For example, desktop validation and mobile success leave a changed mobile
+error state unverified. Exercise it at mobile width and add only the missing
+view if the rest remains valid.
+
+Record limitations explicitly. The coordinator verifies coverage, attribution,
+retrieval and cleanup before delivery. Missing required evidence blocks readiness.
 
 ### Findings and validation
 
@@ -155,68 +217,59 @@ user decision. A user changing a requirement must be recorded as a scope decisio
 not as evidence that a failed check passed. Disputed blockers remain open until
 resolved; present both positions and evidence to the user without repeated debate.
 
-Run the checks required by [AGENTS.md](../AGENTS.md). Record command, result,
-commit, and relevant output or evidence link. Failed, unavailable, or unperformed
-required checks prevent a clean result. Report infrastructure problems distinctly
+Apply [validation and revision changes](#validation-and-revision-changes).
+Report infrastructure problems distinctly
 from application failures and continue only independent work. Do not invent test
 results or add unrelated changes to make checks pass. Tests should verify useful
 behavior or risk, rather than mirror the implementation.
 
 ## Correction rounds and escalation
 
-The maximum is **two automatic correction rounds after the initial review**:
+For reviewed work, allow **two automatic correction rounds after initial
+review**. The coordinator batches blockers with the current head, round
+number and expected verification. The implementer returns fixes, responses,
+checks and new head. The reviewer rechecks each blocker and affected behavior.
+Each batch plus re-review consumes one round. New findings never reset the
+count. Stop at a clean review or after round two. Further corrections require
+user direction.
 
-1. Initial implementation and review.
-2. Correction round 1 and re-review.
-3. Correction round 2 and final re-review.
-
-A round is one batch of corrections followed by the reviewer's recheck; multiple
-findings in a batch do not consume separate rounds. The coordinator tracks the count in task notes
-and review records. Newly discovered blockers join the remaining budget; they do
-not reset it. If no blockers remain and required checks are complete, deliver.
-
-After each implementation/correction, the coordinator dispatches review. After
-the final review, it delivers either a ready PR or a blocked PR with evidence;
-there is no third automatic correction. A clean earlier review skips remaining rounds.
-
-If blockers remain after round 2, stop automatic corrections and hand the current
-PR and evidence to the user. Additional rounds require an explicit user decision.
-Escalate product ambiguity, scope changes necessary to complete the assignment,
-unresolved blocking review disagreements, and missing permissions or infrastructure
-when they require a user decision to proceed rather than waiting for the round
-limit. Resolve routine technical problems autonomously within scope. Optional
-improvements wait for the final PR handoff and never trigger escalation.
-Distinguish a blocked handoff from a ready-for-merge delivery.
-
-User-requested changes after delivery are checked against the agreed scope. They
-require appropriate implementation, validation, and separate review; delivery is
-not a reason to bypass review or silently restart the correction budget.
+Escalate unresolved product or scope decisions, blocking disagreements and
+permissions or infrastructure needing user action immediately. If blockers
+remain at the limit, deliver a blocked draft. Include the current state, PR,
+evidence, attempted fixes, impact and specific question.
 
 ## Records and task status
 
-- The task file is the source of truth for status, approved decisions, blockers,
-  a concise validation summary, correction count, and PR/merge links.
-- The PR holds the implementation description, criteria coverage, detailed check
-  results, reviewer findings, correction responses, and linked evidence. Preserve
-  review history when updating the description.
-- Keep detailed capture metadata and validation evidence in the PR; the task
-  retains a concise summary and PR link rather than duplicating the report.
-- Attach or link screenshots and other visual evidence from the PR, identifying
-  commit and viewport. Do not rely on transient chat output as the only record.
-- The coordinator updates the task file and milestone index together, following
-  the [shared tracking rules](milestones/readme.md#task-structure-and-status).
+Keep one authoritative agent status.
 
-Use `in_progress` during implementation, incomplete checks/review, and blocking.
-After required validation and independent review pass with no blockers, mark task
-and index `done` in the feature branch before delivering the PR. Include the
-tracking change in final review. `done` means agent work is complete and ready for
-human acceptance; GitHub tracks approval and manual merge separately. The final
-handoff explicitly reports these as pending. No post-merge status update or
-automatic monitor is required. Reopen delivered work as `in_progress` when new
-blockers or requested changes require implementation. A documentation-only task
-accepted directly by the user may record that acceptance and become `done` without
-a PR. Record that delivery path explicitly.
+- **Planned task.** Set the [task status line](milestones/readme.md#task-structure-and-status)
+  to `in_progress` on the feature branch at start. Commit it with the first
+  substantive change. Record approved scope changes in the specification.
+  Add the verified PR link once with the next correction or the final status.
+  Leave indexes unchanged for status edits.
+- **Chat-only.** Track in chat until PR creation, then use one `in_progress`
+  status in the PR body with the approved scope, criteria, edge cases,
+  constraints and decisions needed to resume.
 
-Final reporting gives the outcome first, then the PR (when applicable), acceptance
-coverage, checks and evidence, reviewer conclusion, correction count, optional
-suggestions, material limitations, and any decision or manual merge still needed.
+Batch administrative edits with the next substantive update. If work pauses,
+publish the current status, PR link and blocker so another session can resume.
+Preserve PR history and group results per review or correction. Record
+implementation, criteria, tested and reviewed revisions, checks, evidence,
+findings, responses and round count. Link runs instead of copying logs.
+Before a PR exists use the handoff for blockers.
+
+Set `done` only after required validation and applicable review pass without
+blockers. For planned work use one final tracking update in the same PR,
+[verify it](#validation-and-revision-changes) and report the delivery head.
+For documentation accepted directly without a PR, record acceptance in the
+task or chat. GitHub tracks human acceptance and manual merge separately.
+No post-merge edit or monitoring is required.
+
+For reopened work restore `in_progress` in the same place. Record changed scope
+or blockers, preserve prior evidence and correction count, reassess risk and
+repeat affected checks and required review. Link any follow-up PR to its
+predecessor and track on the new branch or chat-only PR.
+
+Report outcome, PR, checked or reviewed head, criteria, evidence, review
+verdict or exemption, correction count, optional suggestions, limitations
+and pending user decisions, human acceptance and manual merge.

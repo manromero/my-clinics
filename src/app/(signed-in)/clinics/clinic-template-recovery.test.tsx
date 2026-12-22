@@ -1,18 +1,22 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  clinicId,
+  revision,
+  savedTemplateId,
+  templateId,
+} from "@/testing/identifiers";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { templateFixture } from "@/lib/templates/pdf-fixtures";
+import { mockDialog } from "@/testing/dialog";
+import { templateFixture } from "@/testing/pdf-fixtures";
 import { ClinicForm } from "./clinic-form";
 import {
   beginClinicSave,
   finishClinicSave,
   cancelClinicSave,
 } from "./template-actions";
-import {
-  ContinuityDrafts,
-  type DraftStore,
-} from "../_components/continuity-drafts";
+import { ContinuityDrafts, DraftStore } from "../_components/continuity-drafts";
 
 const upload = vi.hoisted(() => vi.fn());
 vi.mock("./template-actions", () => ({
@@ -25,25 +29,14 @@ vi.mock("@supabase/supabase-js", () => ({
     storage: { from: () => ({ uploadToSignedUrl: upload }) },
   }),
 }));
+mockDialog();
+
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://myclinics.example");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fixture");
   vi.resetAllMocks();
   upload.mockResolvedValue({ error: null });
-  Object.defineProperty(crypto, "subtle", {
-    configurable: true,
-    value: webcrypto.subtle,
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value() {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value() {
-      this.removeAttribute("open");
-    },
-  });
+  vi.stubGlobal("crypto", webcrypto);
   vi.mocked(beginClinicSave).mockImplementation(async (input) => ({
     status: "ready",
     reservation: {
@@ -62,7 +55,11 @@ beforeEach(() => {
     },
   }));
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
 async function pdf(name: string) {
   const bytes = await templateFixture(),
     file = new File([bytes as BlobPart], name, { type: "application/pdf" });
@@ -81,13 +78,13 @@ it.each([
   "retains and explicitly saves the newer draft after recovery: %j",
   async (scenario) => {
     const user = userEvent.setup(),
-      store: DraftStore = new Map(),
+      store = new DraftStore(),
       onSaved = vi.fn(),
       onCancel = vi.fn();
     const firstFile = await pdf("submitted.pdf"),
       newFile = await pdf("newer.pdf");
-    const targetId = scenario.create ? "101" : "1",
-      committedRevision = scenario.create ? "1" : "3";
+    const targetId = clinicId(scenario.create ? "101" : "1"),
+      committedRevision = revision(scenario.create ? "1" : "3");
     let firstId = "",
       firstResponse = true,
       cleanupCalls = 0;
@@ -97,7 +94,7 @@ it.each([
       target: {
         id: targetId,
         revision: committedRevision,
-        templateId: firstId,
+        templateId: templateId(firstId),
       },
     });
     vi.mocked(finishClinicSave).mockImplementation(async (id) => {
@@ -109,8 +106,8 @@ it.each([
           cleanupPending: false,
           target: {
             id: targetId,
-            revision: String(Number(committedRevision) + 1),
-            templateId: latest.mode === "replace" ? id : firstId,
+            revision: revision(scenario.create ? "2" : "4"),
+            templateId: templateId(latest.mode === "replace" ? id : firstId),
           },
         };
       }
@@ -136,20 +133,19 @@ it.each([
       <ContinuityDrafts.Provider value={{ store, scope: "recovery-owner" }}>
         {visible && (
           <ClinicForm
-            templatePersistence
+            ownerId="owner"
             clinic={
               scenario.create
                 ? undefined
                 : {
-                    id: "1",
+                    id: clinicId("1"),
                     name: "Initial clinic",
-                    percentage: 25,
+                    percentageBasisPoints: 2500,
                     active: true,
-                    revision: "2",
-                    template: { id: "old", name: "old.pdf" },
+                    revision: revision("2"),
+                    template: { id: savedTemplateId, name: "old.pdf" },
                   }
             }
-            save={vi.fn()}
             onSaved={onSaved}
             onCancel={onCancel}
           />
@@ -174,6 +170,10 @@ it.each([
     await screen.findByText("Plantilla validada. Cambio pendiente de Guardar.");
     await user.click(screen.getByRole("button", { name: "Guardar" }));
     await screen.findByText("No se pudo guardar");
+    view.rerender(ui(false));
+    view.rerender(ui());
+    expect(screen.queryByText("No se pudo guardar")).toBeNull();
+    expect(screen.getByText("Seleccionado: submitted.pdf")).toBeVisible();
     const name = screen.getByRole("textbox", { name: /Nombre de la clínica/ });
     await user.clear(name);
     await user.type(name, "Newer draft");
@@ -238,3 +238,132 @@ it.each([
   },
   15000,
 );
+
+it("asks to reselect an unfinished file and ignores late validation after remount", async () => {
+  const user = userEvent.setup();
+  const store = new DraftStore();
+  const ui = () => (
+    <ContinuityDrafts value={{ store, scope: "/clinics" }}>
+      <ClinicForm ownerId="owner" onSaved={vi.fn()} onCancel={vi.fn()} />
+    </ContinuityDrafts>
+  );
+  const view = render(ui());
+  const bytes = await templateFixture();
+  let resolve!: () => void;
+  const file = new File(["incomplete"], "pending.pdf", {
+    type: "application/pdf",
+  });
+  const pending = new Promise((resolveRead) => {
+    resolve = () => resolveRead(bytes.buffer);
+  });
+  const read = vi.fn(() => pending);
+  Object.defineProperty(file, "arrayBuffer", { value: read });
+  await user.upload(screen.getByLabelText("Plantilla de factura (PDF)"), file);
+  await waitFor(() => expect(read).toHaveBeenCalledOnce());
+  view.rerender(<></>);
+  view.rerender(ui());
+  await act(async () => resolve());
+  expect(screen.getByText(/Vuelve a seleccionar el PDF/)).toBeVisible();
+  expect(screen.queryByText(/Seleccionado: pending.pdf/)).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  expect(beginClinicSave).not.toHaveBeenCalled();
+});
+
+it("does not start an untracked upload after navigating away during the digest", async () => {
+  const user = userEvent.setup();
+  const store = new DraftStore();
+  const file = await pdf("pending.pdf");
+  const view = render(
+    <ContinuityDrafts value={{ store, scope: "/clinics" }}>
+      <ClinicForm ownerId="owner" onSaved={vi.fn()} onCancel={vi.fn()} />
+    </ContinuityDrafts>,
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: /Nombre de la clínica/ }),
+    "Private name",
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: /Porcentaje por defecto/ }),
+    "25",
+  );
+  await user.upload(screen.getByLabelText("Plantilla de factura (PDF)"), file);
+  await screen.findByText("Plantilla validada. Cambio pendiente de Guardar.");
+  let release!: () => void;
+  const digest = vi.fn(
+    () =>
+      new Promise<ArrayBuffer>((resolve) => {
+        release = () => resolve(new ArrayBuffer(32));
+      }),
+  );
+  vi.stubGlobal("crypto", {
+    subtle: { digest },
+    randomUUID: () => webcrypto.randomUUID(),
+  });
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await waitFor(() => expect(digest).toHaveBeenCalledOnce());
+  view.unmount();
+  await act(async () => release());
+  expect(beginClinicSave).not.toHaveBeenCalled();
+  expect(upload).not.toHaveBeenCalled();
+});
+
+it("keeps the begin ID and ignores a file grant delivered after navigation", async () => {
+  const user = userEvent.setup();
+  const store = new DraftStore();
+  const ui = () => (
+    <ContinuityDrafts value={{ store, scope: "/clinics" }}>
+      <ClinicForm ownerId="owner" onSaved={vi.fn()} onCancel={vi.fn()} />
+    </ContinuityDrafts>
+  );
+  let release!: () => void;
+  vi.mocked(beginClinicSave).mockImplementationOnce(
+    (input) =>
+      new Promise((resolve) => {
+        release = () =>
+          resolve({
+            status: "ready",
+            reservation: {
+              requestId: input.requestId,
+              state: "pending",
+              outcome: null,
+              uploadPath: "test.pdf",
+              uploadGrant: {
+                token: "fixture",
+                expiresAt: 9999999999,
+                transport: "signed-standard",
+              },
+            },
+          });
+      }),
+  );
+  vi.mocked(cancelClinicSave).mockResolvedValueOnce({
+    status: "cancelled",
+    cleanupPending: false,
+  });
+  const view = render(ui());
+  await user.type(
+    screen.getByRole("textbox", { name: /Nombre de la clínica/ }),
+    "Private name",
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: /Porcentaje por defecto/ }),
+    "25",
+  );
+  await user.upload(
+    screen.getByLabelText("Plantilla de factura (PDF)"),
+    await pdf("pending.pdf"),
+  );
+  await screen.findByText("Plantilla validada. Cambio pendiente de Guardar.");
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await waitFor(() => expect(beginClinicSave).toHaveBeenCalledOnce());
+  view.rerender(<></>);
+  view.rerender(ui());
+  await act(async () => release());
+  expect(upload).not.toHaveBeenCalled();
+  expect(finishClinicSave).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(cancelClinicSave).toHaveBeenCalledWith(
+    vi.mocked(beginClinicSave).mock.calls[0][0].requestId,
+    "owner",
+  );
+});

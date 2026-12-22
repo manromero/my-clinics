@@ -7,7 +7,4 @@ export function formatActivityRate(basisPoints: number) {
   return percentage.format(basisPoints / 10_000);
 }
 
-export function formatActivityDate(date: string) {
-  const [year, month, day] = date.split("-");
-  return `${day}/${month}/${year}`;
-}
+export { dayFirst as formatActivityDate } from "@/lib/calendar";

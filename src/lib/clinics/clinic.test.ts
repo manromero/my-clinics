@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseClinicPercentage } from "./clinic";
+import { parseClinicPercentage, validateClinicFields } from "./clinic";
 
 describe("clinic percentage", () => {
   it.each([
@@ -18,4 +18,23 @@ describe("clinic percentage", () => {
       expect(parseClinicPercentage(input).status).not.toBe("valid");
     },
   );
+});
+
+it("counts untrimmed Unicode code points and keeps both field errors", () => {
+  const name = "🦷".repeat(198);
+  expect(validateClinicFields(" " + name + " ", " 27,50 ")).toEqual({
+    status: "valid",
+    name,
+    percentageBasisPoints: 2750,
+  });
+  expect(validateClinicFields("  " + name + " ", "100.01")).toEqual({
+    status: "invalid",
+    nameError: "length",
+    percentage: { status: "invalid", reason: "max" },
+  });
+  expect(validateClinicFields(" \u00a0 ", " ")).toEqual({
+    status: "invalid",
+    nameError: "required",
+    percentage: { status: "empty" },
+  });
 });

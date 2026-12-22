@@ -2,33 +2,21 @@ import { createRef, useState, type RefObject } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import { Dialog } from "./dialog";
 
 // jsdom has no modal top layer or native initial-focus algorithm. Check both live in Chrome.
 let nativeInitialFocus: HTMLElement | null = null;
+mockDialog(() => nativeInitialFocus?.focus());
+
 beforeEach(() => {
   nativeInitialFocus = null;
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-      nativeInitialFocus?.focus();
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    },
-  });
   vi.stubGlobal("PointerEvent", MouseEvent);
 });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 function Example({ dismissible = true }: { dismissible?: boolean }) {
   const [open, setOpen] = useState(false);

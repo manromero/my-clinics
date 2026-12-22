@@ -1,47 +1,14 @@
-import {
-  ContinuityDrafts,
-  type DraftStore,
-} from "../_components/continuity-drafts";
-import { cleanup, render, screen } from "@testing-library/react";
+import { ContinuityDrafts, DraftStore } from "../_components/continuity-drafts";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import { ClinicCreation } from "./clinic-creation";
-import { createClinic } from "./create-clinic";
-
-vi.mock("./template-save", () => ({
-  saveClinicTemplate: (data: FormData) => createClinic(data),
-  cancelTemplateAttempt: async () => ({
-    status: "cancelled",
-    cleanupPending: false,
-  }),
-}));
-vi.mock("./create-clinic", () => ({ createClinic: vi.fn() }));
-
-beforeEach(() => {
-  vi.mocked(createClinic).mockReset();
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    },
-  });
-});
-
-afterEach(() => {
-  cleanup();
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
-});
-
+vi.mock("./template-actions", () => ({}));
+mockDialog();
 async function openForm() {
   const user = userEvent.setup();
-  render(<ClinicCreation />);
+  render(<ClinicCreation ownerId="owner" />);
   await user.click(screen.getByRole("button", { name: "Nueva clínica" }));
   return {
     user,
@@ -69,11 +36,6 @@ describe("Clinic creation form", () => {
   });
 
   it("clears only the edited field error and keeps the user's focus", async () => {
-    vi.mocked(createClinic).mockResolvedValue({
-      status: "invalid",
-      nameError: "Introduce el nombre de la clínica.",
-      percentageError: "Introduce el porcentaje por defecto.",
-    });
     const { user, name, percentage } = await openForm();
     await user.click(screen.getByRole("button", { name: "Guardar" }));
     expect(
@@ -94,10 +56,10 @@ describe("Clinic creation form", () => {
 
 it("restores an unmounted creation draft in its scope and clears it on cancel or new session", async () => {
   const user = userEvent.setup();
-  const store: DraftStore = new Map();
+  const store = new DraftStore();
   const view = (shown: boolean, drafts = store, scope = "/clinics") => (
     <ContinuityDrafts value={{ store: drafts, scope }}>
-      {shown ? <ClinicCreation /> : null}
+      {shown ? <ClinicCreation ownerId="owner" /> : null}
     </ContinuityDrafts>
   );
   const { rerender } = render(view(true));
@@ -125,6 +87,6 @@ it("restores an unmounted creation draft in its scope and clears it on cancel or
     screen.getByRole("textbox", { name: "Nombre de la clínica" }),
   ).toHaveValue("");
   rerender(view(false));
-  rerender(view(true, new Map()));
+  rerender(view(true, new DraftStore()));
   expect(screen.queryByRole("dialog")).toBeNull();
 });

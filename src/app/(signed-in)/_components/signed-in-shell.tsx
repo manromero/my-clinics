@@ -1,20 +1,25 @@
 "use client";
 
-import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
 import { useContext, useState, useTransition, type ReactNode } from "react";
-import {
-  monthlyPeriodFromQuery,
-  monthlyScopeParams,
-  type MonthlyPeriod,
+import type {
+  MonthlyPeriod,
+  MonthlyScope,
 } from "@/lib/monthly-scope/monthly-scope";
+import {
+  monthlyNavigationHrefs,
+  navigationScope,
+  signedInDestination,
+  signedInPaths,
+} from "@/lib/navigation";
 import { AppFooter } from "@/lib/components/app-footer/app-footer";
 import { AppHeader } from "@/lib/components/app-header/app-header";
-import { signOut } from "../clinics/sign-out";
+import { notifySignedOut } from "./session-monitor";
+import { signOut } from "../sign-out";
 import {
   ConcealSignedInContent,
-  notifySignedOut,
   PrefetchSignedInDestinations,
-} from "./signed-in-history-guard";
+} from "./signed-in-context";
 
 export function SignedInShell({
   displayName,
@@ -27,26 +32,22 @@ export function SignedInShell({
   defaultPeriod: MonthlyPeriod;
   children: ReactNode;
 }) {
-  const segment = useSelectedLayoutSegment();
+  const current = signedInDestination(usePathname());
   const query = useSearchParams();
-  const [lastScope, setLastScope] = useState(() =>
-    monthlyScopeParams({ ...defaultPeriod, clinicId: null }),
-  );
-  const monthly = segment === "activity" || segment === "summary";
-  const scope = monthly
-    ? monthlyScopeParams({
-        ...monthlyPeriodFromQuery(Object.fromEntries(query)),
-        clinicId: query.get("clinic") || null,
-      })
+  const [lastScope, setLastScope] = useState<MonthlyScope>({
+    ...defaultPeriod,
+    clinicId: null,
+  });
+  const scope = current?.monthly
+    ? navigationScope(query, defaultPeriod)
     : lastScope;
-  if (monthly && lastScope !== scope) setLastScope(scope);
-  const currentHref =
-    segment === "clinics" ||
-    segment === "activity" ||
-    segment === "summary" ||
-    segment === "invoices"
-      ? (`/${segment}` as const)
-      : undefined;
+  if (
+    scope.year !== lastScope.year ||
+    scope.month !== lastScope.month ||
+    scope.clinicId !== lastScope.clinicId
+  ) {
+    setLastScope(scope);
+  }
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
   const conceal = useContext(ConcealSignedInContent);
@@ -57,17 +58,9 @@ export function SignedInShell({
       <AppHeader
         variant="signed-in"
         prefetch={prefetch}
-        currentHref={currentHref}
-        hrefs={{
-          "/activity": `/activity?${scope}`,
-          "/summary": `/summary?${scope}`,
-        }}
-        availableDestinations={[
-          "/clinics",
-          "/activity",
-          "/summary",
-          "/invoices",
-        ]}
+        currentHref={current?.href}
+        hrefs={monthlyNavigationHrefs(scope)}
+        availableDestinations={signedInPaths}
         account={{
           identity: { displayName, email },
           signOutPending: pending,
@@ -87,14 +80,7 @@ export function SignedInShell({
         }}
       />
       <div className="flex flex-1 flex-col">{children}</div>
-      <AppFooter
-        identity="MyClinics"
-        metadata={
-          segment === "summary"
-            ? undefined
-            : "Entorno de desarrollo · Datos sintéticos"
-        }
-      />
+      <AppFooter identity="My Clinics" />
     </>
   );
 }

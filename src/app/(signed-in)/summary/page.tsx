@@ -1,3 +1,4 @@
+import { destinations, monthlyHref } from "@/lib/navigation";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -10,15 +11,15 @@ import {
   monthName,
   monthlyPeriodFromQuery,
   monthlyPeriodParams,
-  monthlyScopeParams,
+  hasCanonicalScope,
   type MonthlyPeriod,
   type MonthlyQuery,
 } from "@/lib/monthly-scope/monthly-scope";
 import { requireSupabaseSession } from "@/lib/supabase/session";
-import { SignedInPage } from "../_components/signed-in-history-guard";
-import { SummaryLoadError } from "./_components/summary-load-error";
+import { SignedInPage } from "../_components/signed-in-page";
+import { LoadError } from "../_components/load-error";
 import { SummaryResults } from "./_components/summary-results";
-import { readSummary } from "./_lib/read-summary";
+import { readMonthlyActivity } from "@/lib/monthly-scope/read-monthly-activity";
 
 export const metadata: Metadata = {
   title: "Resumen mensual | MyClinics",
@@ -32,26 +33,26 @@ async function SavedSummary({
   query: MonthlyQuery;
   period: MonthlyPeriod;
 }) {
-  const data = await readSummary(period, query.clinic);
-  if (!data) {
+  const { client } = await requireSupabaseSession();
+  const result = await readMonthlyActivity(client, period, query.clinic);
+  if (!result.ok) {
     return (
       <>
         <PageHeader title="Resumen mensual" />
-        <SummaryLoadError />
+        <LoadError
+          title="No se pudo cargar el resumen"
+          pendingLabel="Cargando resumen…"
+        >
+          Vuelve a intentarlo para consultar los totales del periodo.
+        </LoadError>
       </>
     );
   }
 
-  const { scope, clinicOptions } = data;
-  const { year, month } = monthlyPeriodParams(scope);
-  const scopeParams = monthlyScopeParams(scope);
-  if (
-    query.year !== year ||
-    query.month !== month ||
-    query.clinic !== (scope.clinicId ?? undefined) ||
-    query.page !== undefined
-  ) {
-    redirect(`/summary?${scopeParams}`);
+  const { scope, clinicOptions } = result.data;
+  const { year } = monthlyPeriodParams(scope);
+  if (!hasCanonicalScope(query, scope) || query.page !== undefined) {
+    redirect(monthlyHref(destinations.summary.href, scope));
   }
 
   const clinic = clinicOptions.find(({ id }) => id === scope.clinicId);
@@ -73,18 +74,21 @@ async function SavedSummary({
               </p>
             }
           />
-          <ActionLink href={`/activity?${scopeParams}`} variant="secondary">
+          <ActionLink
+            href={monthlyHref(destinations.activity.href, scope)}
+            variant="secondary"
+          >
             Ver actividad del periodo
           </ActionLink>
         </div>
         <MonthlyScopeFilters
-          path="/summary"
+          path={destinations.summary.href}
           label="Filtros del resumen"
           scope={scope}
           clinicOptions={clinicOptions}
         />
       </div>
-      <SummaryResults data={data} />
+      <SummaryResults data={result.data} />
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import Form from "next/form";
+import { monthlyHref, type MonthlyPath } from "@/lib/navigation";
+import { useRouter } from "next/navigation";
 import { useContext, useLayoutEffect, useState } from "react";
 import { ActionLink } from "@/lib/components/action-link/action-link";
 import { Button } from "@/lib/components/button/button";
@@ -27,7 +28,7 @@ function AdjacentMonth({
   direction,
   rememberFocus,
 }: {
-  path: string;
+  path: MonthlyPath;
   scope: MonthlyScope;
   direction: -1 | 1;
   rememberFocus: (target: MonthlyPeriod) => void;
@@ -37,7 +38,10 @@ function AdjacentMonth({
   return (
     <ActionLink
       id={`${path.slice(1)}-${direction === -1 ? "previous" : "next"}-month`}
-      href={`${path}?${monthlyScopeParams({ ...(period ?? scope), clinicId: scope.clinicId })}`}
+      href={monthlyHref(path, {
+        ...(period ?? scope),
+        clinicId: scope.clinicId,
+      })}
       prefetch={false}
       scroll={false}
       aria-disabled={period === null || undefined}
@@ -74,13 +78,14 @@ export function MonthlyScopeFilters({
   scope,
   clinicOptions,
 }: {
-  path: "/activity" | "/summary";
+  path: MonthlyPath;
   label: string;
   scope: MonthlyScope;
   clinicOptions: readonly { id: string; name: string; active: boolean }[];
 }) {
   const prefix = path.slice(1);
   const formId = `${prefix}-filters`;
+  const router = useRouter();
   const pendingFocusRef = useContext(MonthlyScopeFocus);
   const appliedScope = monthlyScopeParams(scope);
   const appliedFields = {
@@ -136,17 +141,19 @@ export function MonthlyScopeFilters({
   }
 
   return (
-    <Form
+    <form
       id={formId}
       action={path}
-      prefetch={false}
       aria-label={label}
-      scroll={false}
-      onSubmit={() => {
-        rememberFocus({
+      onSubmit={(event) => {
+        event.preventDefault();
+        const target = {
           year: Number(draft.fields.year),
           month: Number(draft.fields.month),
-        });
+          clinicId: draft.fields.clinic || null,
+        };
+        rememberFocus(target);
+        router.push(monthlyHref(path, target), { scroll: false });
       }}
       className="flex flex-wrap items-end gap-x-4 gap-y-3"
     >
@@ -221,6 +228,6 @@ export function MonthlyScopeFilters({
           Aplicar
         </Button>
       </div>
-    </Form>
+    </form>
   );
 }

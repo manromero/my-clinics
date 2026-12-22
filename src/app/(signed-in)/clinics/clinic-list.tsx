@@ -1,8 +1,8 @@
 "use client";
 
-import { useDraftState } from "../_components/continuity-drafts";
+import { defineDraft, useDraft } from "../_components/continuity-drafts";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { Alert } from "@/lib/components/alert/alert";
 import { Badge } from "@/lib/components/badge/badge";
@@ -10,9 +10,8 @@ import { Button } from "@/lib/components/button/button";
 import { EmptyState } from "@/lib/components/empty-state/empty-state";
 import { Surface } from "@/lib/components/surface/surface";
 import { ClinicForm } from "./clinic-form";
-import { ClinicLoadError } from "./clinic-load-error";
+import { LoadError } from "../_components/load-error";
 import { deleteClinic } from "./delete-clinic";
-import { updateClinic } from "./update-clinic";
 
 const percentageFormat = new Intl.NumberFormat("es-ES", {
   minimumFractionDigits: 2,
@@ -37,6 +36,8 @@ function ClinicIcon() {
   );
 }
 
+const editedClinic = defineDraft<Clinic | null>();
+
 export function ClinicList({
   clinics,
   ownerId,
@@ -45,11 +46,17 @@ export function ClinicList({
   ownerId: string;
 }) {
   const router = useRouter();
-  const [editing, setEditing] = useDraftState<Clinic | null>(
-    "clinic-editing",
-    null,
-  );
+  const {
+    value: editing,
+    update,
+    clear,
+    complete,
+  } = useDraft(editedClinic, () => null);
   const [notice, setNotice] = useState<"saved" | "deleted" | null>(null);
+  const confirmation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (notice === "deleted") confirmation.current?.focus();
+  }, [notice]);
   const hasClinics = clinics !== null && clinics.length > 0;
 
   return (
@@ -69,6 +76,8 @@ export function ClinicList({
       )}
       {notice && (
         <Alert
+          ref={confirmation}
+          tabIndex={-1}
           title={notice === "saved" ? "Cambios guardados" : "Clínica eliminada"}
           variant="success"
           announcement="polite"
@@ -78,35 +87,41 @@ export function ClinicList({
       )}
       {editing && (
         <ClinicForm
-          templatePersistence
+          key={editing.id}
+          ownerId={ownerId}
+          onCompletedAway={complete}
           clinic={editing}
-          save={(formData) => updateClinic(editing.id, formData)}
           deletion={{
-            remove: () =>
-              deleteClinic(editing.id, ownerId, editing.template?.id),
+            remove: (clinic) =>
+              deleteClinic(clinic.id, ownerId, clinic.template?.id),
             onDeleted: () => {
-              setEditing(null);
+              clear();
               setNotice("deleted");
             },
           }}
           onCancel={(result) => {
-            setEditing(null);
+            clear();
             if (result?.status === "missing") router.refresh();
           }}
           onSaved={() => {
-            setEditing(null);
+            clear();
             setNotice("saved");
           }}
         />
       )}
       {clinics === null ? (
-        <ClinicLoadError />
+        <LoadError
+          title="No se pudieron cargar las clínicas"
+          pendingLabel="Cargando clínicas…"
+        >
+          Vuelve a intentarlo para consultar tus clínicas.
+        </LoadError>
       ) : hasClinics ? (
         <ClinicRows
           clinics={clinics}
           onEdit={(clinic) => {
             setNotice(null);
-            setEditing(clinic);
+            update(() => clinic);
           }}
         />
       ) : (
@@ -151,7 +166,10 @@ function ClinicRows({
                 <p className="font-label text-label text-on-surface-variant">
                   Porcentaje por defecto{" "}
                   <strong className="ml-1 whitespace-nowrap text-on-surface">
-                    {percentageFormat.format(clinic.percentage)} %
+                    {percentageFormat.format(
+                      clinic.percentageBasisPoints / 100,
+                    )}{" "}
+                    %
                   </strong>
                 </p>
               </div>

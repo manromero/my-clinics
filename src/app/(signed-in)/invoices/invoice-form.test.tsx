@@ -6,11 +6,17 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { flushSync } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvoiceForm } from "./invoice-form";
-import { ContinuityDrafts } from "../_components/continuity-drafts";
-import { dataRevisionKey } from "../_components/data-invalidation";
-import { invoiceFilename } from "./invoice-contracts";
+import { ContinuityDrafts, DraftStore } from "../_components/continuity-drafts";
+import {
+  createDataRefresh,
+  dataRevisionKey,
+  invalidateInvoice,
+} from "../_components/data-invalidation";
+import { invoiceFilename } from "@/lib/invoices/invoice";
+import type { InvoiceClinic } from "@/lib/invoices/invoice-template";
 
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
@@ -20,7 +26,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
-vi.mock("./fill-invoice-pdf", () => ({ fillInvoicePdf: mocks.fill }));
+vi.mock("@/lib/invoices/fill-invoice-pdf", () => ({
+  fillInvoicePdf: mocks.fill,
+}));
 vi.mock("./invoice-preview", () => ({
   InvoicePreview: ({
     bytes,
@@ -35,6 +43,7 @@ vi.mock("./invoice-preview", () => ({
     </div>
   ),
 }));
+// Short stand-ins for the identifiers validated by listInvoiceClinics.
 const clinics = [
   {
     id: "1",
@@ -52,8 +61,14 @@ const clinics = [
     templateId: "b",
     revision: "2",
   },
-  { id: "3", name: "Missing template", active: true, templateName: null },
-];
+  {
+    id: "3",
+    name: "Missing template",
+    active: true,
+    templateName: null,
+    revision: "1",
+  },
+] as InvoiceClinic[];
 const state = { status: "ready" as const, clinics };
 function response(value = 1) {
   return { ok: true, arrayBuffer: async () => new Uint8Array([value]).buffer };
@@ -111,6 +126,8 @@ describe("private live invoice integration", () => {
       number: "",
       date: "26/11/2026",
       gross: "",
+      withholding: "",
+      net: "",
     });
     downloads().forEach((button) => expect(button).toBeDisabled());
     await complete();
@@ -158,6 +175,73 @@ describe("private live invoice integration", () => {
       view.unmount();
     }
   });
+  it("uses only the latest partial fields while the private template is loading", async () => {
+    const pending = deferred<ReturnType<typeof response>>();
+    mocks.fetch.mockReturnValueOnce(pending.promise);
+    render(<InvoiceForm today="26/11/2026" state={state} />);
+    fireEvent.change(screen.getByLabelText("Clínica"), {
+      target: { value: "1" },
+    });
+    const number = screen.getByLabelText("Número de factura");
+    fireEvent.change(number, { target: { value: "0016" } });
+    fireEvent.change(number, { target: { value: "0000" } });
+    fireEvent.change(screen.getByLabelText("Importe bruto"), {
+      target: { value: "100" },
+    });
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    await act(async () => pending.resolve(response(2)));
+    await screen.findByText("PDF 2");
+    expect(mocks.fill).toHaveBeenCalledExactlyOnceWith(new Uint8Array([2]), {
+      number: "",
+      date: "26/11/2026",
+      gross: "100,00 €",
+      withholding: "15,00 €",
+      net: "85,00 €",
+    });
+    downloads().forEach((button) => expect(button).toBeDisabled());
+  });
+  it("discards a ready revision, aborts its replacement on removal and releases listeners", async () => {
+    const view = render(<InvoiceForm today="26/11/2026" state={state} />);
+    fireEvent.change(screen.getByLabelText("Clínica"), {
+      target: { value: "1" },
+    });
+    await complete();
+    const replacement = deferred<ReturnType<typeof response>>();
+    mocks.fetch.mockReturnValueOnce(replacement.promise);
+    const revised = { ...clinics[0], revision: clinics[1].revision };
+    view.rerender(
+      <InvoiceForm
+        today="26/11/2026"
+        state={{ status: "ready", clinics: [revised] }}
+      />,
+    );
+    expect(screen.queryByText("PDF 1")).toBeNull();
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    downloads().forEach((button) => expect(button).toBeDisabled());
+    const signal = mocks.fetch.mock.lastCall?.[1].signal as AbortSignal;
+    fireEvent(window, new Event(invalidateInvoice));
+    expect(signal.aborted).toBe(true);
+    view.rerender(
+      <InvoiceForm
+        today="26/11/2026"
+        state={{
+          status: "ready",
+          clinics: [{ ...revised, templateName: null, templateId: undefined }],
+        }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Clínica"), {
+      target: { value: "1" },
+    });
+    await act(async () => replacement.resolve(response(9)));
+    expect(screen.getByText(/Esta clínica no tiene plantilla/)).toBeVisible();
+    expect(screen.queryByText(/^PDF /)).toBeNull();
+    downloads().forEach((button) => expect(button).toBeDisabled());
+    view.unmount();
+    fireEvent(window, new Event(invalidateInvoice));
+    fireEvent(window, new StorageEvent("storage", { key: dataRevisionKey }));
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
   it.each([true, false])(
     "invalidates bytes synchronously and ignores superseded generation (success=%s)",
     async (success) => {
@@ -193,6 +277,72 @@ describe("private live invoice integration", () => {
       );
       expect(screen.getByText("PDF 3")).toBeVisible();
       downloads().forEach((button) => expect(button).toBeEnabled());
+    },
+  );
+  it.each(["success", "failure"] as const)(
+    "keeps repeated inputs pending across a late %s and downloads only the new preview",
+    async (lateResult) => {
+      render(<InvoiceForm today="26/11/2026" state={state} />);
+      fireEvent.change(screen.getByLabelText("Clínica"), {
+        target: { value: "1" },
+      });
+      await screen.findByText("PDF 1");
+      await complete();
+      const number = screen.getByLabelText("Número de factura");
+      const middle = deferred<{ ok: true; bytes: Uint8Array }>();
+      const repeated = deferred<{ ok: boolean; bytes?: Uint8Array }>();
+      mocks.fill
+        .mockReturnValueOnce(middle.promise)
+        .mockReturnValueOnce(repeated.promise);
+      fireEvent.change(number, { target: { value: "17" } });
+      fireEvent.change(number, { target: { value: "0016" } });
+      expect(mocks.fill.mock.lastCall?.[1].number).toBe("0016");
+      function expectPending() {
+        expect(screen.getByText("Preparando PDF…")).toBeVisible();
+        for (const button of downloads()) {
+          expect(button).toBeDisabled();
+          fireEvent.click(button);
+        }
+        expect(URL.createObjectURL).not.toHaveBeenCalled();
+        expect(screen.queryByText(/^PDF /)).toBeNull();
+        expect(screen.queryByRole("alert")).toBeNull();
+      }
+      expectPending();
+      await act(async () => {
+        if (lateResult === "success")
+          middle.resolve({ ok: true, bytes: new Uint8Array([2]) });
+        else middle.reject(new Error("late failure"));
+      });
+      expectPending();
+      const fresh = { ok: true, bytes: new Uint8Array([3]) };
+      if (lateResult === "failure") {
+        await act(async () => repeated.resolve({ ok: false }));
+        downloads().forEach((button) => expect(button).toBeDisabled());
+        expect(screen.queryByText(/^PDF /)).toBeNull();
+        mocks.fill.mockResolvedValueOnce(fresh);
+        fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+      } else {
+        await act(async () => repeated.resolve(fresh));
+      }
+      await screen.findByText("PDF 3");
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(() => {});
+      try {
+        for (const button of downloads()) {
+          expect(button).toBeEnabled();
+          fireEvent.click(button);
+        }
+        expect(click).toHaveBeenCalledTimes(2);
+        expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+        for (const [blob] of vi.mocked(URL.createObjectURL).mock.calls) {
+          expect(new Uint8Array(await (blob as Blob).arrayBuffer())).toEqual(
+            fresh.bytes,
+          );
+        }
+      } finally {
+        click.mockRestore();
+      }
     },
   );
   it("aborts private fetch and ignores pending generation on unmount", async () => {
@@ -232,13 +382,18 @@ describe("private live invoice integration", () => {
       });
       if (failure === "render") {
         await screen.findByText("PDF 1");
+        await complete();
         fireEvent.click(screen.getByText("Simulate renderer failure"));
       }
       await screen.findByRole("button", { name: "Reintentar" });
       downloads().forEach((button) => expect(button).toBeDisabled());
-      expect(screen.getByLabelText("Número de factura")).toHaveValue("16");
+      expect(screen.getByLabelText("Número de factura")).toHaveValue(
+        failure === "render" ? "0016" : "16",
+      );
       fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
       await screen.findByText("PDF 1");
+      if (failure === "render")
+        downloads().forEach((button) => expect(button).toBeEnabled());
     },
   );
   it("does not wait for a viewer callback before enabling a matching complete download", async () => {
@@ -250,29 +405,46 @@ describe("private live invoice integration", () => {
     downloads().forEach((button) => expect(button).toBeEnabled());
   });
   it("clears selection and bytes on other-session template changes, retaining raw inputs", async () => {
-    render(<InvoiceForm today="26/11/2026" state={state} />);
+    // Reproduce the shell replacing the draft context during this same event.
+    const store = new DraftStore();
+    const form = () => (
+      <ContinuityDrafts value={{ store, scope: "/invoices" }}>
+        <InvoiceForm today="26/11/2026" state={state} />
+      </ContinuityDrafts>
+    );
+    window.addEventListener(
+      "storage",
+      () => flushSync(() => view.rerender(form())),
+      { capture: true, once: true },
+    );
+    const whenRefreshStarts = vi.fn(() =>
+      downloads().every((button) => button.hasAttribute("disabled")),
+    );
+    window.history.replaceState({}, "", "/invoices");
+    const queue = createDataRefresh(() => true, whenRefreshStarts);
+    const stop = queue.start(() => {});
+    const view = render(form());
     fireEvent.change(screen.getByLabelText("Clínica"), {
       target: { value: "1" },
     });
     await complete();
-    fireEvent(
-      window,
-      new StorageEvent("storage", {
-        key: dataRevisionKey,
-        newValue: JSON.stringify({
-          generation: "another-session",
-          revision: "2",
-        }),
-      }),
+    localStorage.setItem(
+      dataRevisionKey,
+      JSON.stringify({ generation: "another-session", revision: "2" }),
     );
+    fireEvent(window, new StorageEvent("storage", { key: dataRevisionKey }));
+    stop();
+    localStorage.removeItem(dataRevisionKey);
+    expect(whenRefreshStarts).toHaveReturnedWith(true);
     expect(screen.getByLabelText("Clínica")).toHaveValue("");
     expect(screen.queryByText("PDF 1")).toBeNull();
     expect(screen.getByLabelText("Número de factura")).toHaveValue("0016");
     downloads().forEach((button) => expect(button).toBeDisabled());
-    expect(mocks.refresh).toHaveBeenCalled();
+    expect(whenRefreshStarts).toHaveBeenCalledTimes(1);
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
   it("restores only raw drafts and refetches the current template revision", async () => {
-    const store = new Map();
+    const store = new DraftStore();
     const view = render(
       <ContinuityDrafts value={{ store, scope: "/invoices" }}>
         <InvoiceForm today="26/11/2026" state={state} />
@@ -285,7 +457,9 @@ describe("private live invoice integration", () => {
     view.unmount();
     const updated = {
       status: "ready" as const,
-      clinics: [{ ...clinics[0], templateId: "new", revision: "3" }],
+      clinics: [
+        { ...clinics[0], templateId: "new", revision: "3" },
+      ] as InvoiceClinic[],
     };
     const pending = deferred<ReturnType<typeof response>>();
     mocks.fetch.mockReturnValueOnce(pending.promise);
@@ -300,18 +474,7 @@ describe("private live invoice integration", () => {
     await act(async () => pending.resolve(response(4)));
     await screen.findByText("PDF 4");
     expect(mocks.fetch.mock.lastCall?.[0]).toBe("/api/clinic-templates/1/new");
-    expect([...store.get("/invoices").keys()]).toEqual(
-      expect.arrayContaining([
-        "invoice:number",
-        "invoice:gross",
-        "invoice:clinic",
-      ]),
-    );
-    expect(
-      [...store.get("/invoices").values()].every(
-        (value) => typeof value === "string",
-      ),
-    ).toBe(true);
+    expect(screen.getByLabelText("Importe bruto")).toHaveValue("0,10");
   });
   it.each(["loading", "failure"] as const)(
     "handles clinic %s without bytes",

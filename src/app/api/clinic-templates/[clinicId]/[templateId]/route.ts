@@ -1,7 +1,7 @@
-import { readSupabaseSession } from "@/lib/supabase/session";
+import { readWritableSupabaseSession } from "@/lib/supabase/session";
 import { createTemplateServer } from "@/lib/templates/server";
 import { TemplateError } from "@/lib/templates/infrastructure";
-import { isClinicId } from "@/lib/clinics/clinic";
+import { isClinicId, isTemplateId } from "@/lib/identifiers";
 
 export const runtime = "nodejs";
 
@@ -13,12 +13,11 @@ export async function GET(
   const { clinicId, templateId } = await context.params;
   if (
     !isClinicId(clinicId) ||
-    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
-      templateId,
-    )
+    !isTemplateId(templateId) ||
+    templateId !== templateId.toLowerCase()
   )
     return new Response(null, { status: 404, headers });
-  const session = await readSupabaseSession();
+  const session = await readWritableSupabaseSession();
   if (!session) return new Response(null, { status: 401, headers });
   const templates = createTemplateServer(session.client);
   if (!templates) return new Response(null, { status: 503, headers });

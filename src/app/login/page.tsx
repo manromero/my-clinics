@@ -6,7 +6,7 @@ import { Badge } from "@/lib/components/badge/badge";
 import { PageContainer } from "@/lib/components/page-container/page-container";
 import { Surface } from "@/lib/components/surface/surface";
 import { readSupabaseSession } from "@/lib/supabase/session";
-import { currentActivityHref } from "../(signed-in)/activity/_lib/activity-view";
+import { initialSignedInHref } from "@/lib/navigation";
 import { GoogleSignInForm } from "./google-sign-in-form";
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  if (await readSupabaseSession()) redirect(currentActivityHref());
+  if (await readSupabaseSession()) redirect(initialSignedInHref());
   const { signIn } = await searchParams;
   const issue = signIn === "cancelled" || signIn === "failed" ? signIn : null;
 

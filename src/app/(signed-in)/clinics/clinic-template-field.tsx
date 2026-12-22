@@ -1,3 +1,4 @@
+import type { TemplateIntent } from "./clinic-write";
 import { useEffect, useRef, useState } from "react";
 import {
   FileInput,
@@ -9,12 +10,12 @@ import type { LocalPdfValidation } from "@/lib/templates/pdf-inspection";
 import { Button } from "@/lib/components/button/button";
 
 export type StoredTemplate = { id: string; name: string };
-export type TemplateIntent =
-  { kind: "keep" } | { kind: "remove" } | { kind: "replace"; file: File };
+
 export type TemplateDraft = {
   intent: TemplateIntent;
   pending: boolean;
-  error?: string;
+  rejection?: string;
+  recoveryError?: string;
 };
 export const initialTemplateDraft: TemplateDraft = {
   intent: { kind: "keep" },
@@ -23,8 +24,8 @@ export const initialTemplateDraft: TemplateDraft = {
 
 export function ClinicTemplateField({
   stored,
-  enabled = false,
   draft,
+  disabled = false,
   onChange,
   validate = async (file) => {
     const { inspectTemplatePdf } =
@@ -33,23 +34,14 @@ export function ClinicTemplateField({
   },
 }: {
   stored?: StoredTemplate;
-  enabled?: boolean;
   draft: TemplateDraft;
+  disabled?: boolean;
   onChange: (draft: TemplateDraft) => void;
   validate?: (file: File) => Promise<LocalPdfValidation>;
 }) {
   const revision = useRef(0);
   const field = useRef<HTMLDivElement>(null);
   const [candidate, setCandidate] = useState<File>();
-  const restored = useRef(draft);
-  useEffect(() => {
-    if (restored.current.pending)
-      onChange({
-        ...restored.current,
-        pending: false,
-        error: "Vuelve a seleccionar el PDF para completar su validación.",
-      });
-  }, [onChange]);
   useEffect(
     () => () => {
       revision.current += 1;
@@ -76,7 +68,7 @@ export function ClinicTemplateField({
     if (value.kind !== "local") return;
     const file = value.file;
     setCandidate(file);
-    onChange({ ...draft, pending: true, error: undefined });
+    onChange({ ...draft, pending: true, rejection: undefined });
     let result: LocalPdfValidation;
     try {
       result = await validate(file);
@@ -88,7 +80,7 @@ export function ClinicTemplateField({
     onChange(
       result.valid
         ? { intent: { kind: "replace", file }, pending: false }
-        : { ...draft, pending: false, error: templateRejection(result) },
+        : { ...draft, pending: false, rejection: templateRejection(result) },
     );
   }
   return (
@@ -105,42 +97,40 @@ export function ClinicTemplateField({
       <FileInput
         label="Plantilla de factura (PDF)"
         value={value}
+        disabled={disabled}
         onChange={select}
         accept=".pdf"
         maxBytes={templateByteLimit}
-        disabled={!enabled}
-        error={draft.error}
-        help={
-          enabled
-            ? "PDF rellenable sin contraseña, máximo 10 MB (10.000.000 bytes). El archivo se sube y guarda solo al pulsar Guardar."
-            : "La asignación de plantillas todavía no está disponible. Puedes guardar los demás datos de la clínica."
-        }
+        error={draft.rejection ?? draft.recoveryError}
+        help="PDF rellenable sin contraseña, máximo 10 MB (10.000.000 bytes). El archivo se sube y guarda solo al pulsar Guardar."
       />
-      {enabled && draft.error && !value && (
+      {(draft.rejection || (draft.recoveryError && !value)) && (
         <Button
           variant="tertiary"
           size="sm"
           onClick={() => {
             revision.current += 1;
             setCandidate(undefined);
-            onChange({ ...draft, pending: false, error: undefined });
+            onChange({
+              intent: draft.intent,
+              pending: false,
+              recoveryError: draft.rejection ? draft.recoveryError : undefined,
+            });
             field.current?.querySelector("input")?.focus();
           }}
         >
           Descartar archivo rechazado
         </Button>
       )}
-      {enabled && (
-        <p role="status" className="text-sm leading-6 text-on-surface-variant">
-          {draft.pending
-            ? "Validando PDF… Puedes seleccionar otro archivo o quitarlo."
-            : draft.intent.kind === "remove"
-              ? "Eliminación pendiente de Guardar. La plantilla guardada se conserva hasta entonces."
-              : draft.intent.kind === "replace"
-                ? "Plantilla validada. Cambio pendiente de Guardar."
-                : "Sin cambios en la plantilla."}
-        </p>
-      )}
+      <p role="status" className="text-sm leading-6 text-on-surface-variant">
+        {draft.pending
+          ? "Validando PDF… Puedes seleccionar otro archivo o quitarlo."
+          : draft.intent.kind === "remove"
+            ? "Eliminación pendiente de Guardar. La plantilla guardada se conserva hasta entonces."
+            : draft.intent.kind === "replace"
+              ? "Plantilla validada. Cambio pendiente de Guardar."
+              : "Sin cambios en la plantilla."}
+      </p>
     </div>
   );
 }

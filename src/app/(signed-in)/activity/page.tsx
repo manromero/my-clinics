@@ -1,5 +1,7 @@
+import { destinations, monthlyHref } from "@/lib/navigation";
+import { activityPageHref } from "./_lib/activity-page-href";
 import type { Metadata } from "next";
-import { revalidatePath } from "next/cache";
+import { finishActivityWrite } from "./_lib/finish-activity-write";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActionLink } from "@/lib/components/action-link/action-link";
@@ -7,23 +9,22 @@ import { DestinationLoading } from "../_components/destination-loading";
 import { PageContainer } from "@/lib/components/page-container/page-container";
 import { PageHeader } from "@/lib/components/page-header/page-header";
 import { requireSupabaseSession } from "@/lib/supabase/session";
-import { SignedInPage } from "../_components/signed-in-history-guard";
+import { SignedInPage } from "../_components/signed-in-page";
 import { MonthlyScopeFilters } from "@/lib/components/monthly-scope-filters/monthly-scope-filters";
-import { ActivityLoadError } from "./_components/activity-load-error";
+import { LoadError } from "../_components/load-error";
 import { ActivityPageLinks } from "./_components/activity-page-links";
 import { SavedActivityResults } from "./_components/saved-activity-results";
-import type { ActivityDraft } from "./_lib/activity-entry";
+import type { ActivityDraft } from "@/lib/activity/activity-entry";
 import {
   monthKey,
   monthName,
   monthlyPeriodFromQuery,
-  monthlyPeriodParams,
-  monthlyScopeParams,
+  hasCanonicalScope,
   type MonthlyPeriod,
   type MonthlyQuery,
 } from "@/lib/monthly-scope/monthly-scope";
-import { readActivity } from "./_lib/read-activity";
-import { deleteActivity, saveActivity } from "./_lib/write-activity";
+import { readActivity } from "@/lib/activity/read-activity";
+import { deleteActivity, saveActivity } from "@/lib/activity/write-activity";
 
 export const metadata: Metadata = {
   title: "Actividad mensual | MyClinics",
@@ -39,28 +40,36 @@ async function SavedActivity({
   period: MonthlyPeriod;
   ownerId: string;
 }) {
-  const data = await readActivity(period, query.clinic, query.page);
-  if (!data) {
+  const result = await readActivity(period, {
+    clinic: typeof query.clinic === "string" ? query.clinic : undefined,
+    page:
+      typeof query.page === "string" && /^[1-9]\d*$/.test(query.page)
+        ? Number(query.page)
+        : 1,
+  });
+  if (!result.ok) {
     return (
       <>
         <PageHeader title="Actividad mensual" />
-        <ActivityLoadError />
+        <LoadError
+          title="No se pudo cargar la actividad"
+          pendingLabel="Cargando actividad…"
+        >
+          Vuelve a intentarlo para consultar los registros del periodo.
+        </LoadError>
       </>
     );
   }
 
+  const data = result.data;
   const { scope, clinicOptions, page, pageCount, lastEntered } = data;
-  const { year, month } = monthlyPeriodParams(scope);
   const pageParam = page === 1 ? undefined : String(page);
   if (
-    query.year !== year ||
-    query.month !== month ||
-    query.clinic !== (scope.clinicId ?? undefined) ||
+    !hasCanonicalScope(query, scope) ||
     query.page !== pageParam ||
     query.preview !== undefined
   ) {
-    const canonical = monthlyScopeParams(scope);
-    redirect(`/activity?${canonical}${pageParam ? `&page=${pageParam}` : ""}`);
+    redirect(activityPageHref(scope, page));
   }
 
   const selectedMonth = monthKey(scope);
@@ -71,21 +80,13 @@ async function SavedActivity({
       ownerId,
       draft,
     );
-    if (result === "saved") {
-      revalidatePath("/activity");
-      revalidatePath("/summary");
-    }
-    return result;
+    return finishActivityWrite(result);
   }
 
   async function deleteActivityAction(id: string) {
     "use server";
     const result = await deleteActivity(id, ownerId);
-    if (result === "saved") {
-      revalidatePath("/activity");
-      revalidatePath("/summary");
-    }
-    return result;
+    return finishActivityWrite(result);
   }
 
   const clinic = clinicOptions.find(({ id }) => id === scope.clinicId);
@@ -107,14 +108,14 @@ async function SavedActivity({
             }
           />
           <ActionLink
-            href={`/summary?${monthlyScopeParams(scope)}`}
+            href={monthlyHref(destinations.summary.href, scope)}
             variant="secondary"
           >
             Ver resumen del periodo
           </ActionLink>
         </div>
         <MonthlyScopeFilters
-          path="/activity"
+          path={destinations.activity.href}
           label="Filtros de actividad"
           scope={scope}
           clinicOptions={clinicOptions}

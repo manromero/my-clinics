@@ -1,6 +1,8 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { clinicId, revision, savedTemplateId } from "@/testing/identifiers";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import { ClinicForm } from "./clinic-form";
 import { saveClinicTemplate, cancelTemplateAttempt } from "./template-save";
 
@@ -8,37 +10,25 @@ vi.mock("./template-save", () => ({
   saveClinicTemplate: vi.fn(),
   cancelTemplateAttempt: vi.fn(),
 }));
+mockDialog();
+
 beforeEach(() => {
   vi.resetAllMocks();
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value() {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value() {
-      this.removeAttribute("open");
-    },
-  });
 });
-afterEach(() => cleanup());
 function form() {
   const onSaved = vi.fn(),
     onCancel = vi.fn();
   render(
     <ClinicForm
-      templatePersistence
+      ownerId="owner"
       clinic={{
-        id: "1",
+        id: clinicId("1"),
         name: "Synthetic",
-        percentage: 25,
+        percentageBasisPoints: 2500,
         active: true,
-        revision: "2",
-        template: { id: "saved", name: "saved.pdf" },
+        revision: revision("2"),
+        template: { id: savedTemplateId, name: "saved.pdf" },
       }}
-      save={vi.fn()}
       onSaved={onSaved}
       onCancel={onCancel}
     />,
@@ -48,8 +38,11 @@ function form() {
 it("reports cleanup failure as saved, keeps scoped retry available, and completes on retry", async () => {
   const user = userEvent.setup();
   vi.mocked(saveClinicTemplate)
-    .mockResolvedValueOnce({ status: "saved", cleanupPending: true })
-    .mockResolvedValueOnce({ status: "saved", cleanupPending: false });
+    .mockImplementationOnce(async (_data, _intent, _clinic, attempts) => {
+      attempts.set({ phase: "cleanup", id: "request", next: "close" });
+      return { status: "retained" };
+    })
+    .mockResolvedValueOnce({ status: "saved" });
   const { onSaved } = form();
   await user.click(screen.getByRole("button", { name: "Guardar" }));
   expect(
@@ -81,10 +74,29 @@ it("resolves Cancel after an uncertain successful Save as saved", async () => {
   const user = userEvent.setup();
   vi.mocked(cancelTemplateAttempt).mockResolvedValue({
     status: "saved",
-    cleanupPending: false,
   });
   const { onSaved, onCancel } = form();
   await user.click(screen.getByRole("button", { name: "Cancelar" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
   expect(onCancel).not.toHaveBeenCalled();
+});
+
+it("prevents a second submit or a file drop during a pending save", async () => {
+  const pending =
+    Promise.withResolvers<Awaited<ReturnType<typeof saveClinicTemplate>>>();
+  vi.mocked(saveClinicTemplate).mockReturnValueOnce(pending.promise);
+  const { onSaved } = form();
+  const editor = screen.getByRole("form");
+  fireEvent.submit(editor);
+  fireEvent.submit(editor);
+  const input = screen.getByLabelText("Plantilla de factura (PDF)");
+  expect(input).toBeDisabled();
+  fireEvent.drop(input, {
+    dataTransfer: { files: [new File(["bad"], "corrupt.pdf")] },
+  });
+  expect(screen.getByText("Guardado: saved.pdf")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+  expect(saveClinicTemplate).toHaveBeenCalledOnce();
+  pending.resolve({ status: "saved" });
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
 });

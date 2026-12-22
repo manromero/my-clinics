@@ -11,21 +11,14 @@ describe("saved monthly measures", () => {
     "derives the adjustment from saved gross %s and net %s cents",
     (grossCents, netCents, adjustment, negative) => {
       const measures = monthlyMeasures({
-        priceCents: grossCents,
-        grossCents,
-        netCents,
+        priceCents: BigInt(grossCents),
+        grossCents: BigInt(grossCents),
+        netCents: BigInt(netCents),
         rowCount: 1,
       });
       expect(measures[2].value).toContain(adjustment);
       expect(measures[2].negative).toBe(negative);
-      expect(measures.map(({ value }) => value)).toEqual(
-        monthlyMeasures({
-          priceCents: BigInt(grossCents),
-          grossCents: BigInt(grossCents),
-          netCents: BigInt(netCents),
-          rowCount: 1,
-        }).map(({ value }) => value),
-      );
+      expect(measures[1].negative).toBe(BigInt(grossCents) < BigInt(0));
     },
   );
 });

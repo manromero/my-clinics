@@ -1,38 +1,24 @@
+import type { ClinicId, Revision, TemplateId } from "@/lib/identifiers";
 import {
   CLINIC_NAME_MAX_LENGTH,
-  countClinicNameCharacters,
-  parseClinicPercentage,
+  validateClinicFields,
+  type parseClinicPercentage,
 } from "@/lib/clinics/clinic";
-import type { Clinic } from "@/lib/clinics/clinic";
-import type { TemplateIntent } from "./clinic-template-field";
+
+export type TemplateIntent =
+  { kind: "keep" } | { kind: "remove" } | { kind: "replace"; file: File };
 
 export type ClinicSavedTarget = {
-  id: string;
-  revision: string;
-  templateId: string | null;
+  id: ClinicId;
+  revision: Revision;
+  templateId: TemplateId | null;
 };
 
-type InvalidClinicFields = {
+export type InvalidClinicFields = {
   status: "invalid";
   nameError?: string;
   percentageError?: string;
 };
-
-export type ClinicSaveResult =
-  | {
-      status: "saved" | "failed" | "missing";
-      message?: string;
-      cleanupPending?: boolean;
-      target?: ClinicSavedTarget;
-    }
-  | {
-      status: "recovered";
-      clinic: Clinic;
-      cleanupPending: boolean;
-      intent?: TemplateIntent;
-      templateError?: string;
-    }
-  | InvalidClinicFields;
 
 const nameLengthError = `El nombre de la clínica debe tener como máximo ${CLINIC_NAME_MAX_LENGTH} caracteres.`;
 
@@ -57,48 +43,30 @@ function percentageMessage(result: ReturnType<typeof parseClinicPercentage>) {
   }
 }
 
-export function validateClinicFields(
-  formData: FormData,
-): InvalidClinicFields | { status: "valid"; name: string; percentage: number } {
-  const nameField = formData.get("name");
-  const rawName = typeof nameField === "string" ? nameField : "";
-  const name = rawName.trim();
-  let nameError: string | undefined;
-  if (countClinicNameCharacters(rawName) > CLINIC_NAME_MAX_LENGTH) {
-    nameError = nameLengthError;
-  } else if (!name) {
-    nameError = "Introduce el nombre de la clínica.";
-  }
-  const rawPercentage = formData.get("percentage");
-  const percentage = parseClinicPercentage(
-    typeof rawPercentage === "string" ? rawPercentage : "",
-  );
-
-  if (nameError || percentage.status !== "valid") {
-    return {
-      status: "invalid",
-      nameError,
-      percentageError: percentageMessage(percentage),
-    };
-  }
-  return { status: "valid", name, percentage: Number(percentage.decimal) };
+export function fieldFeedback(
+  fields: Extract<
+    ReturnType<typeof validateClinicFields>,
+    { status: "invalid" }
+  >,
+): InvalidClinicFields {
+  return {
+    status: "invalid",
+    nameError:
+      fields.nameError === "length"
+        ? nameLengthError
+        : fields.nameError
+          ? "Introduce el nombre de la clínica."
+          : undefined,
+    percentageError: percentageMessage(fields.percentage),
+  };
 }
 
-export function clinicWriteError(error: { code: string; message: string }) {
-  if (
-    error.code === "23514" &&
-    error.message.includes('"clinics_name_length"')
-  ) {
-    return { status: "invalid", nameError: nameLengthError } as const;
-  }
-  if (
-    error.code === "23505" &&
-    error.message.includes('"clinics_name_key_unique"')
-  ) {
-    return {
-      status: "invalid",
-      nameError: "Ya existe una clínica con ese nombre.",
-    } as const;
-  }
-  return { status: "failed" } as const;
+export function readClinicFields(data: FormData) {
+  const name = data.get("name");
+  const percentage = data.get("percentage");
+  const fields = validateClinicFields(
+    typeof name === "string" ? name : "",
+    typeof percentage === "string" ? percentage : "",
+  );
+  return fields.status === "valid" ? fields : fieldFeedback(fields);
 }

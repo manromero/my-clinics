@@ -1,17 +1,5 @@
-import {
-  useClearDraft,
-  useDraftState,
-  useDraftFocus,
-} from "../_components/continuity-drafts";
-import { notifyDataChanged } from "../_components/data-invalidation";
-import {
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
+import { useNotifyDataChanged } from "../_components/signed-in-context";
+import { useState, useRef, type ChangeEvent } from "react";
 import {
   CLINIC_NAME_MAX_LENGTH,
   countClinicNameCharacters,
@@ -19,26 +7,24 @@ import {
 } from "@/lib/clinics/clinic";
 import { Badge } from "@/lib/components/badge/badge";
 import { Button } from "@/lib/components/button/button";
-import { ConfirmDialog } from "@/lib/components/confirm-dialog/confirm-dialog";
+import { ClinicDeleteDialog } from "./_components/clinic-delete-dialog";
 import { DecimalInput } from "@/lib/components/decimal-input/decimal-input";
 import { FormPanel } from "@/lib/components/form-panel/form-panel";
 import { SegmentedControl } from "@/lib/components/segmented-control/segmented-control";
 import { TextInput } from "@/lib/components/text-input/text-input";
-import { ConcealSignedInContent } from "../_components/signed-in-history-guard";
-import type { ClinicSaveResult } from "./clinic-write";
+import type { SaveError } from "./clinic-save-state";
 import type { ClinicDeleteResult } from "./delete-clinic";
-import {
-  cancelTemplateAttempt,
-  saveClinicTemplate,
-  type ClinicSaveAttempt,
-} from "./template-save";
-import {
-  ClinicTemplateField,
-  initialTemplateDraft,
-  type StoredTemplate,
-  type TemplateDraft,
-  type TemplateIntent,
-} from "./clinic-template-field";
+import { useClinicSave } from "./_components/use-clinic-save";
+import { ClinicTemplateField } from "./clinic-template-field";
+
+const saveMessages = {
+  "cleanup-before-draft":
+    "El intento anterior ya está guardado. Los cambios actuales y cualquier PDF nuevo siguen sin guardar. Pulsa Guardar para reintentar la limpieza. Después podrás guardar estos cambios.",
+  draft:
+    "El intento anterior ya está guardado. Los cambios actuales y cualquier PDF nuevo siguen sin guardar. Pulsa Guardar cambios pendientes para guardarlos.",
+  cleanup:
+    "La clínica y su plantilla están guardadas. Queda pendiente borrar el archivo anterior. Pulsa Guardar para reintentar la limpieza.",
+};
 
 const stateOptions = [
   { value: "active", label: "Activa" },
@@ -47,98 +33,47 @@ const stateOptions = [
 
 export function ClinicForm({
   clinic: initialClinic,
-  save,
+  ownerId,
   deletion,
   onCancel,
   onSaved,
-  templateDemo,
-  templatePersistence = false,
+  onCompletedAway,
 }: {
   clinic?: Clinic;
-  save: (data: FormData) => Promise<ClinicSaveResult>;
+  ownerId: string;
   deletion?: {
-    remove: () => Promise<ClinicDeleteResult>;
+    remove: (clinic: Clinic) => Promise<ClinicDeleteResult>;
     onDeleted: () => void;
   };
-  onCancel: (result: ClinicSaveResult | null) => void;
+  onCancel: (error?: SaveError) => void;
   onSaved: () => void;
-  templateDemo?: {
-    stored?: StoredTemplate;
-    save: (data: FormData, intent: TemplateIntent) => Promise<ClinicSaveResult>;
-  };
-  templatePersistence?: boolean;
+  onCompletedAway?: () => void;
 }) {
-  const conceal = useContext(ConcealSignedInContent);
-  const draftKey = `clinic-form:${initialClinic?.id ?? "new"}`;
-  const [clinic, setClinic] = useDraftState<Clinic | undefined>(
-    `${draftKey}:base`,
+  const notifyDataChanged = useNotifyDataChanged();
+  const save = useClinicSave({
     initialClinic,
-  );
-  const [templateDraft, setTemplateDraft] = useDraftState<TemplateDraft>(
-    `${draftKey}:template`,
-    initialTemplateDraft,
-  );
-  const [attempt, setAttempt] = useDraftState<ClinicSaveAttempt | null>(
-    `${draftKey}:attempt`,
-    null,
-  );
-  const attempts = {
-    current: attempt,
-    set: (value: ClinicSaveAttempt | null) => {
-      attempts.current = value;
-      setAttempt(value);
-    },
-  };
-  const clearDraft = useClearDraft();
-  const [active, setActive] = useDraftState(
-    `${draftKey}:active`,
-    clinic?.active ? "active" : "inactive",
-  );
-  const [name, setName] = useDraftState(`${draftKey}:name`, clinic?.name ?? "");
-  const [percentage, setPercentage] = useDraftState(
-    `${draftKey}:percentage`,
-    clinic ? clinic.percentage.toFixed(2).replace(".", ",") : "",
-  );
-  const [result, setResult] = useState<ClinicSaveResult | null>(null);
-  // The retained operation survives navigation; transient feedback does not.
-  // Every known committed/pending outcome must keep its notice and controls
-  // locked, including restored drafts and outcomes discovered through Cancel.
-  const savedCleanupPending =
-    attempt?.phase === "saved" ||
-    (result?.status === "saved" && !!result.cleanupPending);
-  const newerDraft = !!attempt?.newerDraft && !!attempt.committed;
-  const [pending, setPending] = useState(false);
-  const [deleteStage, setDeleteStage] = useState<"edit" | "confirm" | "return">(
-    "edit",
-  );
-  const [deleteError, setDeleteError] = useState<string>();
-  const [deleteBlocked, setDeleteBlocked] = useState(false);
+    ownerId,
+    onCancel,
+    onSaved,
+    onCompletedAway,
+  });
+  const {
+    clinic,
+    nameInput,
+    percentageInput,
+    clearFieldError,
+    pending,
+    error,
+    cleanup,
+    notice,
+  } = save;
+  const fieldErrors = error?.status === "invalid" ? error : undefined;
+  const [deleteStage, setDeleteStage] = useState<
+    "edit" | "confirm" | "cancelled" | "linked-activity" | "missing"
+  >("edit");
   const deleteButton = useRef<HTMLButtonElement>(null);
   const linkedActivityMessage = useRef<HTMLParagraphElement>(null);
-  const saving = useRef(false);
-  const nameInput = useRef<HTMLInputElement>(null);
-  const percentageInput = useRef<HTMLInputElement>(null);
-  const focusError = useRef<"name" | "percentage" | null>(null);
-  useDraftFocus(nameInput, draftKey);
-  const fieldErrors =
-    !savedCleanupPending && result?.status === "invalid" ? result : undefined;
-
-  useEffect(() => {
-    if (pending) return;
-    if (focusError.current === "name") nameInput.current?.focus();
-    else if (focusError.current === "percentage")
-      percentageInput.current?.focus();
-    focusError.current = null;
-  }, [result, pending]);
-
-  function clearFieldError(field: "nameError" | "percentageError") {
-    setResult((previous) =>
-      previous?.status === "invalid" && previous[field]
-        ? { ...previous, [field]: undefined }
-        : previous,
-    );
-  }
-
+  const { name, percentage } = save;
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     let value = input.value;
@@ -153,153 +88,8 @@ export function ClinicForm({
       input.setSelectionRange(prefix.length, prefix.length);
     }
     if (value !== name) {
-      setName(value);
+      save.change({ name: value });
       clearFieldError("nameError");
-    }
-  }
-
-  function retainRecoveredDraft(
-    response: Extract<ClinicSaveResult, { status: "recovered" }>,
-  ) {
-    setClinic(response.clinic);
-    if (!initialClinic)
-      setActive(response.clinic.active ? "active" : "inactive");
-    if (response.intent)
-      setTemplateDraft({
-        intent: response.intent,
-        pending: false,
-        error: response.templateError,
-      });
-    setResult(null);
-    notifyDataChanged();
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    if (saving.current || deleteStage === "confirm") return;
-    if (
-      (templateDemo || templatePersistence) &&
-      !savedCleanupPending &&
-      (templateDraft.pending || templateDraft.error)
-    )
-      return;
-    const formData = new FormData(event.currentTarget);
-    saving.current = true;
-    setResult(null);
-    setPending(true);
-    try {
-      const response = await (templatePersistence
-        ? saveClinicTemplate(formData, templateDraft.intent, clinic, attempts)
-        : templateDemo
-          ? templateDemo.save(formData, templateDraft.intent)
-          : save(formData));
-      if (response.status === "recovered") {
-        retainRecoveredDraft(response);
-      } else if (response.status === "saved") {
-        if (response.cleanupPending) {
-          notifyDataChanged();
-          setResult(response);
-          return;
-        }
-        clearDraft(draftKey);
-        notifyDataChanged();
-        onSaved();
-      } else {
-        if (response.status === "invalid") {
-          focusError.current = response.nameError ? "name" : "percentage";
-        }
-        setResult(response);
-      }
-    } catch {
-      setResult({ status: "failed" });
-    } finally {
-      saving.current = false;
-      setPending(false);
-    }
-  }
-
-  async function handleCancel() {
-    if (saving.current) return;
-    saving.current = true;
-    setPending(true);
-    try {
-      if (templatePersistence) {
-        const cancelled = await cancelTemplateAttempt(
-          attempts,
-          nameInput.current?.form
-            ? {
-                data: new FormData(nameInput.current.form),
-                intent: templateDraft.intent,
-                clinic,
-              }
-            : undefined,
-        );
-        if (cancelled.status === "recovered") {
-          retainRecoveredDraft(cancelled);
-          return;
-        }
-        if (cancelled.status === "invalid" || cancelled.status === "missing") {
-          setResult(cancelled);
-          return;
-        }
-        if (cancelled.status === "saved" && cancelled.cleanupPending) {
-          notifyDataChanged();
-          setResult(cancelled);
-          return;
-        }
-        if (cancelled.status === "failed" || cancelled.cleanupPending) {
-          setResult({
-            status: "failed",
-            message:
-              "No se pudo completar la limpieza de este intento. Reintenta Cancelar; tus datos guardados se conservan.",
-          });
-          return;
-        }
-        if (cancelled.status === "saved") {
-          clearDraft(draftKey);
-          notifyDataChanged();
-          onSaved();
-          return;
-        }
-      }
-      clearDraft(draftKey);
-      onCancel(result);
-    } catch {
-      setResult({
-        status: "failed",
-        message:
-          "No se pudo confirmar el resultado del intento. Reintenta Cancelar o Guardar para comprobarlo.",
-      });
-    } finally {
-      saving.current = false;
-      setPending(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!deletion) return;
-    setDeleteError(undefined);
-    const response = await deletion.remove().catch(() => "failed" as const);
-    switch (response) {
-      case "deleted":
-        clearDraft(draftKey);
-        notifyDataChanged();
-        deletion.onDeleted();
-        break;
-      case "linked-activity":
-        setDeleteBlocked(true);
-        setDeleteStage("return");
-        break;
-      case "session-changed":
-        conceal();
-        window.location.reload();
-        break;
-      case "missing":
-        setResult({ status: "missing" });
-        setDeleteStage("return");
-        break;
-      case "failed":
-        setDeleteError("Vuelve a pulsar Eliminar clínica para reintentar.");
-        break;
     }
   }
 
@@ -315,59 +105,44 @@ export function ClinicForm({
             : "Añade el nombre y el porcentaje por defecto del centro."
         }
         initialFocusRef={
-          deleteStage === "return"
-            ? deleteBlocked
-              ? linkedActivityMessage
-              : deleteButton
-            : nameInput
+          deleteStage === "linked-activity"
+            ? linkedActivityMessage
+            : deleteStage === "cancelled"
+              ? deleteButton
+              : nameInput
         }
         noValidate
-        onSubmit={handleSubmit}
-        onCancel={handleCancel}
+        onSubmit={() => {
+          if (deleteStage !== "confirm") return save.submit();
+        }}
+        onCancel={save.cancel}
         pending={pending}
         saveLabel={
-          newerDraft && !savedCleanupPending
-            ? "Guardar cambios pendientes"
-            : "Guardar"
+          notice === "draft" ? "Guardar cambios pendientes" : "Guardar"
         }
-        cancelLabel={
-          newerDraft && !savedCleanupPending ? "Descartar cambios" : "Cancelar"
-        }
+        cancelLabel={notice === "draft" ? "Descartar cambios" : "Cancelar"}
         error={
-          savedCleanupPending
-            ? undefined
-            : result?.status === "failed"
-              ? (result.message ??
-                "Vuelve a intentarlo. Los datos introducidos siguen en el formulario.")
-              : result?.status === "missing"
-                ? "Esta clínica ya no está disponible. Puedes copiar los datos introducidos antes de cerrar el formulario."
-                : undefined
+          error?.status === "failed"
+            ? (error.message ??
+              "Vuelve a intentarlo. Los datos introducidos siguen en el formulario.")
+            : error?.status === "missing"
+              ? "Esta clínica ya no está disponible. Puedes copiar los datos introducidos antes de cerrar el formulario."
+              : undefined
         }
       >
-        {(savedCleanupPending || newerDraft) && (
+        {notice && (
           <p
             role="status"
             className="rounded-lg bg-surface-container-low p-3 text-sm"
           >
-            {newerDraft
-              ? savedCleanupPending
-                ? "El intento anterior ya está guardado. Los cambios actuales y cualquier PDF nuevo siguen sin guardar. Pulsa Guardar para reintentar la limpieza; después podrás guardar estos cambios."
-                : "El intento anterior ya está guardado. Los cambios actuales y cualquier PDF nuevo siguen sin guardar. Pulsa Guardar cambios pendientes para guardarlos."
-              : "La clínica y su plantilla están guardadas. Queda pendiente borrar el archivo anterior. Pulsa Guardar para reintentar la limpieza."}
-            <Button
-              variant="tertiary"
-              onClick={() => {
-                clearDraft(draftKey);
-                if (newerDraft) onCancel(null);
-                else onSaved();
-              }}
-            >
-              {newerDraft ? "Descartar cambios y cerrar" : "Cerrar"}
+            {saveMessages[notice]}
+            <Button variant="tertiary" onClick={save.closeNotice}>
+              {notice !== "cleanup" ? "Descartar cambios y cerrar" : "Cerrar"}
             </Button>
           </p>
         )}
         <fieldset
-          disabled={savedCleanupPending}
+          disabled={cleanup}
           className="m-0 min-w-0 space-y-5 border-0 p-0"
         >
           <TextInput
@@ -391,7 +166,7 @@ export function ClinicForm({
             }
             value={percentage}
             onValueChange={(value) => {
-              setPercentage(value);
+              save.change({ percentage: value });
               clearFieldError("percentageError");
             }}
             min="0"
@@ -400,17 +175,11 @@ export function ClinicForm({
             required
             error={fieldErrors?.percentageError}
           />
-          {templateDemo && (
-            <p className="rounded-lg bg-surface-container-low p-3 text-sm">
-              Demostración local: Guardar simula el resultado. No se guarda ni
-              sube la plantilla.
-            </p>
-          )}
           <ClinicTemplateField
-            stored={templateDemo?.stored ?? clinic?.template}
-            enabled={!!templateDemo || templatePersistence}
-            draft={templateDraft}
-            onChange={setTemplateDraft}
+            stored={clinic?.template}
+            draft={save.templateDraft}
+            disabled={pending || cleanup}
+            onChange={save.setTemplateDraft}
           />
           {clinic ? (
             <div className="space-y-2">
@@ -418,8 +187,8 @@ export function ClinicForm({
                 label="Estado del centro"
                 name="active"
                 options={stateOptions}
-                value={active}
-                onValueChange={setActive}
+                value={save.active}
+                onValueChange={(active) => save.change({ active })}
               />
               <p className="text-sm leading-6 text-on-surface-variant">
                 Las clínicas inactivas conservan su actividad existente y no
@@ -436,7 +205,7 @@ export function ClinicForm({
           )}
           {clinic && deletion && (
             <div className="mt-6 space-y-2">
-              {deleteBlocked ? (
+              {deleteStage === "linked-activity" ? (
                 <p
                   ref={linkedActivityMessage}
                   tabIndex={-1}
@@ -450,13 +219,9 @@ export function ClinicForm({
                 <Button
                   ref={deleteButton}
                   variant="destructive"
-                  disabled={result?.status === "missing"}
+                  disabled={error?.status === "missing"}
                   aria-haspopup="dialog"
-                  onClick={() => {
-                    if (saving.current) return;
-                    setDeleteError(undefined);
-                    setDeleteStage("confirm");
-                  }}
+                  onClick={() => setDeleteStage("confirm")}
                 >
                   Eliminar clínica
                 </Button>
@@ -465,23 +230,21 @@ export function ClinicForm({
           )}
         </fieldset>
       </FormPanel>
-      {clinic && deleteStage === "confirm" && (
-        <ConfirmDialog
-          open
-          title="Eliminar clínica"
-          description="Esta acción es permanente. Si la clínica tiene actividad registrada, puedes desactivarla para conservar su historial."
-          destructive
-          confirmLabel="Eliminar clínica"
-          pendingLabel="Eliminando…"
-          error={deleteError}
-          onOpenChange={() => setDeleteStage("return")}
-          onConfirm={handleDelete}
-        >
-          <p className="text-sm leading-6 text-on-surface-variant">
-            Clínica que se eliminará
-            <strong className="block text-on-surface">{clinic.name}</strong>
-          </p>
-        </ConfirmDialog>
+
+      {clinic && deletion && deleteStage === "confirm" && (
+        <ClinicDeleteDialog
+          clinic={clinic}
+          remove={deletion.remove}
+          onReturn={(outcome) => {
+            if (outcome === "missing") save.reportMissing();
+            setDeleteStage(outcome);
+          }}
+          onDeleted={() => {
+            save.clear();
+            notifyDataChanged();
+            deletion.onDeleted();
+          }}
+        />
       )}
     </>
   );

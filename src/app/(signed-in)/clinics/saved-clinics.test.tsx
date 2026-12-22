@@ -1,38 +1,38 @@
+import { clinicId, revision } from "@/testing/identifiers";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { afterEach, expect, it, vi } from "vitest";
+import { mockDialog } from "@/testing/dialog";
 import type { Clinic } from "@/lib/clinics/clinic";
 import { deleteClinic } from "./delete-clinic";
-import { listClinics } from "./list-clinics";
+import { listClinics } from "@/lib/clinics/list-clinics";
 import { SavedClinics } from "./saved-clinics";
-import { updateClinic } from "./update-clinic";
+import { saveClinicTemplate } from "./template-save";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
-vi.mock("./list-clinics", () => ({ listClinics: vi.fn() }));
+vi.mock("@/lib/clinics/list-clinics", () => ({ listClinics: vi.fn() }));
 vi.mock("./delete-clinic", () => ({ deleteClinic: vi.fn() }));
 vi.mock("./template-save", () => ({
-  saveClinicTemplate: (data: FormData, _intent: unknown, clinic: Clinic) =>
-    updateClinic(clinic.id, data),
+  saveClinicTemplate: vi.fn(),
   cancelTemplateAttempt: async () => ({
     status: "cancelled",
-    cleanupPending: false,
   }),
 }));
-vi.mock("./update-clinic", () => ({ updateClinic: vi.fn() }));
+
+mockDialog();
 
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 
 const clinic: Clinic = {
-  id: "1",
+  id: clinicId("1"),
+  revision: revision("1"),
   name: "Clínica Sintética",
-  percentage: 30,
+  percentageBasisPoints: 3000,
   active: true,
 };
 const ownerId = "verified-owner";
@@ -48,23 +48,11 @@ function prepareClinicList() {
     replace: vi.fn(),
     prefetch: vi.fn(),
   });
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    },
-  });
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
     configurable: true,
     value: vi.fn(),
   });
-  vi.mocked(listClinics).mockResolvedValue([clinic]);
+  vi.mocked(listClinics).mockResolvedValue({ ok: true, data: [clinic] });
   return refresh;
 }
 
@@ -75,8 +63,8 @@ function savedClinics() {
 it("confirms an edit when the post-save list read fails and keeps confirmation through retry", async () => {
   const refresh = prepareClinicList();
   const update =
-    Promise.withResolvers<Awaited<ReturnType<typeof updateClinic>>>();
-  vi.mocked(updateClinic).mockReturnValue(update.promise);
+    Promise.withResolvers<Awaited<ReturnType<typeof saveClinicTemplate>>>();
+  vi.mocked(saveClinicTemplate).mockReturnValue(update.promise);
 
   const user = userEvent.setup();
   const { rerender } = render(await savedClinics());
@@ -86,7 +74,10 @@ it("confirms an edit when the post-save list read fails and keeps confirmation t
   await user.click(screen.getByRole("button", { name: "Guardar" }));
 
   // The action's refreshed server tree can arrive before its result.
-  vi.mocked(listClinics).mockResolvedValue(null);
+  vi.mocked(listClinics).mockResolvedValue({
+    ok: false,
+    reason: "unavailable",
+  });
   rerender(await savedClinics());
   expect(screen.getByRole("dialog")).toBeVisible();
   expect(screen.queryByText("Cambios guardados")).toBeNull();
@@ -98,9 +89,10 @@ it("confirms an edit when the post-save list read fails and keeps confirmation t
 
   await user.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(refresh).toHaveBeenCalledOnce();
-  vi.mocked(listClinics).mockResolvedValue([
-    { ...clinic, name: "Clínica Actualizada" },
-  ]);
+  vi.mocked(listClinics).mockResolvedValue({
+    ok: true,
+    data: [{ ...clinic, name: "Clínica Actualizada" }],
+  });
   rerender(await savedClinics());
 
   expect(screen.getByText("Cambios guardados")).toBeVisible();
@@ -131,6 +123,7 @@ it("cancels without deleting, then preserves the last clinic after a failed dele
   await user.click(screen.getByRole("button", { name: "Cancelar" }));
   expect(screen.getByRole("dialog", { name: "Editar clínica" })).toBeVisible();
   expect(deleteClinic).not.toHaveBeenCalled();
+  expect(deleteButton()).toHaveFocus();
 
   await user.click(deleteButton());
   await user.click(deleteButton());
@@ -146,12 +139,14 @@ it("cancels without deleting, then preserves the last clinic after a failed dele
   expect(screen.getByText(/para reintentar/)).toBeVisible();
   expect(screen.getByRole("heading", { name: clinic.name })).toBeVisible();
   await user.click(deleteButton());
-  vi.mocked(listClinics).mockResolvedValue([]);
+  vi.mocked(listClinics).mockResolvedValue({ ok: true, data: [] });
   rerender(await savedClinics());
 
   expect(deleteClinic).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Clínica eliminada")).toBeVisible();
+  expect(
+    screen.getByRole("group", { name: "Clínica eliminada" }),
+  ).toHaveFocus();
   expect(screen.getByText("Aún no hay clínicas")).toBeVisible();
 });
 
@@ -176,6 +171,7 @@ it("returns to the current edit draft and allows deactivation when activity bloc
   expect(
     screen.getByRole("textbox", { name: "Nombre de la clínica" }),
   ).toHaveValue(`${clinic.name} revisada`);
+  expect(screen.getByText(/tiene actividad registrada/)).toHaveFocus();
   expect(screen.getByRole("radio", { name: "Inactiva" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "Eliminar clínica" })).toBeNull();
 });

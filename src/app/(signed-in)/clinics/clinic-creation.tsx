@@ -1,15 +1,21 @@
 "use client";
 
-import { useDraftState } from "../_components/continuity-drafts";
+import { defineDraft, useDraft } from "../_components/continuity-drafts";
 import { useState } from "react";
 import { Alert } from "@/lib/components/alert/alert";
 import { Button } from "@/lib/components/button/button";
 import { PageHeader } from "@/lib/components/page-header/page-header";
 import { ClinicForm } from "./clinic-form";
-import { createClinic } from "./create-clinic";
 
-export function ClinicCreation() {
-  const [open, setOpen] = useDraftState("clinic-creation-open", false);
+const creation = defineDraft<boolean>();
+
+export function ClinicCreation({ ownerId }: { ownerId: string }) {
+  const {
+    value: open,
+    update,
+    clear,
+    complete,
+  } = useDraft(creation, () => false);
   const [saved, setSaved] = useState(false);
 
   return (
@@ -23,7 +29,7 @@ export function ClinicCreation() {
             aria-haspopup="dialog"
             onClick={() => {
               setSaved(false);
-              setOpen(true);
+              update(() => true);
             }}
             startIcon={
               <svg
@@ -43,12 +49,12 @@ export function ClinicCreation() {
       />
       {open && (
         <ClinicForm
-          templatePersistence
-          save={createClinic}
-          onCancel={() => setOpen(false)}
+          ownerId={ownerId}
+          onCompletedAway={complete}
+          onCancel={() => clear()}
           onSaved={() => {
             setSaved(true);
-            setOpen(false);
+            clear();
           }}
         />
       )}

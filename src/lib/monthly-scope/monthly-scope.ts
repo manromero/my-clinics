@@ -1,13 +1,17 @@
-export type MonthlyPeriod = { year: number; month: number };
+import {
+  madridDateParts,
+  monthlyPeriodParams,
+  type MonthlyPeriod,
+} from "@/lib/calendar";
+export {
+  monthKey,
+  adjacentMonthlyPeriod,
+  monthlyPeriodParams,
+  type MonthlyPeriod,
+} from "@/lib/calendar";
+
 export type MonthlyScope = MonthlyPeriod & { clinicId: string | null };
 export type MonthlyQuery = Record<string, string | string[] | undefined>;
-
-const madridCalendar = new Intl.DateTimeFormat("es-ES", {
-  timeZone: "Europe/Madrid",
-  year: "numeric",
-  month: "numeric",
-  day: "numeric",
-});
 
 const monthFormatter = new Intl.DateTimeFormat("es-ES", {
   month: "long",
@@ -18,11 +22,10 @@ export function monthName(month: number) {
   return monthFormatter.format(new Date(Date.UTC(2000, month - 1, 1)));
 }
 
-// `year` and `month` are a pair. Missing, duplicate or invalid values use the Madrid month.
-export function monthlyPeriodFromQuery(
-  { year, month }: MonthlyQuery,
-  now = new Date(),
-): MonthlyPeriod {
+export function parseMonthlyPeriod({
+  year,
+  month,
+}: MonthlyQuery): MonthlyPeriod | null {
   if (
     typeof year === "string" &&
     /^[0-9]{4}$/.test(year) &&
@@ -33,22 +36,26 @@ export function monthlyPeriodFromQuery(
     return { year: Number(year), month: Number(month) };
   }
 
+  return null;
+}
+
+export function madridPeriod(now = new Date()): MonthlyPeriod {
   const { year: madridYear, month: madridMonth } = madridDateParts(now);
   return { year: madridYear, month: madridMonth };
 }
 
-export function madridDateParts(now = new Date()) {
-  const parts = madridCalendar.formatToParts(now);
-  return {
-    year: Number(parts.find((part) => part.type === "year")?.value),
-    month: Number(parts.find((part) => part.type === "month")?.value),
-    day: Number(parts.find((part) => part.type === "day")?.value),
-  };
+// Treat year and month as a pair, including when either is repeated.
+export function monthlyPeriodFromQuery(query: MonthlyQuery, now = new Date()) {
+  return parseMonthlyPeriod(query) ?? madridPeriod(now);
 }
 
-export function monthKey(period: MonthlyPeriod) {
-  const { year, month } = monthlyPeriodParams(period);
-  return `${year}-${month}`;
+export function hasCanonicalScope(query: MonthlyQuery, scope: MonthlyScope) {
+  const { year, month } = monthlyPeriodParams(scope);
+  return (
+    query.year === year &&
+    query.month === month &&
+    query.clinic === (scope.clinicId ?? undefined)
+  );
 }
 
 export function resolveMonthlyScope(
@@ -65,27 +72,10 @@ export function resolveMonthlyScope(
   return { ...period, clinicId };
 }
 
-export function monthlyPeriodParams({ year, month }: MonthlyPeriod) {
-  return {
-    year: String(year).padStart(4, "0"),
-    month: String(month).padStart(2, "0"),
-  };
-}
-
 export function monthlyScopeParams(scope: MonthlyScope) {
   const params = new URLSearchParams(monthlyPeriodParams(scope));
   if (scope.clinicId !== null) params.set("clinic", scope.clinicId);
   return params.toString();
-}
-
-export function adjacentMonthlyPeriod(
-  { year, month }: MonthlyPeriod,
-  direction: -1 | 1,
-): MonthlyPeriod | null {
-  const index = year * 12 + month - 1 + direction;
-  const adjacentYear = Math.floor(index / 12);
-  if (adjacentYear < 1 || adjacentYear > 9999) return null;
-  return { year: adjacentYear, month: (index % 12) + 1 };
 }
 
 export function monthlyClinicOptions<T extends { id: string; active: boolean }>(
